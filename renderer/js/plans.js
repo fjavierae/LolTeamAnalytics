@@ -33,7 +33,7 @@ function traitsRaw(id) {
   const sig = (k) => classic(k).has(nm) || classic(k).has(idn);
   return {
     eng: p.c >= 2 && (p.u >= 2 || p.m >= 2), front: p.u >= 2, ranged: (p.tag === 'Marksman' || p.tag === 'Mage') && p.u <= 1,
-    marksman: p.tag === 'Marksman', mage: p.tag === 'Mage', peel: p.ut >= 2 && p.d <= 2, burst: p.tag === 'Assassin' || (p.m >= 3 && p.d >= 3), mob: p.m >= 2, cc: p.c,
+    marksman: p.tag === 'Marksman', mage: p.tag === 'Mage', peel: p.ut >= 2 && p.d <= 2, enchanter: p.ut >= 2 && p.d <= 2 && (champ(id).tags || []).includes('Support'), protector: p.ut >= 2 && p.d <= 2 && !(champ(id).tags || []).includes('Support'), burst: p.tag === 'Assassin' || (p.m >= 3 && p.d >= 3), mob: p.m >= 2, cc: p.c,
     sig: Object.fromEntries(['engage', 'poke', 'protect', 'pick', 'dive', 'split', 'scale', 'wombo', 'sustain'].map((k) => [k, sig(k)])),
   };
 }
@@ -42,7 +42,8 @@ function traitsRaw(id) {
 const REQ = {
   engage: [['iniciador con control', 2, (t) => t.eng, 2], ['frontline', 1.5, (t) => t.front, 2], ['daño a distancia', 1, (t) => t.ranged, 1]],
   poke: [['mago o tirador de largo alcance', 2.5, (t) => t.ranged, 3], ['un cierre (engage)', 1, (t) => t.eng, 1], ['algo de peel', 0.5, (t) => t.peel, 1]],
-  protect: [['un tirador al que proteger', 2, (t) => t.marksman, 1], ['peel (enchanter o escudos)', 2, (t) => t.peel, 1], ['frontline', 1, (t) => t.front, 1]],
+  // proteger al carry = un tirador + una enchanter de soporte + campeones de otras líneas que también protejan (Galio, Shen...) + algo de frontline
+  protect: [['un tirador al que proteger', 2, (t) => t.marksman, 1], ['una enchanter de soporte (peel y escudos)', 2.5, (t) => t.enchanter, 1], ['protectores en otras líneas (tipo Galio o Shen)', 1.5, (t) => t.protector, 1], ['frontline', 1, (t) => t.front, 1]],
   pick: [['asesino o campeón de caza', 2.5, (t) => t.burst, 2], ['control para atrapar', 1, (t) => t.cc >= 2, 2], ['movilidad', 1, (t) => t.mob, 3]],
   dive: [['campeones de entrada rápida', 2.5, (t) => t.eng || t.burst, 2], ['movilidad', 1, (t) => t.mob, 3], ['una frontline que abra', 1, (t) => t.front, 1]],
   split: [['un campeón de presión en línea (split)', 2.5, (t) => t.sig.split, 1], ['un iniciador para pelear 4v5 en el mapa', 1, (t) => t.eng, 1], ['movilidad', 1, (t) => t.mob, 2]],
@@ -74,11 +75,13 @@ export function planFit(plan, ids) {
   return { fit: Math.max(0, Math.min(1, (got - pen) / (tot || 1) + bonus)), missing };
 }
 
+// desempate: si dos planes encajan igual, gana el más específico (un equipo con enchanter + tirador es «proteger», no solo «engage»)
+const SPEC = { protect: 0.04, pick: 0.02, poke: 0.02, dive: 0.01, split: 0, engage: 0 };
 // estilo reconocible del equipo (para el rival) con al menos 3 campeones: el de mejor encaje, si es suficiente
 export function styleOf(ids) {
   if (ids.filter(Boolean).length < 3) return null;
   const all = ['engage', 'poke', 'protect', 'pick', 'dive', 'split'];
-  const sc = all.map((k) => [k, planFit(k, ids.filter(Boolean)).fit]).sort((a, b) => b[1] - a[1]);
+  const sc = all.map((k) => [k, planFit(k, ids.filter(Boolean)).fit]).sort((a, b) => b[1] + SPEC[b[0]] - (a[1] + SPEC[a[0]]));
   return sc[0][1] >= 0.62 ? { key: sc[0][0], fit: sc[0][1] } : null;
 }
 
@@ -119,7 +122,7 @@ export function evaluatePlans(ours, theirs, members) {
   const E = styleOf(theirs);
   const rows = PLAN_KEYS.map((k) => {
     const F = planFit(k, ours), adv = advantage(k, E && E.key), rc = reach(k, members, ours);
-    const score = 0.4 * F.fit + 0.35 * (0.5 + 0.5 * adv) + 0.25 * rc;
+    const score = 0.4 * F.fit + 0.35 * (0.5 + 0.5 * adv) + 0.25 * rc + SPEC[k];
     return { key: k, name: planName(k), icon: planIcon(k), fit: F.fit, missing: F.missing, adv, reach: rc, score };
   }).sort((a, b) => b.score - a.score);
   return { enemy: E, plans: rows, best: rows[0] };

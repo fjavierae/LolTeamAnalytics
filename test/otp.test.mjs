@@ -472,7 +472,14 @@ test('estilo de la composición: un equipo de asesinos + mago no es «proteger a
   assert.notEqual((PL.styleOf(asesinos) || {}).key, 'protect');
   assert.ok(fits.pick > fits.protect, 'encaja mejor como pick / cazadores');
   // un protect de verdad: tirador + enchanter + frontline y sin asesinos
+  S.prof[id('Ornn')] = P('kPhysical', 2, 3, 2, 1, 3); // protector de otra línea (como Galio o Shen)
   const protect = [id('Ornn'), id('Sett'), id('Jinx'), id('Lulu')];
   assert.equal((PL.styleOf(protect) || {}).key, 'protect');
+  assert.ok(PL.contributes('protect', id('Lulu')).some((l) => l.includes('enchanter')), 'Lulu es la enchanter');
+  assert.ok(PL.contributes('protect', id('Ornn')).some((l) => l.includes('Galio')), 'un tanque con utilidad es protector de otra línea');
+  // sin enchanter de soporte no es proteger al carry, aunque haya un tirador y un mago con escudo
+  const sinEnchanter = [id('Ornn'), id('Sett'), id('Jinx'), id('Lux')];
+  assert.ok(PL.planFit('protect', sinEnchanter).fit < PL.planFit('protect', protect).fit, 'sin enchanter encaja menos');
+  assert.deepEqual(PL.contributes('protect', id('Lux')).filter((l) => l.includes('enchanter')), [], 'un mago con escudo no es enchanter');
   S.prof = {};
 });
