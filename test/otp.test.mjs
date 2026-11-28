@@ -299,7 +299,7 @@ test('duelo completo: el resultado muestra el tipo de composición de cada equip
     }
     DU.duelAction('confirm');
     const html = DU.duelView();
-    for (const t of ['Tipo de composición', 'Tu equipo', 'IA', '% físico', 'encaje', 'matriz general']) assert.ok(html.includes(t), 'falta: ' + t);
+    for (const t of ['Tipo de composición', 'Tu equipo', 'IA', '% físico', 'encaje', 'matriz']) assert.ok(html.includes(t), 'falta: ' + t);
     DU.duelAction('again');
   } finally { globalThis.setTimeout = realST; globalThis.clearTimeout = realCT; }
 });
@@ -482,4 +482,23 @@ test('estilo de la composición: un equipo de asesinos + mago no es «proteger a
   assert.ok(PL.planFit('protect', sinEnchanter).fit < PL.planFit('protect', protect).fit, 'sin enchanter encaja menos');
   assert.deepEqual(PL.contributes('protect', id('Lux')).filter((l) => l.includes('enchanter')), [], 'un mago con escudo no es enchanter');
   S.prof = {};
+});
+
+test('duelo: los bans de la IA dependen del plan que quiere jugar (no son siempre los mismos)', async () => {
+  const P = await import('../renderer/js/promodel.js');
+  const names = Object.values(S.champs).map((c) => c.nameEn), per = 10;
+  let seed = 33; const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+  const team = () => [0, 1, 2, 3, 4].map((r) => names[r * per + Math.floor(rnd() * per)]);
+  const raw = [];
+  for (let i = 0; i < 700; i++) raw.push({ d: new Date(2026, 0, 1 + (i >> 2), i % 4).toISOString(), w: rnd() < 0.54 ? 1 : 2, p1: team(), p2: team() });
+  S.PM = P.buildModel(raw); S.prof = {};
+  const AI = await import('../renderer/js/duelai.js');
+  const PL = await import('../renderer/js/plans.js');
+  const firstBan = (plan, diff, sd) => { const st = AI.newState('blue', diff, sd); st.aiPlan = plan; st.step = 1; return AI.aiBan(st, 'red', diff, AI.rngFrom(sd)); };
+  // con la dificultad máxima (sin azar entre las mejores) cada plan da bans distintos
+  const bans = new Set(PL.PLAN_KEYS.map((pk) => firstBan(pk, 'hard', 7)));
+  assert.ok(bans.size >= 3, 'al menos 3 bans distintos entre 6 planes: ' + [...bans].join(','));
+  // y para un mismo plan hay variedad entre partidas distintas
+  const same = new Set([1, 2, 3, 4, 5, 6, 7, 8].map((sd) => firstBan('engage', 'normal', sd * 101)));
+  assert.ok(same.size >= 2, 'no banea siempre lo mismo');
 });

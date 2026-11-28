@@ -137,11 +137,18 @@ function desire(st, side, id) {
 export function banValue(st, humanSide, id) { return 100 * desire(st, other(humanSide), id); }
 export function aiBan(st, side, diff, rng) {
   const un = unavailableSet(st), ids = new Set();
-  ROLES.forEach((_, i) => index()[i].slice(0, 14).forEach((e) => { if (!un.has(e.id)) ids.add(e.id); }));
-  // los bans se orientan a lo que perjudica a los planes que queremos jugar (el estilo inicial o el que ya forman los picks) y, poco, a lo que ayuda al rival
+  ROLES.forEach((_, i) => index()[i].slice(0, 28).forEach((e) => { if (!un.has(e.id)) ids.add(e.id); }));
+  // Los bans se orientan sobre todo a lo que PERJUDICA a la composición que la IA quiere jugar (su estilo inicial o el que ya forman sus picks):
+  // campeones de los estilos que ganan a ese plan. Después pesan un poco lo fuertes que son en pro y lo que ayuda al plan del rival.
   const myPlan = currentPlan(st.picks[side], st.picks[other(side)], st.aiPlan), counters = myPlan ? counterStyles(myPlan) : [];
   const foePicks = st.picks[other(side)], foePlan = foePicks.filter(Boolean).length >= 2 ? bestPlan(foePicks, st.picks[side]).key : null;
-  const scored = [...ids].map((id) => ({ id, s: desire(st, other(side), id) - 0.4 * desire(st, side, id) + (counters.length ? 0.05 * Math.min(3, Math.max(...counters.map((x) => planContribution(x, id)))) : 0) + (foePlan ? 0.02 * Math.min(2, planContribution(foePlan, id)) : 0) })).sort((a, b) => b.s - a.s);
+  const raw = [...ids].map((id) => ({
+    id, d: desire(st, other(side), id) - 0.4 * desire(st, side, id),
+    h: counters.length ? Math.min(1, Math.max(...counters.map((x) => planContribution(x, id))) / 2) : 0,
+    f: foePlan ? Math.min(1, planContribution(foePlan, id) / 3) : 0,
+  }));
+  const dmax = Math.max(...raw.map((x) => x.d)), dmin = Math.min(...raw.map((x) => x.d)), span = dmax - dmin || 1;
+  const scored = raw.map((x) => ({ id: x.id, s: 0.35 * ((x.d - dmin) / span) + 1.0 * x.h + 0.25 * x.f + 0.12 * rng() })).sort((a, b) => b.s - a.s);
   return choose(scored, diff, rng).id;
 }
 export function banHints(st, humanSide) {
