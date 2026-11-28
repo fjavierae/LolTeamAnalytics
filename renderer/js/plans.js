@@ -19,6 +19,7 @@ function classic(k) { // campeones clásicos de cada estilo (los de la sección 
 }
 
 // rasgos de un campeón relevantes para componer
+// peel = utilidad alta y poco daño propio (un mago con escudo no es un enchanter)
 let trCache = new Map(), trFor = null;
 export function traits(id) {
   if (trFor !== S.prof) { trCache = new Map(); trFor = S.prof; }
@@ -32,7 +33,7 @@ function traitsRaw(id) {
   const sig = (k) => classic(k).has(nm) || classic(k).has(idn);
   return {
     eng: p.c >= 2 && (p.u >= 2 || p.m >= 2), front: p.u >= 2, ranged: (p.tag === 'Marksman' || p.tag === 'Mage') && p.u <= 1,
-    marksman: p.tag === 'Marksman', mage: p.tag === 'Mage', peel: p.ut >= 2, burst: p.tag === 'Assassin' || (p.m >= 3 && p.d >= 3), mob: p.m >= 2, cc: p.c,
+    marksman: p.tag === 'Marksman', mage: p.tag === 'Mage', peel: p.ut >= 2 && p.d <= 2, burst: p.tag === 'Assassin' || (p.m >= 3 && p.d >= 3), mob: p.m >= 2, cc: p.c,
     sig: Object.fromEntries(['engage', 'poke', 'protect', 'pick', 'dive', 'split', 'scale', 'wombo', 'sustain'].map((k) => [k, sig(k)])),
   };
 }
@@ -45,6 +46,13 @@ const REQ = {
   pick: [['asesino o campeón de caza', 2.5, (t) => t.burst, 2], ['control para atrapar', 1, (t) => t.cc >= 2, 2], ['movilidad', 1, (t) => t.mob, 3]],
   dive: [['campeones de entrada rápida', 2.5, (t) => t.eng || t.burst, 2], ['movilidad', 1, (t) => t.mob, 3], ['una frontline que abra', 1, (t) => t.front, 1]],
   split: [['un campeón de presión en línea (split)', 2.5, (t) => t.sig.split, 1], ['un iniciador para pelear 4v5 en el mapa', 1, (t) => t.eng, 1], ['movilidad', 1, (t) => t.mob, 2]],
+};
+// lo que va EN CONTRA de un plan: tener más de «max» campeones así lo desmonta (p. ej. dos asesinos no se pueden proteger)
+const PEN = {
+  protect: [['varios asesinos', 2, (t) => t.burst, 1]],
+  poke: [['demasiados tanques', 1.5, (t) => t.front, 2]],
+  dive: [['demasiado alcance sin entrada', 1.5, (t) => t.ranged, 2]],
+  engage: [['sin tanques ni iniciadores y mucho alcance', 1.5, (t) => t.ranged, 3]],
 };
 const EMPTY_CREDIT = 0.35; // un hueco libre cuenta como probable de rellenar el requisito
 
@@ -59,9 +67,11 @@ export function planFit(plan, ids) {
     got += w * eff; tot += w;
     if (have < need) missing.push({ label, need: need - have });
   }
+  let pen = 0;
+  for (const [, w, test, max] of PEN[plan] || []) { const c = T.filter((t) => test(t)).length; if (c > max) pen += w * Math.min(1, (c - max) / 2); }
   const sigN = T.filter((t) => t.sig[plan]).length;
   const bonus = Math.min(0.2, sigN * 0.07);
-  return { fit: Math.min(1, got / (tot || 1) + bonus), missing };
+  return { fit: Math.max(0, Math.min(1, (got - pen) / (tot || 1) + bonus)), missing };
 }
 
 // estilo reconocible del equipo (para el rival) con al menos 3 campeones: el de mejor encaje, si es suficiente

@@ -156,7 +156,9 @@ function teamColumn(side) {
 function banStrip() {
   const st = D.st, cell = (side, i) => { const id = st.banLog[side][i]; return `<span class="bn ${side}">${id ? `${cimg(id, 'md')}<i></i>` : ''}</span>`; };
   const row = (side) => Array.from({ length: 5 }, (_, i) => cell(side, i)).join('');
-  return `<div class="bn-strip"><div class="bn-side blue"><small>Bans ${st.humanSide === 'blue' ? '· Tú' : '· IA'}</small><div>${row('blue')}</div></div><div class="bn-vs">VS</div><div class="bn-side red"><small>Bans ${st.humanSide === 'red' ? '· Tú' : '· IA'}</small><div>${row('red')}</div></div></div>`;
+  // cada equipo ve sus bans en SU lado: los tuyos a la izquierda (encima de tu columna) y los de la IA a la derecha
+  const me = st.humanSide, ai = other(me);
+  return `<div class="bn-strip ${me}"><div class="bn-side mine"><small>Tus bans</small><div>${row(me)}</div></div><div class="bn-vs">VS</div><div class="bn-side foe"><small>Bans de la IA</small><div>${row(ai)}</div></div></div>`;
 }
 // estilo inicial opcional del jugador: solo orienta las pistas de baneo (no se decide nada por ti ni se enseña el de la IA)
 function styleSel() {

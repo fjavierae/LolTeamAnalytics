@@ -440,3 +440,39 @@ test('duelo: la IA tiene un estilo inicial oculto, no se enseña durante el draf
     DU.duelAction('reset');
   } finally { globalThis.setTimeout = realST; globalThis.clearTimeout = realCT; }
 });
+
+test('duelo: los bans de cada equipo salen en su lado (los tuyos a la izquierda aunque juegues rojo)', async () => {
+  const DU = await import('../renderer/js/duel.js');
+  const realST = globalThis.setTimeout, realCT = globalThis.clearTimeout;
+  globalThis.setTimeout = () => 1; globalThis.clearTimeout = () => {};
+  try {
+    for (const side of ['blue', 'red']) {
+      DU.duelAction('side:' + side); DU.duelAction('start');
+      const h = DU.duelView();
+      const iMine = h.indexOf('Tus bans'), iFoe = h.indexOf('Bans de la IA'), iCol = h.indexOf('· Tú</h4>');
+      assert.ok(iMine > 0 && iFoe > iMine, 'tus bans a la izquierda y los de la IA a la derecha');
+      assert.ok(h.includes(`bn-strip ${side}`) && h.includes(`${side === 'blue' ? 'Equipo azul' : 'Equipo rojo'} · Tú`), `jugando ${side}`);
+      assert.ok(iCol > 0);
+      DU.duelAction('reset');
+    }
+  } finally { globalThis.setTimeout = realST; globalThis.clearTimeout = realCT; }
+});
+
+test('estilo de la composición: un equipo de asesinos + mago no es «proteger al carry»', async () => {
+  const PL = await import('../renderer/js/plans.js');
+  const id = (n) => Object.values(S.champs).find((c) => c.id === n).key;
+  const P = (dt, d, u, c, m, ut) => ({ dt, d, u, c, m, ut });
+  S.prof = { [id('Malphite')]: P('kMagic', 2, 3, 3, 1, 1), [id('Zed')]: P('kPhysical', 3, 0, 0, 3, 0), [id('Akali')]: P('kPhysical', 3, 1, 1, 3, 0), [id('Caitlyn')]: P('kPhysical', 3, 0, 1, 1, 0), [id('Lux')]: P('kMagic', 3, 0, 2, 1, 2), [id('Lulu')]: P('kMagic', 2, 1, 2, 1, 3), [id('Jinx')]: P('kPhysical', 3, 0, 1, 1, 0), [id('Ornn')]: P('kPhysical', 1, 3, 3, 1, 1), [id('Sejuani')]: P('kMagic', 1, 3, 3, 2, 1) };
+  const tags = (n, x) => { S.champs[id(n)].tags = x; };
+  tags('Malphite', ['Tank', 'Fighter']); tags('Zed', ['Assassin']); tags('Akali', ['Assassin']); tags('Caitlyn', ['Marksman']); tags('Lux', ['Mage', 'Support']); tags('Lulu', ['Support', 'Mage']); tags('Jinx', ['Marksman']); tags('Ornn', ['Tank', 'Fighter']); tags('Sett', ['Fighter', 'Tank']);
+  S.prof[id('Sett')] = P('kPhysical', 2, 2, 1, 2, 0);
+  const asesinos = [id('Malphite'), id('Zed'), id('Akali'), id('Caitlyn'), id('Lux')];
+  const fits = Object.fromEntries(PL.PLAN_KEYS.map((k) => [k, PL.planFit(k, asesinos).fit]));
+  assert.ok(fits.protect < 0.62, 'proteger al carry no aplica con dos asesinos y sin enchanter: ' + JSON.stringify(fits));
+  assert.notEqual((PL.styleOf(asesinos) || {}).key, 'protect');
+  assert.ok(fits.pick > fits.protect, 'encaja mejor como pick / cazadores');
+  // un protect de verdad: tirador + enchanter + frontline y sin asesinos
+  const protect = [id('Ornn'), id('Sett'), id('Jinx'), id('Lulu')];
+  assert.equal((PL.styleOf(protect) || {}).key, 'protect');
+  S.prof = {};
+});
