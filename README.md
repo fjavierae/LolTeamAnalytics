@@ -1,0 +1,114 @@
+# Premade Analytics
+
+Aplicación de escritorio para Windows (Electron) para un **premade de 5 de League of Legends**: analiza vuestras partidas, os ayuda a draftear en tiempo real, graba las partidas con sus momentos clave y recoge conocimiento del juego (meta, parches, campeones, composiciones) para no tener que salir a otras webs. Todo en español.
+
+> No está afiliada ni respaldada por Riot Games. Ver el [aviso legal](#aviso-legal-y-fuentes).
+
+## Descargar e instalar (para los chicos)
+
+1. Entra en **[Releases](https://github.com/fjavierae/LolTeamAnalytics/releases)** y descarga el último:
+   - `Premade Analytics Setup x.y.z.exe`: instalador normal (recomendado).
+   - `PremadeAnalytics-portable.exe`: no instala nada, se ejecuta tal cual.
+2. Windows puede avisar con *«Windows protegió su PC»* porque la app no está firmada. Pulsa **Más información → Ejecutar de todos modos**.
+3. Consigue **tu propia API key de Riot** (ver abajo) y pégala en **Ajustes**. Al guardar, la app descarga vuestro historial en segundo plano.
+
+Sin key válida la app arranca en **modo DEMO** con datos inventados, para que veas cómo es.
+
+### API key de Riot
+
+Cada uno usa **su propia clave**; la app no lleva ninguna dentro (las políticas de Riot no lo permiten).
+
+1. Entra en <https://developer.riotgames.com> con tu cuenta de Riot.
+2. Copia tu **Development API Key** (empieza por `RGAPI-`).
+3. En la app: **Ajustes → API key**, pégala y guarda.
+
+Las Development Keys **caducan a las 24 horas**: cuando la app avise de que la clave dejó de ser válida, regenérala en el portal y pégala de nuevo. Para una clave que no caduque hay que registrar la app en el portal de Riot (producto personal); esa clave es del producto y se puede compartir entre quienes lo usan.
+
+Por defecto, los jugadores configurados son los del premade original. Cada uno puede cambiarlos en **Ajustes** (Riot ID = nombre + tag) y, al entrar, la app pregunta **quién eres** para centrarse en ti y con quién juegas hoy.
+
+## Qué hace
+
+Menú lateral, todo a la vista:
+
+| Grupo | Pantallas |
+|---|---|
+| **Jugar** | **Draft en vivo** · **Duelo contra IA** · **Grabaciones** |
+| **Entrenar** | Coach · Mi plan · **Equipo** · Cuaderno |
+| **Analizar** | Resumen · Partidas · Jugadores · Progreso · Mapa · Sinergias · Macro |
+| **Biblia de LoL** | Meta pro · Parches · Campeones (enciclopedia) · Tus campeones · Composiciones |
+| | Ajustes |
+
+### Draft
+
+- Pantalla tipo champ select: tu equipo a la izquierda, el rival a la derecha, con el arte de cada campeón.
+- Orden de prioridades: **1) composición** (plan: engage, poke, protect, pick, dive, split), **2) nivel de cada jugador con sus campeones** y **3) fase de líneas**. Te propone qué banear, qué pickear y con qué runas, hechizos y objetos.
+- Detecta el **champ select del cliente de League** (opcional) y te lleva solo al draft. Si el cliente no da la posición de los rivales, la deduce.
+- **Picks flex**: marca un campeón como «línea por decidir» y la app propone la mejor línea entre los del premade (nunca mueve a los jugadores aleatorios).
+- Ficha rápida de cualquier campeón con atajos: `I` tu pick, `←` `→` recorrer campeones, `1`–`4` pestañas, `Esc` cerrar.
+- **Duelo contra IA**: draftea con el orden real de baneos y picks contra una IA que también juega a un plan de composición (oculto hasta el final).
+
+### Análisis y entrenamiento
+
+- Análisis de cada partida con **diagnóstico causal** (qué pesó en el resultado), mapa de muertes, línea temporal y enlaces **directos al vídeo** de cada momento.
+- Coach con hábitos a corregir y plan de entrenamiento medible, entrenamiento individual para jugar en solo.
+- **Equipo**: tier list personal de comodidad por jugador (S/A/B/C/«quiero probar»), flex declarado y consejos para ampliar la champion pool.
+
+### Grabación (opcional, activada por defecto)
+
+- Graba la partida automáticamente, con el sonido del ordenador (juego y calls) y, si quieres, tu micrófono. Se guarda en `Vídeos\Premade Analytics`.
+- Interruptor general en el menú **Jugar** y casilla «grabar esta partida» en la pantalla de Draft.
+- Marcadores de kills, objetivos y errores sobre el vídeo, y notas por momento.
+- Si graban la call, **avisad a quien esté en ella**.
+
+### Biblia de LoL
+
+- **Meta pro** desde Leaguepedia, **parches** oficiales analizados (buffs/nerfs por campeón), enciclopedia de campeones con consejos, habilidades, runas y objetos de partidas profesionales, y teoría de composiciones.
+- **Qué hacen los OTP**: opcionalmente la app muestrea jugadores Master+ de tu región con la API oficial y agrega runas, hechizos y objetos por campeón y rival de línea (solo cifras, sin nombres). Tarda 1–2 horas en segundo plano y se puede pausar.
+
+## Datos y privacidad
+
+- Todo se guarda **en tu ordenador**: configuración y caché en `%APPDATA%\Premade Analytics`, grabaciones en `Vídeos\Premade Analytics`. No hay servidor propio ni telemetría.
+- La app habla con: la API de Riot, Data Dragon y Community Dragon (datos estáticos), las notas de parche de Riot, Leaguepedia (meta pro) y, en local, con la Live Client Data API y el cliente de League si activas la lectura del champ select.
+- La clave de API queda en tu `config.json`, no se envía a ningún sitio salvo a Riot.
+
+## Estado y limitaciones
+
+Esto es un proyecto personal, hecho para jugar entre amigos:
+
+- La **grabación** y la **lectura del champ select** no se han probado con una partida real ni con el antitrampas de Riot. Si el vídeo sale negro, cambia «Qué se graba» a *Pantalla completa* en Grabaciones; usa «Probar captura» antes de una partida.
+- Las **recomendaciones de composición** (planes, flex, bans por composición) son reglas generales del juego, no estadísticas ajustadas con partidas; el modelo de draft con datos pro acierta poco más que apostar siempre al lado azul, así que sirve para desempatar, no para decidir.
+- La sincronización completa del historial tarda por el límite de la API (≈ 100 peticiones cada 2 minutos con una Development Key).
+- Solo Windows. Sin firma de código ni actualización automática.
+
+## Desarrollo
+
+Requisitos: Node.js 20+ y Windows.
+
+```bash
+npm install
+npm start          # abre la app
+npm test           # pruebas automáticas (node:test)
+npm run dist       # genera el instalador y el portable en dist/
+```
+
+Estructura:
+
+```text
+main.js, preload.js     proceso principal de Electron y puente seguro (IPC)
+src/                    API de Riot, parches, OTP, grabación, cliente de League
+renderer/               interfaz (HTML + módulos ES + CSS)
+  js/                   vistas y lógica de análisis, draft, planes, equipo...
+test/                   pruebas
+docs/                   estudio de fuentes y diseño
+```
+
+Variables de entorno útiles para pruebas: `RIOT_API_KEY` (clave), `LTA_SHOT=<carpeta>` (capturas de pantalla de cada vista). Nunca subas tu clave al repositorio.
+
+## Aviso legal y fuentes
+
+Premade Analytics no está respaldada por Riot Games y no refleja las opiniones de Riot Games ni de nadie implicado oficialmente en producir o gestionar las propiedades de Riot Games. Riot Games y todas las propiedades asociadas son marcas comerciales o marcas registradas de Riot Games, Inc.
+
+- Datos de partidas y perfiles: [Riot Games API](https://developer.riotgames.com).
+- Imágenes, nombres, runas y objetos: Data Dragon; perfiles de campeón: Community Dragon.
+- Meta y builds profesionales: [Leaguepedia](https://lol.fandom.com), licencia [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
+- Tipografías: Inter, Cinzel y Rajdhani (SIL OFL), vía Fontsource.

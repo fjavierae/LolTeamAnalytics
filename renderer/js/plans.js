@@ -1,0 +1,131 @@
+// Planes de composición: qué estilo de equipo quieres jugar, cuánto encaja con lo ya elegido y cómo se lleva con el estilo del rival.
+// Prioridad del draft: 1) la composición (plan) 2) el nivel de cada jugador con sus campeones 3) la fase de líneas.
+// Las reglas de encaje y la matriz de enfrentamientos son conocimiento general del juego (ver «Aprender»), no estadísticas ajustadas.
+import { S, champ } from './core.js';
+import { profOf } from './comp.js';
+import { LESSONS, MATRIX } from './learn.js';
+
+// planes que se pueden elegir; el resto de estilos (escalado, wombo, sustain) se usan para reconocer al rival
+export const PLAN_KEYS = ['engage', 'poke', 'protect', 'pick', 'dive', 'split'];
+const lesson = (k) => LESSONS.find((l) => l.id === k);
+export const planName = (k) => (lesson(k) ? lesson(k).name : k);
+export const planIcon = (k) => (lesson(k) ? lesson(k).icon : '');
+
+const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+let exSets = null;
+function classic(k) { // campeones clásicos de cada estilo (los de la sección Aprender) como señal adicional
+  if (!exSets) { exSets = {}; for (const l of LESSONS) exSets[l.id] = new Set((l.ex || []).map(norm)); }
+  return exSets[k] || new Set();
+}
+
+// rasgos de un campeón relevantes para componer
+let trCache = new Map(), trFor = null;
+export function traits(id) {
+  if (trFor !== S.prof) { trCache = new Map(); trFor = S.prof; }
+  if (trCache.has(id)) return trCache.get(id);
+  const t = traitsRaw(id);
+  trCache.set(id, t);
+  return t;
+}
+function traitsRaw(id) {
+  const p = profOf(id), c = champ(id), nm = norm(c.nameEn || c.name || c.id), idn = norm(c.id);
+  const sig = (k) => classic(k).has(nm) || classic(k).has(idn);
+  return {
+    eng: p.c >= 2 && (p.u >= 2 || p.m >= 2), front: p.u >= 2, ranged: (p.tag === 'Marksman' || p.tag === 'Mage') && p.u <= 1,
+    marksman: p.tag === 'Marksman', mage: p.tag === 'Mage', peel: p.ut >= 2, burst: p.tag === 'Assassin' || (p.m >= 3 && p.d >= 3), mob: p.m >= 2, cc: p.c,
+    sig: Object.fromEntries(['engage', 'poke', 'protect', 'pick', 'dive', 'split', 'scale', 'wombo', 'sustain'].map((k) => [k, sig(k)])),
+  };
+}
+
+// requisitos de cada plan: [descripción de lo que falta, peso, cuenta de campeones que lo cumplen, cuántos hacen falta]
+const REQ = {
+  engage: [['iniciador con control', 2, (t) => t.eng, 2], ['frontline', 1.5, (t) => t.front, 2], ['daño a distancia', 1, (t) => t.ranged, 1]],
+  poke: [['mago o tirador de largo alcance', 2.5, (t) => t.ranged, 3], ['un cierre (engage)', 1, (t) => t.eng, 1], ['algo de peel', 0.5, (t) => t.peel, 1]],
+  protect: [['un tirador al que proteger', 2, (t) => t.marksman, 1], ['peel (enchanter o escudos)', 2, (t) => t.peel, 1], ['frontline', 1, (t) => t.front, 1]],
+  pick: [['asesino o campeón de caza', 2.5, (t) => t.burst, 2], ['control para atrapar', 1, (t) => t.cc >= 2, 2], ['movilidad', 1, (t) => t.mob, 3]],
+  dive: [['campeones de entrada rápida', 2.5, (t) => t.eng || t.burst, 2], ['movilidad', 1, (t) => t.mob, 3], ['una frontline que abra', 1, (t) => t.front, 1]],
+  split: [['un campeón de presión en línea (split)', 2.5, (t) => t.sig.split, 1], ['un iniciador para pelear 4v5 en el mapa', 1, (t) => t.eng, 1], ['movilidad', 1, (t) => t.mob, 2]],
+};
+const EMPTY_CREDIT = 0.35; // un hueco libre cuenta como probable de rellenar el requisito
+
+// ids: campeones elegidos (nulos = hueco libre). Devuelve el encaje 0-1 y lo que aún falta
+export function planFit(plan, ids) {
+  const picked = ids.filter(Boolean), empties = ids.length - picked.length, T = picked.map(traits);
+  let got = 0, tot = 0;
+  const missing = [];
+  for (const [label, w, test, need] of REQ[plan] || []) {
+    const have = T.filter((t) => test(t)).length;
+    const eff = Math.min(1, (have + EMPTY_CREDIT * empties) / need);
+    got += w * eff; tot += w;
+    if (have < need) missing.push({ label, need: need - have });
+  }
+  const sigN = T.filter((t) => t.sig[plan]).length;
+  const bonus = Math.min(0.2, sigN * 0.07);
+  return { fit: Math.min(1, got / (tot || 1) + bonus), missing };
+}
+
+// estilo reconocible del equipo (para el rival) con al menos 3 campeones: el de mejor encaje, si es suficiente
+export function styleOf(ids) {
+  if (ids.filter(Boolean).length < 3) return null;
+  const all = ['engage', 'poke', 'protect', 'pick', 'dive', 'split'];
+  const sc = all.map((k) => [k, planFit(k, ids.filter(Boolean)).fit]).sort((a, b) => b[1] - a[1]);
+  return sc[0][1] >= 0.62 ? { key: sc[0][0], fit: sc[0][1] } : null;
+}
+
+// ventaja del plan frente al estilo rival según la matriz general: +1, 0, -1
+export function advantage(plan, enemyStyle) {
+  if (!enemyStyle) return 0;
+  const m = MATRIX[plan];
+  if (!m) return 0;
+  return m.gana.includes(enemyStyle) ? 1 : m.pierde.includes(enemyStyle) ? -1 : 0;
+}
+
+// ¿tus jugadores tienen campeones que dominan y que sirven a este plan? Fracción de los jugadores sin elegir con al menos uno
+function reach(plan, members, ours) {
+  let ok = 0, n = 0;
+  for (const i of members) {
+    if (ours[i]) continue;
+    n++;
+    const list = (S.T && S.T.players[i] ? S.T.players[i].champs : []).filter((c) => c.g >= 3 && c.wr >= 0.47);
+    if (list.some((c) => planContribution(plan, c.id) > 0)) ok++;
+  }
+  return n ? ok / n : 1;
+}
+// ¿este campeón aporta a algún requisito del plan? (número de requisitos que cumple)
+// etiquetas de los requisitos del plan que cumple el campeón (para explicar por qué encaja)
+export function contributes(plan, id) {
+  const t = traits(id);
+  const out = (REQ[plan] || []).filter(([, , test]) => test(t)).map(([label]) => label);
+  if (t.sig[plan]) out.push('campeón clásico de este estilo');
+  return out;
+}
+export function planContribution(plan, id) {
+  const t = traits(id);
+  return (REQ[plan] || []).filter(([, , test]) => test(t)).length + (t.sig[plan] ? 1 : 0);
+}
+
+// Evaluación de todos los planes: encaje con lo elegido, ventaja contra el rival y alcance con los campeones de cada jugador
+export function evaluatePlans(ours, theirs, members) {
+  const E = styleOf(theirs);
+  const rows = PLAN_KEYS.map((k) => {
+    const F = planFit(k, ours), adv = advantage(k, E && E.key), rc = reach(k, members, ours);
+    const score = 0.4 * F.fit + 0.35 * (0.5 + 0.5 * adv) + 0.25 * rc;
+    return { key: k, name: planName(k), icon: planIcon(k), fit: F.fit, missing: F.missing, adv, reach: rc, score };
+  }).sort((a, b) => b.score - a.score);
+  return { enemy: E, plans: rows, best: rows[0] };
+}
+
+// Plan activo: el elegido o, en automático, el recomendado
+export function activePlan(ev) {
+  const sel = S.dplan && S.dplan !== 'auto' ? S.dplan : null;
+  const chosen = sel ? ev.plans.find((p) => p.key === sel) : null;
+  const cur = chosen || ev.best;
+  const switchTo = chosen && ev.best.key !== chosen.key && ev.best.score - chosen.score >= 0.12 ? ev.best : null;
+  return { cur, auto: !chosen, switchTo };
+}
+
+// Bonus para «Sugerir mejor draft»: encaje del equipo completo con el plan activo y con el rival (pequeño frente a los datos)
+export function planBonus(ours, theirs, plan) {
+  const E = styleOf(theirs);
+  return 6 * planFit(plan, ours).fit + 2 * advantage(plan, E && E.key);
+}

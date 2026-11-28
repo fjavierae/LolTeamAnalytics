@@ -1,0 +1,457 @@
+import { S, esc, palette, ago } from './core.js';
+import { prepare, compute } from './analytics.js';
+import { makeDemo } from './demo.js';
+import * as V from './views.js';
+import { draft, ensureDraft, saveDraft, pickerShell, pickerGrid } from './draft.js';
+import { coach, meta } from './coachview.js';
+import { computeCoach } from './coach.js';
+import { computeMeta } from './meta.js';
+import { buildModel } from './promodel.js';
+import { renderDock, dockAction, stageAction, celebrate } from './voice.js';
+import { coachImg, COACH_MOODS } from './core.js';
+import { plan as planView, goalModal, METRICS, habitRule, addGoal, removeGoal, reviewMessages, toggleFocus, rtToggle } from './plan.js';
+import { progressView, weeklyReport } from './progress.js';
+import { setNote, toggleDone } from './review.js';
+import { startLive } from './lcu.js';
+import { teamView, teamAction } from './team.js';
+import { openCk, closeCk, cycleCk, ckForMe, CK_TABS } from './champdock.js';
+import { evaluatePlans, activePlan } from './plans.js';
+import { patchesView, startPatches, selectPatch } from './patchview.js';
+import { learnView } from './learn.js';
+import { notesView, addNote, delNote, setGoalNote } from './notesview.js';
+import { encycView } from './champview.js';
+import { ensureBuilds } from './probuilds.js';
+import { recView, recAction, recCfg, enterRec, initRecView, startRecorder, refresh as refreshRec } from './recview.js';
+import { meOverview } from './solo.js';
+import { loadMe, setMe, toggleParty, setSlotRole, suggestRoleSwaps, sessionModal, meChip } from './me.js';
+import { saveCurrentDraft, loadSavedDraft, deleteSavedDraft } from './draft.js';
+import { say } from './voice.js';
+import { matchModal } from './matchview.js';
+import { overviewDeep, synergyDeep, threatsPanel, macroDeep } from './teamdeep.js';
+import { playerDeepHtml } from './playerdeep.js';
+import { matchesView, mlAction } from './matchlist.js';
+import { boardView, initBoard } from './board.js';
+import { duelView, duelAction, duelInput } from './duel.js';
+
+const $ = (s) => document.querySelector(s);
+window.__lta = { S, go: (v) => { S.view = v; render(); }, render: (f) => render(f), closeModal: () => closeModal() }; // para las pruebas automáticas
+let cfg = null;
+let notice = null; // {kind, text}
+
+// Estructura de la app: secciones (menú lateral) y subsecciones (pestañas de arriba). Cada vista conserva su id.
+const SECTIONS = [
+  { id: 'play', label: 'Jugar', icon: 'swords', tabs: [['draft', 'Draft en vivo'], ['duel', 'Duelo contra IA'], ['rec', 'Grabaciones']] },
+  { id: 'train', label: 'Entrenar', icon: 'star', tabs: [['coach', 'Coach'], ['plan', 'Mi plan'], ['team', 'Equipo'], ['notes', 'Cuaderno']] },
+  { id: 'analyze', label: 'Analizar', icon: 'bars', tabs: [['overview', 'Resumen'], ['matches', 'Partidas'], ['players', 'Jugadores'], ['progress', 'Progreso'], ['board', 'Mapa'], ['synergy', 'Sinergias'], ['macro', 'Macro']] },
+  { id: 'bible', label: 'Biblia de LoL', icon: 'flame', tabs: [['meta', 'Meta pro'], ['patches', 'Parches'], ['encyc', 'Campeones'], ['champions', 'Tus campeones'], ['learn', 'Composiciones']] },
+  { id: 'settings', label: 'Ajustes', icon: 'sliders', tabs: [['settings', 'Ajustes']] },
+];
+const NAV_ICON = { team: 'users', draft: 'swords', duel: 'target', rec: 'eye', coach: 'user', plan: 'list', notes: 'calendar', overview: 'grid', matches: 'clock', players: 'users', progress: 'bars', board: 'map', synergy: 'link', macro: 'tower', meta: 'flame', patches: 'refresh', encyc: 'skull', champions: 'star', learn: 'target', settings: 'sliders' };
+const sectionOf = (v) => SECTIONS.find((x) => x.tabs.some((t) => t[0] === v)) || SECTIONS[0];
+S.sub = S.sub || {};
+const TITLES = {
+  board: ['Mapa estratégico', 'Dibuja jugadas, simula visión y descubre dónde poner wards'], duel: ['Duelo de draft', 'Drafta contra una IA y mira quién saca la mejor composición'],
+  progress: ['Progreso', 'Evolución, sesiones, mapa de muertes y visión'],
+  overview: ['Resumen del equipo', 'Visión global de vuestro premade'], players: ['Jugadores', 'Estadísticas individuales y pool de campeones'],
+  synergy: ['Sinergias', 'Qué combinaciones os hacen ganar'], champions: ['Campeones', 'Qué jugar, qué evitar y qué banear'], draft: ['Draft', 'Simula una composición y mide cómo la sabéis jugar'], plan: ['Plan de entrenamiento', 'Objetivos medibles y revisión con tus nuevas partidas'], coach: ['Coach', 'Dónde se pierden las partidas, dónde flojeáis y qué mejorar'], meta: ['Meta profesional', 'Composiciones que dominan en competición y cómo contestarlas'],
+  team: ['Equipo', 'Tier list de comodidad de cada jugador, flex y cómo ampliar la champion pool'],
+  notes: ['Cuaderno', 'Tus notas de entrenamiento, partidas y grabaciones en un solo sitio'], encyc: ['Enciclopedia', 'Habilidades, consejos, parches, datos pro y vuestra experiencia con cada campeón'], rec: ['Grabaciones', 'Graba tus partidas automáticamente y revísalas con los momentos importantes'], patches: ['Parches', 'Notas oficiales de Riot y cómo afectan a vuestros campeones'], learn: ['Aprender', 'Composiciones: cómo se juegan, contra qué pierden y cómo se contrarrestan'],
+  matches: ['Partidas', 'Historial de partidas premade'], macro: ['Macro', 'Objetivos, ritmo y horarios'], settings: ['Ajustes', 'API, región y datos'],
+};
+const RF = [['all', 'Todo'], ['30', '30 días'], ['90', '90 días'], ['180', '6 meses']];
+const QF = [['all', 'Todas'], ['440', 'Flex'], ['420', 'Solo/Dúo'], ['normal', 'Normales'], ['700', 'Clash']];
+
+function setLoading(on, msg, pct) {
+  const l = $('#loading');
+  l.classList.toggle('on', on);
+  if (msg != null) $('#load-msg').textContent = msg;
+  if (pct != null) $('#load-bar').style.width = pct + '%';
+}
+
+// interruptor de la grabación automática, siempre a mano en «Jugar» (activado por defecto)
+function recToggle() {
+  const st = S.rc && S.rc.status, on = st && st.cfg ? !!st.cfg.enabled : true, ph = st && st.state ? st.state.phase : '';
+  const lab = ph === 'recording' ? '● Grabando…' : on ? 'Grabar mis partidas' : 'Grabación desactivada';
+  return `<label class="ng-tog ${on ? 'on' : ''} ${ph === 'recording' ? 'rec' : ''}" title="Graba la partida automáticamente cuando empieza y la guarda con sus momentos clave"><input type="checkbox" data-rc="toggle" ${on ? 'checked' : ''}><span class="sw"></span><span>${lab}</span></label>`;
+}
+function nav() {
+  const cur = sectionOf(S.view);
+  S.sub[cur.id] = S.view;
+  // menú en árbol: se despliega la sección activa; el buscador de arriba llega a cualquier sitio
+  $('#nav').innerHTML = SECTIONS.map((x) => `<div class="ng"><div class="ng-h">${x.tabs.length > 1 ? x.label : ''}</div>${x.tabs.map(([v, l]) => `<button class="nv ${S.view === v ? 'on' : ''}" data-view="${v}" title="${esc(l)}">${V.icon(NAV_ICON[v] || x.icon)}<span>${l}</span></button>`).join('')}${x.id === 'play' ? recToggle() : ''}</div>`).join('');
+  const sy = S.sync && S.sync.running && S.sync.total ? `<div class="sy"><div class="sy-b"><i style="width:${Math.round((S.sync.done / S.sync.total) * 100)}%"></i></div><small>Sincronizando historial · ${S.sync.done}/${S.sync.total}</small></div>` : '';
+  $('#status').innerHTML = meChip() + `<i class="dot ${S.demo ? 'demo' : 'live'}"></i><div><b>${S.demo ? 'Modo DEMO' : 'Datos en vivo'}</b><small>${S.demo ? 'Datos sintéticos' : 'Riot API · ' + esc(S.platform.toUpperCase())}</small>${sy}</div>`;
+}
+
+// Filtros visibles solo donde afectan a los datos de la pestaña
+const FILTER_QUEUE = ['overview', 'progress', 'board', 'coach', 'players', 'synergy', 'champions', 'draft', 'matches', 'macro'];
+const FILTER_MIN = ['overview', 'coach', 'matches', 'macro'];
+function topbar() {
+  const [t, s] = TITLES[S.view];
+  const q = FILTER_QUEUE.includes(S.view), m = FILTER_MIN.includes(S.view);
+  const queue = q ? `<div class="seg" title="Tipo de cola">${QF.map(([v, l]) => `<button class="${S.filters.queue === v ? 'on' : ''}" data-queue="${v}">${l}</button>`).join('')}</div>` : '';
+  const range = q ? `<div class="seg" title="Periodo">${RF.map(([v, l]) => `<button class="${S.filters.range === v ? 'on' : ''}" data-range="${v}">${l}</button>`).join('')}</div>` : '';
+  const pset = [...new Set(S.matches.map((x) => x.version).filter(Boolean))].sort((a, b) => parseFloat(b.replace('.', '')) - parseFloat(a.replace('.', '')));
+  const patch = q && pset.length > 1 ? `<select class="sel" id="patchSel" title="Parche"><option value="all">Todos los parches</option>${pset.map((v) => `<option value="${v}" ${S.filters.patch === v ? 'selected' : ''}>Parche ${v}</option>`).join('')}</select>` : '';
+  const min = m ? `<div class="seg" title="Mínimo de jugadores del premade en la partida"><span class="seg-l">Premade ≥</span>${[2, 3, 4, 5].map((n) => `<button class="${S.filters.min === n ? 'on' : ''}" data-min="${n}">${n}</button>`).join('')}</div>` : '';
+  const refresh = S.view === 'meta' ? '<button class="icon-btn" data-act="reload-meta" title="Actualizar meta">' + V.icon('refresh') + '</button>' : S.view === 'settings' ? '' : '<button class="icon-btn" data-act="refresh" title="Actualizar datos">' + V.icon('refresh') + '</button>';
+  const sec = sectionOf(S.view), subtabs = false ? `<div class="subtabs">${sec.tabs.map(([v, l]) => `<button class="${S.view === v ? 'on' : ''}" data-view="${v}">${l}</button>`).join('')}</div>` : '';
+  $('#top').innerHTML = `<div class="tt"><small class="kick">${esc(sec.label)}</small><h1>${t}</h1><p>${s}</p></div><div class="filters">${queue}${range}${patch}${min}${refresh}</div>${subtabs}`;
+}
+
+function banner() {
+  const b = $('#banner');
+  if (!notice) { b.className = 'banner'; b.innerHTML = ''; return; }
+  b.className = 'banner on ' + notice.kind;
+  b.innerHTML = `<span>${notice.text}</span><button data-view="settings">Configurar API key</button><button data-act="dismiss">×</button>`;
+}
+
+async function accents() {
+  const pl = S.T.players;
+  S.accent = await Promise.all(pl.map((p) => palette(p.main)));
+}
+
+try { S.dockHidden = localStorage.getItem('dockHidden') === '1'; } catch { /* ignore */ }
+COACH_MOODS.forEach((m) => { new Image().src = coachImg(m); }); // precarga de expresiones
+
+export async function render(keep) {
+  const prevScroll = $('#view').scrollTop;
+  nav(); topbar(); banner();
+  const el = $('#view');
+  let html = '';
+  try {
+    if (S.view === 'settings') html = V.settings(cfg);
+    else if (S.view === 'patches') html = patchesView();
+    else if (S.view === 'learn') html = learnView();
+    else if (S.view === 'rec') html = recView();
+    else if (S.view === 'notes') html = notesView();
+    else if (S.view === 'team') html = teamView();
+    else if (S.view === 'encyc') html = encycView(() => render(true));
+    else if (!S.T.games.length) html = '<div class="empty big">No hay partidas con este filtro. Prueba con «Todas» o reduce el mínimo de premade.</div>';
+    else html = S.view === 'draft' ? draft() : S.view === 'coach' ? coach() : S.view === 'plan' ? planView() : S.view === 'progress' ? progressView() : S.view === 'matches' ? matchesView() : S.view === 'board' ? boardView() : S.view === 'duel' ? duelView() : S.view === 'meta' ? meta() : V[S.view]();
+    if (S.view === 'overview' && S.T.games.length) html = meOverview() + html;
+    if (S.view !== 'settings' && S.view !== 'board' && S.view !== 'duel' && S.T.games.length) html += deepExtra(S.view);
+  } catch (e) { console.error(e); html = `<div class="empty big">Error al dibujar la vista: ${esc(e.message)}</div>`; }
+  el.innerHTML = html + `<footer class="legal pg-legal">Premade Analytics is not endorsed by Riot Games and does not reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</footer>`;
+  el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');
+  if (S.view === 'board') initBoard();
+  if (S.view === 'patches') startPatches(() => render(true));
+  if (S.view === 'rec') { enterRec(); initRecView(); }
+  renderDock();
+  el.scrollTop = keep ? prevScroll : 0;
+}
+
+function deepExtra(v) {
+  try {
+    if (v === 'overview') return overviewDeep();
+    if (v === 'players') return playerDeepHtml(S.player);
+    if (v === 'synergy') return synergyDeep();
+    if (v === 'champions') return threatsPanel();
+    if (v === 'macro') return macroDeep();
+  } catch (e) { console.error(e); return '<div class="empty">Error en el análisis ampliado: ' + esc(e.message) + '</div>'; }
+  return '';
+}
+
+async function recompute() { compute(); S.C = computeCoach(); await accents(); render(); }
+
+async function boot(force) {
+  setLoading(true, 'Conectando con Riot…', 3);
+  cfg = await window.api.getConfig();
+  S.lcu.on = !!cfg.lcuEnabled; startLive(() => { if (S.view === 'draft') render(true); }, () => { S.view = 'draft'; S.dtab = 'now'; render(); });
+  startRecorder(() => { if (S.view === 'rec') render(true); render(true); });
+  refreshRec().then(() => nav()).catch(() => {}); // estado de la grabación para el interruptor del menú
+  if (!window.__recNavPoll) window.__recNavPoll = setInterval(() => { if (!document.hidden) refreshRec().then(() => nav()).catch(() => {}); }, 6000);
+  if (!S.ver) {
+    try {
+      const dd = await window.api.ddragon();
+      S.ver = dd.version; S.champs = dd.champions; S.runes = dd.runes || {}; S.items = dd.items || {}; S.runeEn = dd.runeEn || {}; S.itemEn = dd.itemEn || {};
+    } catch { setLoading(true, 'No se pudo cargar Data Dragon. Comprueba tu conexión a Internet.', 0); return; }
+  }
+  if (!S.prof && window.api.champProfiles) window.api.champProfiles().then((r) => { if (r.ok) { S.prof = r.data; if (S.view === 'draft') render(true); } }).catch(() => {});
+  const res = await window.api.loadTeam({ force });
+  let data;
+  if (res.ok) { data = res.data; S.demo = false; notice = null; }
+  else {
+    data = makeDemo(); S.demo = true;
+    const why = res.code === 'AUTH' ? 'La API key es inválida o ha caducado (las Development Keys duran 24 h).' : res.code === 'NETWORK' ? 'No hay conexión con la API de Riot.' : esc(res.message || 'Error desconocido');
+    notice = { kind: 'warn', text: `<b>Modo DEMO.</b> ${why}` };
+  }
+  S.sync = { running: !S.demo && !!(data.sync && data.sync.total), done: 0, total: (data.sync && data.sync.total) || 0 };
+  S.profiles = data.profiles; S.matches = data.matches; S.platform = data.platform || cfg.platform; S.fetchedAt = data.fetchedAt;
+  prepare();
+  loadMe();
+  compute();
+  S.C = computeCoach();
+  await accents();
+  setLoading(false);
+  render();
+  if (S.me == null && !S.meAsked) { S.meAsked = true; openSession(); }
+  if (!S.sync.running) startExtras();
+  else if (!S.M) loadMeta();
+}
+
+// Datos que se cargan en segundo plano: meta profesional y timelines de las partidas
+let extrasRun = 0;
+function loadMeta() {
+  S.metaState = 'loading';
+  window.api.loadMeta().then((r) => {
+    if (r.ok) {
+      const all = r.data.games || [], cut = new Date(Date.now() - 60 * 86400e3).toISOString().slice(0, 10);
+      const recent = all.filter((g) => String(g.d).slice(0, 10) >= cut);
+      S.proGames = all;
+      S.M = computeMeta({ ...r.data, games: recent.length >= 100 ? recent : all.slice(0, 600), stale: r.stale });
+      S.metaState = 'ok';
+      try { S.PM = buildModel(all); } catch { S.PM = null; }
+      ensureBuilds(() => { if (S.view === 'encyc') render(true); }); // las builds pro se descargan en segundo plano
+    } else S.metaState = 'error';
+    if (S.view === 'meta' || S.view === 'duel') render(true);
+  }).catch(() => { S.metaState = 'error'; if (S.view === 'meta') render(true); });
+}
+async function startExtras() {
+  const run = ++extrasRun;
+  if (!S.M) loadMeta();
+  if (S.demo) { S.tl = { done: 0, total: 0, running: false }; S.C = computeCoach(); if (S.view === 'coach') render(true); return; }
+  // primero las partidas del propio jugador (también en solo), luego las del grupo
+  const mineId = (m) => S.me != null && m.members.some((x) => x.pi === S.me);
+  const ids = [...new Set([...S.matches.filter(mineId), ...S.matches.filter((m) => m.n >= 2)].map((m) => m.id))].slice(0, 1000);
+  S.tl = { done: 0, total: ids.length, running: true };
+  if (S.view === 'coach') render(true);
+  const r = await window.api.loadTimelines(ids);
+  if (run !== extrasRun) return;
+  S.tl.running = false;
+  if (tlTimer) clearTimeout(tlTimer);
+  applyTl(true);
+  if (r.ok) for (const m of S.matches) if (r.data && r.data[m.id]) m.tl = r.data[m.id];
+  S.C = computeCoach();
+  if (['coach', 'progress', 'plan'].includes(S.view)) render(true);
+  celebrate();
+}
+// Sincronización del historial en segundo plano: llegan trozos de partidas y se aplican por lotes
+let syncBuf = [], syncTimer = null;
+async function applySync() {
+  syncTimer = null;
+  const have = new Set(S.matches.map((m) => m.id));
+  const fresh = syncBuf.splice(0).filter((m) => !have.has(m.id));
+  if (!fresh.length) return;
+  S.matches.push(...fresh);
+  prepare(); compute(); S.C = computeCoach();
+  await accents();
+  render(true);
+}
+window.api.onSync((p) => {
+  S.sync = { running: true, done: p.done, total: p.total };
+  if (p.matches && p.matches.length) { syncBuf.push(...p.matches); if (!syncTimer) syncTimer = setTimeout(applySync, 3000); }
+  nav();
+});
+window.api.onSyncDone(async (p) => {
+  S.sync.running = false;
+  if (syncTimer) clearTimeout(syncTimer);
+  await applySync();
+  nav();
+  if (p.ok) startExtras();
+  else if (p.error === 'AUTH') { notice = { kind: 'warn', text: '<b>La API key ha dejado de ser válida</b> durante la sincronización. Se muestran las partidas ya descargadas.' }; render(true); }
+});
+// Las timelines llegan por trozos: Coach y Progreso se van rellenando mientras se descargan
+let tlBuf = {}, tlTimer = null;
+function applyTl(force) {
+  tlTimer = null;
+  const buf = tlBuf; tlBuf = {};
+  let n = 0;
+  for (const m of S.matches) if (buf[m.id]) { m.tl = buf[m.id]; n++; }
+  if (!n || force) return;
+  S.C = computeCoach();
+  if (['coach', 'progress'].includes(S.view)) render(true);
+}
+window.api.onTlChunk((p) => { Object.assign(tlBuf, p.data); if (!tlTimer) tlTimer = setTimeout(() => applyTl(false), 2000); });
+window.api.onTlProgress((p) => { S.tl = { ...(S.tl || {}), done: p.done, total: p.total, running: true }; if (S.view === 'coach' && !(S.C && S.C.ready)) render(true); });
+
+// ---------- buscador del menú: secciones, temas y campeones ----------
+const KW = { team: 'equipo comodidad tier list flex champion pool campeones probar', overview: 'resumen inicio para ti', coach: 'coach entrenamiento hábitos solo', plan: 'plan objetivos entrenar', draft: 'draft selección picks asesor cambios de rol flex', duel: 'duelo ia draft', notes: 'cuaderno notas', matches: 'partidas análisis diagnóstico', rec: 'grabaciones vídeo captura replay marcadores', players: 'jugadores hábitos', progress: 'progreso evolución', board: 'mapa muertes wards arbustos visión', synergy: 'sinergias dúos', macro: 'macro objetivos horarios', meta: 'meta pro profesional composiciones', patches: 'parches notas buffs nerfs cambios', champions: 'tus campeones qué jugar', encyc: 'enciclopedia campeón habilidades runas builds objetos hechizos consejos', learn: 'aprender composiciones teoría glosario poke engage', settings: 'ajustes api key región' };
+const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+function searchGo(q) {
+  const n = norm(q).trim(), out = [];
+  if (!n) return out;
+  for (const sec of SECTIONS) for (const [v, l] of sec.tabs) if (norm(`${l} ${sec.label} ${KW[v] || ''}`).includes(n)) out.push({ t: l, s: sec.label, view: v });
+  for (const c of Object.values(S.champs)) if (out.length < 14 && (norm(c.name).includes(n) || norm(c.nameEn).includes(n))) out.push({ t: c.name, s: 'Campeón · ficha completa', champ: c.key });
+  return out.slice(0, 12);
+}
+function showSearch(q) {
+  const el = document.getElementById('gsr');
+  if (!el) return;
+  const r = searchGo(q);
+  el.innerHTML = r.length ? r.map((x) => `<button class="gs-r" data-gs="${x.view ? 'view:' + x.view : 'champ:' + x.champ}"><b>${esc(x.t)}</b><small>${esc(x.s)}</small></button>`).join('') : (q.trim() ? '<div class="gs-e">Sin resultados</div>' : '');
+}
+
+// ---------- eventos ----------
+document.addEventListener('click', async (e) => {
+  if (e.target.id === 'modal') return closeModal();
+  const t = e.target.closest('[data-view],[data-go],[data-queue],[data-range],[data-min],[data-role],[data-act],[data-toggle],[data-pick],[data-set],[data-clear],[data-use],[data-dock],[data-ck],[data-stage],[data-plan],[data-prog],[data-dload],[data-ddel],[data-match],[data-ml],[data-duel],[data-section],[data-learn],[data-pt],[data-rc],[data-ce],[data-tm],[data-nt],[data-gs]');
+  if (!t) return;
+  const d = t.dataset;
+  if (d.gs) { const [k, v] = d.gs.split(':'); if (k === 'view') S.view = v; else { S.view = 'encyc'; S.ce.sel = +v; S.ce.error = ''; } const g = document.getElementById('gs'); if (g) g.value = ''; showSearch(''); render(); }
+  else if (d.section) { const sec = SECTIONS.find((x) => x.id === d.section); S.view = S.sub[d.section] || sec.tabs[0][0]; render(); }
+  else if (d.tm) { teamAction(d.tm); render(true); }
+  else if (d.nt) {
+    const [k, ...r] = d.nt.split(':'), v = r.join(':');
+    if (k === 'add') { const ta = $('#nt-text'); if (ta && addNote(ta.value, $('#nt-tag').value)) ta.value = ''; }
+    else if (k === 'tpl') { const ta = $('#nt-text'); if (ta) { ta.value = (ta.value ? ta.value.trimEnd() + String.fromCharCode(10, 10) : '') + v + ' '; ta.focus(); } return; }
+    else if (k === 'del') delNote(v);
+    else if (k === 'src') S.nt.src = v;
+    else if (k === 'rec') { S.rc.sel = v; S.view = 'rec'; render(); return; }
+    render(true);
+  }
+  else if (d.ce) { const [k, v] = d.ce.split(':'); if (k === 'sel') { S.ce.sel = +v; S.ce.error = ''; } else if (k === 'back') { S.ce.sel = null; S.ce.error = ''; } else if (k === 'retry') S.ce.error = ''; else if (k === 'role') S.ce.role = v; else if (k === 'otpstart') { S.otp.prog = { players: 0, total: 0, otps: 0, rows: S.otp.rows }; window.api.otpStart().then((r) => { if (!r.ok) { S.otp.prog = { error: r.message }; } else if (r.fresh) S.otp.prog = null; render(true); }); } else if (k === 'otpstop') { window.api.otpStop(); S.otp.prog = null; S.otp.state = 'idle'; } render(k === 'sel' ? false : true); }
+  else if (d.rc) { recAction(d.rc, () => render(true)); }
+  else if (d.learn) { S.learn = { id: d.learn }; render(true); }
+  else if (d.pt) { const [k, v] = d.pt.split(':'); if (k === 'retry') { S.pt.started = false; S.pt.error = ''; } else S.pt[k] = v; render(true); }
+  else if (d.view) { S.view = d.view; render(); }
+  else if (d.go) { const [v, i] = d.go.split(':'); if (v === 'player') { S.view = 'players'; S.player = +i; render(); } }
+  else if (d.range) { S.filters.range = d.range; recompute(); }
+  else if (d.queue) { S.filters.queue = d.queue; recompute(); }
+  else if (d.min) { S.filters.min = +d.min; recompute(); }
+  else if (d.role) { S.role = d.role; render(); }
+  else if (d.duel) duelAction(d.duel);
+  else if (d.ml) { mlAction(d.ml); render(true); }
+  else if (d.match) { const m = $('#modal'); m.innerHTML = matchModal(d.match); m.classList.add('on'); pickCtx = {}; const card = m.querySelector('.modal-card'); if (card) card.scrollTop = 0; }
+  else if (d.prog) { const [k, v] = d.prog.split(':'); S.prog[k] = k === 'pi' ? +v : v; render(true); }
+  else if (d.dload !== undefined) { loadSavedDraft(+d.dload); render(true); }
+  else if (d.ddel !== undefined) { deleteSavedDraft(+d.ddel); render(true); }
+  else if (d.dock) dockAction(d.dock);
+  else if (d.ck) { if (d.ck === 'close') closeCk(); else if (d.ck.startsWith('tab:')) S.ck.tab = d.ck.slice(4); else openCk(d.ck); render(true); }
+  else if (d.stage) stageAction(d.stage);
+  else if (d.plan) planAction(d.plan);
+  else if (d.pick) { const [side, i] = d.pick.split(':'); openModal(side, +i); }
+  else if (d.act === 'session') openSession();
+  else if (d.act === 'coach-team') { S.coachTeam = !S.coachTeam; render(true); }
+  else if (d.act && d.act.startsWith('me:')) { setMe(+d.act.slice(3)); refreshSession(); }
+  else if (d.act && d.act.startsWith('party:')) { toggleParty(+d.act.slice(6)); refreshSession(); }
+  else if (d.act === 'session-ok') { closeModal(); render(true); if (!S.demo && !(S.sync && S.sync.running)) startExtras(); }
+  else if (d.act && d.act.startsWith('swaprole:')) { ensureDraft(); const R = suggestRoleSwaps(S.draft), s = R.ok && R.list[+d.act.slice(9)]; if (s) { s.moves.forEach((m) => { S.draft.role[m.i] = m.to; }); saveDraft(); } render(true); }
+  else if (d.act && d.act.startsWith('adv:')) { S.adv = { pi: +d.act.slice(4) }; render(true); }
+  else if (d.set) { const [side, i, id] = d.set.split(':'); ensureDraft(); S.draft[side][+i] = +id; saveDraft(); closeModal(); render(true); }
+  else if (d.clear) { const [side, i] = d.clear.split(':'); ensureDraft(); S.draft[side][+i] = null; saveDraft(); render(true); }
+  else if (d.act === 'close-modal') closeModal();
+  else if (d.act === 'draft-clear') { ensureDraft(); S.draft.ours = [null, null, null, null, null]; saveDraft(); render(true); }
+  else if (d.act === 'draft-clear-enemy') { ensureDraft(); S.draft.theirs = [null, null, null, null, null]; saveDraft(); render(true); }
+  else if (d.act === 'rec-game') { const st = S.rc.status, skip = !!(st && st.skipGame); await window.api.recSkipGame(!skip); await refreshRec(); nav(); }
+  else if (d.act && d.act.startsWith('flex:')) { ensureDraft(); const i = +d.act.slice(5); S.draft.flex[i] = !S.draft.flex[i]; saveDraft(); render(true); }
+  else if (d.act && d.act.startsWith('dplan:')) { S.dplan = d.act.slice(6); render(true); }
+  else if (d.act === 'dplan-auto') { S.dplan = S.dplan && S.dplan !== 'auto' ? 'auto' : (S.dplanLast || 'engage'); render(true); }
+  else if (d.act && d.act.startsWith('dtab:')) { S.dtab = d.act.slice(5); render(true); }
+  else if (d.act === 'draft-suggest') { ensureDraft(); S.dtab = 'now'; S.sugOn = true; S.sugKey = ''; render(true); }
+  else if (d.act === 'sug-off') { S.sugOn = false; render(true); }
+  else if (d.act === 'flex-toggle') { S.draftFlex = !S.draftFlex; S.sugKey = ''; try { localStorage.setItem('lta_flex', S.draftFlex ? '1' : ''); } catch { /* ignore */ } render(true); }
+  else if (d.use !== undefined) { ensureDraft(); const s = ((S.sugRes && S.sugRes.list) || [])[+d.use]; if (s) { S.draft.ours = [...s.picks]; S.draft.role = [...s.roles]; saveDraft(); render(true); } }
+  else if (d.toggle !== undefined) t.classList.toggle('open');
+  else if (d.act === 'refresh') boot(false);
+  else if (d.act === 'reload-meta') { loadMeta(); render(true); }
+  else if (d.act === 'copy-report') { try { await navigator.clipboard.writeText(weeklyReport()); say([{ html: '¡Copiado! Pégalo en vuestro Discord.', mood: 'laugh' }]); } catch { say([{ html: 'No he podido copiarlo; selecciona el texto y cópialo a mano.', mood: 'shock' }]); } }
+  else if (d.act === 'draft-save') { const n = $('#dname'); saveCurrentDraft(n ? n.value : ''); render(true); }
+  else if (d.act === 'save-players') {
+    const players = cfg.players.map((p, i) => ({ ...p, gameName: $('#pn' + i).value.trim() || p.gameName, tagLine: $('#pt' + i).value.trim().replace(/^#/, '') || p.tagLine }));
+    await window.api.setConfig({ players }); S.view = 'overview'; boot(false);
+  }
+  else if (d.act === 'rebuild') { if (window.confirm('Se volverá a descargar todo el historial. Con una Development Key puede tardar más de media hora. ¿Continuar?')) { S.view = 'overview'; boot(true); } }
+  else if (d.act === 'toggle-dock') { S.dockHidden = !S.dockHidden; try { localStorage.setItem('dockHidden', S.dockHidden ? '1' : ''); } catch { /* ignore */ } renderDock(); render(true); }
+  else if (d.act === 'dismiss') { notice = null; banner(); }
+  else if (d.act === 'lcu-toggle') { S.lcu.on = !S.lcu.on; S.lcu.last = ''; S.lcu.state = 'off'; cfg.lcuEnabled = S.lcu.on; window.api.setConfig({ lcuEnabled: S.lcu.on }); }
+  else if (d.act === 'devkey') window.api.open('https://developer.riotgames.com/');
+  else if (d.act === 'demo') { S.demo = true; const dm = makeDemo(); S.profiles = dm.profiles; S.matches = dm.matches; prepare(); compute(); S.C = computeCoach(); S.tl = { done: 0, total: 0, running: false }; await accents(); notice = { kind: 'info', text: '<b>Modo DEMO.</b> Estás viendo datos sintéticos.' }; S.view = 'overview'; render(); }
+  else if (d.act === 'save') {
+    await window.api.setConfig({ apiKey: $('#apikey').value.trim(), platform: $('#platform').value });
+    S.view = 'overview'; boot(true);
+  }
+});
+
+window.api.onProgress((p) => { if ($('#loading').classList.contains('on')) setLoading(true, p.msg, p.pct ?? null); });
+boot(false);
+
+// Imágenes que fallan (p. ej. icono de perfil inexistente)
+document.addEventListener('error', (e) => {
+  const i = e.target;
+  if (i.tagName !== 'IMG' || i.dataset.f) return;
+  i.dataset.f = '1';
+  if (i.classList.contains('pimg')) i.src = `https://ddragon.leagueoflegends.com/cdn/${S.ver}/img/profileicon/29.png`;
+  else i.style.visibility = 'hidden';
+}, true);
+
+// ---------- selector de campeones (modal) ----------
+let pickCtx = null;
+function openModal(side, i) {
+  pickCtx = { side, i };
+  const m = $('#modal');
+  m.innerHTML = pickerShell(side, i);
+  m.classList.add('on');
+  const q = $('#pq');
+  q.addEventListener('input', () => { $('#pgrid').innerHTML = pickerGrid(side, i, q.value); });
+  q.focus();
+}
+function openSession() { const m = $('#modal'); m.innerHTML = sessionModal(); m.classList.add('on'); pickCtx = {}; sessionOpen = true; }
+let sessionOpen = false;
+function refreshSession() { const m = $('#modal'); if (m.classList.contains('on') && sessionOpen) m.innerHTML = sessionModal(); render(true); }
+function closeModal() { sessionOpen = false; pickCtx = null; const m = $('#modal'); m.classList.remove('on'); m.innerHTML = ''; }
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && pickCtx) { closeModal(); return; }
+  const tag = (e.target && e.target.tagName) || '';
+  if (S.view !== 'draft' || pickCtx || e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(tag)) return;
+  const k = e.key.toLowerCase();
+  if (k === 'escape' && S.ck.open) { closeCk(); render(true); }
+  else if (k === 'i') { const pi = S.me != null ? S.me : 0; if (S.ck.open && S.ck.id === S.draft.ours[pi]) closeCk(); else ckForMe(pi, activePlan(evaluatePlans(S.draft.ours, S.draft.theirs, S.party && S.party.length ? S.party : [pi])).cur.key); render(true); }
+  else if (S.ck.open && ['1', '2', '3', '4'].includes(k)) { S.ck.tab = CK_TABS[+k - 1][0]; render(true); }
+  else if (S.ck.open && (k === 'arrowright' || k === 'arrowleft')) { e.preventDefault(); cycleCk(k === 'arrowright' ? 1 : -1); render(true); }
+});
+
+// ---------- plan de entrenamiento ----------
+S.render = render;
+let goalState = null;
+function openGoalModal(st) {
+  goalState = st;
+  const m = $('#modal');
+  m.innerHTML = goalModal(st);
+  m.classList.add('on');
+  pickCtx = {};
+}
+function readGoalForm() {
+  const metric = $('#g-metric').value, M = METRICS[metric];
+  const v = parseFloat($('#g-target').value);
+  return { metric, pi: $('#g-pi') ? +$('#g-pi').value : 0, champ: $('#g-champ') ? +$('#g-champ').value : null,
+    target: Number.isNaN(v) ? undefined : (M.rate ? v / 100 : v), minGames: parseInt($('#g-min').value, 10) || undefined, days: parseInt($('#g-days').value, 10) || 14 };
+}
+function planAction(a) {
+  if (a === 'new') openGoalModal({ metric: 'earlyDeaths', pi: 0 });
+  else if (a === 'save') { const g = readGoalForm(); closeModal(); const r = addGoal(g); if (r === 'dup') notice = { kind: 'info', text: 'Ese objetivo ya está en tu plan.' }; render(true); }
+  else if (a.startsWith('habit:')) { const [, pi, kind] = a.split(':'), h = habitRule(+pi, kind); const r = addGoal({ metric: 'h_' + kind, pi: +pi, rule: h }); if (r === 'dup') notice = { kind: 'info', text: 'Ese objetivo ya está en tu plan.' }; render(true); }
+  else if (a.startsWith('del:')) { removeGoal(a.slice(4)); render(true); }
+  else if (a.startsWith('focus:')) { toggleFocus(a.slice(6)); render(true); }
+  else if (a.startsWith('rt:')) { S.rt.role = a.slice(3); render(true); }
+  else if (a === 'review') { S.review = { i: 0, items: reviewMessages() }; render(true); }
+  else if (a === 'rnext') { S.review.i = Math.min(S.review.items.length - 1, S.review.i + 1); render(true); }
+  else if (a === 'rprev') { S.review.i = Math.max(0, S.review.i - 1); render(true); }
+  else if (a === 'rend') { S.review = null; render(true); }
+}
+// Al cambiar tipo/jugador en el formulario se recalculan valores por defecto
+document.addEventListener('input', (e) => {
+  if (e.target.id === 'dl-q') { duelInput(e.target.value); return; }
+  if (e.target.id === 'gs') { showSearch(e.target.value); return; }
+  if (e.target.id === 'ceq') { S.ce.q = e.target.value; render(true); const i = $('#ceq'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } return; }
+  if (e.target.id === 'tmq') { S.tm.q = e.target.value; render(true); const i = $('#tmq'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } return; }
+  if (e.target.id === 'ntq') { S.nt.q = e.target.value; render(true); const i = $('#ntq'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } return; }
+  if (e.target.id !== 'mlq') return;
+  S.ml.q = e.target.value; S.ml.limit = 40;
+  render(true);
+  const i = $('#mlq'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
+});
+document.addEventListener('change', (e) => {
+  const t = e.target;
+  if (t.dataset && t.dataset.gnote) { setGoalNote(t.dataset.gnote, t.value); return; }
+  if (t.dataset && t.dataset.rcfg) { recCfg(t.dataset.rcfg, t.value); return; }
+  if (t.id === 'ptSel') { selectPatch(t.value, () => render(true)); return; }
+  if (t.dataset && t.dataset.drole !== undefined) { ensureDraft(); setSlotRole(+t.dataset.drole, t.value); saveDraft(); render(true); return; }
+  if (t.id === 'patchSel') { S.filters.patch = t.value; recompute(); return; }
+  if (t.dataset && t.dataset.rev && t.dataset.rev.startsWith('done:')) { toggleDone(t.dataset.rev.slice(5)); render(true); return; }
+  if (t.dataset && t.dataset.revNote) { setNote(t.dataset.revNote, t.value); return; }
+  if (t.dataset && t.dataset.rt) { rtToggle(t.dataset.rt); render(true); return; }
+  if (!['g-metric', 'g-pi', 'g-champ'].includes(e.target.id) || !goalState) return;
+  const g = readGoalForm();
+  openGoalModal({ metric: g.metric, pi: g.pi, champ: g.champ || (METRICS[g.metric].scope === 'champ' ? goalState.champ : null) });
+});

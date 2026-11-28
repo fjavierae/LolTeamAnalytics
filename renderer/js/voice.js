@@ -1,0 +1,212 @@
+// El coach: personaje con viñetas y 8 expresiones. Dock en la barra lateral + escenario en la pestaña Coach.
+import { S, esc, pct, f1, champ, pname, ROLE_NAME, coachImg } from './core.js';
+import { analyzeDraft, splitInsights } from './analytics.js';
+import { loadGoals, addGoal, goalTitle, goalWho, newlyChanged } from './plan.js';
+
+const $ = (s) => document.querySelector(s);
+S.dock = S.dock || { view: null, i: 0, open: true };
+S.stage = S.stage || { i: 0, added: {} };
+
+// Estado de ánimo por defecto de cada pestaña
+const VIEW_MOOD = { overview: 'talk', players: 'think', synergy: 'laugh', champions: 'talk', draft: 'think', meta: 'think', plan: 'talk', matches: 'think', macro: 'talk', coach: 'talk', settings: 'talk' };
+const KIND_MOOD = { good: 'smug', warn: 'shock', tip: 'think', bad: 'angry' };
+
+function greeting() {
+  const h = new Date().getHours();
+  return h < 6 ? '¡Qué horas de jugar!' : h < 14 ? '¡Buenos días!' : h < 21 ? '¡Buenas tardes!' : '¡Buenas noches!';
+}
+
+// ---------- consejos cortos por pestaña ----------
+export function tipsFor(view) {
+  const T = S.T, C = S.C, out = [];
+  if (!T) return out;
+  const add = (html, mood, go, label) => out.push({ html, mood, go, label });
+  const P = S.profiles;
+  switch (view) {
+    case 'overview':
+      if (!S.greeted) add(`${greeting()} Soy tu coach. Te iré dando consejos según lo que mires. <b>Pulsa sobre mí</b> cuando quieras otro.`, 'laugh');
+      T.insights.slice(0, 4).forEach((i) => add(`<b>${i.title}.</b> ${i.text}`, KIND_MOOD[i.kind] || 'talk'));
+      add('Si quieres que te diga <b>qué mejorar primero</b>, pásate por mi pestaña.', 'talk', 'coach', 'Ir al Coach');
+      break;
+    case 'players': {
+      const pl = T.players[S.player], p = P[S.player];
+      if (pl.a.g) {
+        const best = pl.champs.filter((c) => c.g >= 3).sort((a, b) => b.wr - a.wr)[0];
+        if (best) add(`<b>${esc(p.gameName)}</b>: tu mejor campeón ahora mismo es <b>${esc(champ(best.id).name)}</b> (${pct(best.wr)} en ${best.g} partidas). Juégalo con confianza.`, 'smug');
+        const worst = pl.champs.filter((c) => c.g >= 3).sort((a, b) => a.wr - b.wr)[0];
+        if (worst && worst.wr < 0.45) add(`Ojo con <b>${esc(champ(worst.id).name)}</b>: ${pct(worst.wr)} en ${worst.g} partidas. O lo practicas en normales, o lo aparcas.`, 'shock');
+        add(`Tu perfil sale en <b>${f1(pl.score, 0)}/100</b> frente a la referencia de ${ROLE_NAME[p.role]}. Mira el radar: lo más bajo es lo primero que trabajaría.`, 'think');
+      }
+      const L = C && C.lane && C.lane[S.player];
+      if (L && L.n >= 5) add(`En línea llevas <b>${L.gd15 >= 0 ? '+' : '−'}${Math.abs(Math.round(L.gd15))}</b> de oro a los 15 min frente a tu rival directo.`, L.gd15 >= 0 ? 'smug' : 'angry');
+      break;
+    }
+    case 'synergy': {
+      const b = T.duoList.find((d) => d.g >= 4), w = [...T.duoList].reverse().find((d) => d.g >= 4);
+      if (b) add(`Vuestro mejor dúo: <b>${esc(pname(b.i))}</b> + <b>${esc(pname(b.j))}</b>, ${pct(b.wr)} en ${b.g} partidas. Montad el draft alrededor de ellos.`, 'laugh');
+      if (w && w !== b) add(`El que peor os sale: <b>${esc(pname(w.i))}</b> + <b>${esc(pname(w.j))}</b> (${pct(w.wr)}). Mirad qué campeones juegan cuando pierden.`, 'angry');
+      if (T.bestCombos[0]) add(`Combo estrella: <b>${esc(champ(T.bestCombos[0].a.id).name)}</b> + <b>${esc(champ(T.bestCombos[0].b.id).name)}</b> (${pct(T.bestCombos[0].wr)} en ${T.bestCombos[0].g}).`, 'smug');
+      break;
+    }
+    case 'champions': {
+      const pi = P.findIndex((p) => p.role === S.role);
+      const si = splitInsights(pi);
+      if (si.ready[0]) add(`<b>${esc(champ(si.ready[0].id).name)}</b> te va muy bien en Solo Q (${pct(si.ready[0].solo.wr)}) y casi no lo has llevado a premade. Buen candidato para el próximo draft.`, 'talk');
+      if (si.gap[0]) add(`Con <b>${esc(champ(si.gap[0].id).name)}</b> rindes mucho peor en equipo que solo. Hablad de cómo lo jugáis juntos.`, 'think');
+      add('Fíjate en los avisos «Evitar» y «Pick de confianza»: son lo que más rápido se aprovecha.', 'talk');
+      break;
+    }
+    case 'draft': {
+      const a = analyzeDraft(S.draft.ours, S.draft.theirs);
+      if (!a.filled) { add('Elige un campeón para cada jugador y te digo cómo lo sabéis jugar. O pulsa <b>Sugerir mejor draft</b> y te propongo tres opciones.', 'talk'); break; }
+      add(`Con este draft calculo un <b>${pct(a.est)}</b> de victoria (confianza ${a.confidence.toLowerCase()}).`, a.est >= 0.58 ? 'smug' : a.est <= 0.45 ? 'cry' : 'think');
+      a.warnings.slice(0, 3).forEach(([k, t]) => add(t, KIND_MOOD[k] || 'think'));
+      if (a.swaps && a.swaps[0]) add(`Cambiaría el pick de <b>${esc(pname(a.swaps[0].slot))}</b> por <b>${esc(champ(a.swaps[0].to.id).name)}</b>: lo juega bastante mejor.`, 'talk');
+      break;
+    }
+    case 'meta':
+      if (S.M) {
+        add('En competición se llevan unas composiciones concretas. Mira abajo cómo os va a vosotros jugándolas y contra ellas.', 'think');
+        add('Recuerda: el meta pro no es el de Solo Q. Úsalo como guía de ideas, no como lista de picks obligatorios.', 'talk');
+      }
+      break;
+    case 'progress': {
+      add('Aquí ves cómo evolucionas. Fíjate en la comparativa de 30 días: ¿suben o bajan tus números clave?', 'think');
+      add('Mira el <b>mapa de muertes</b>: si mueres sobre todo en la mitad rival, el problema suele ser la visión y cuándo te adelantas.', 'talk');
+      add('Si ves tilt (peor rendimiento tras 2 derrotas), la mejor mejora es gratis: <b>para tras la segunda derrota</b>.', 'angry');
+      break;
+    }
+    case 'plan': {
+      const g = loadGoals();
+      add(g.length ? `Tienes ${g.length} objetivo${g.length === 1 ? '' : 's'} en el plan. Cuando juegues unas partidas, pulsa <b>Revisar con el coach</b>.` : 'Un buen plan tiene pocos objetivos y medibles: dos o tres como mucho.', 'talk');
+      break;
+    }
+    case 'matches':
+      add('Abre una partida para ver los 10 jugadores. Busca las que pierdes siempre igual: ahí está tu patrón.', 'think');
+      break;
+    case 'macro': {
+      const f = T.obj.first.firstDragon;
+      if (f.yes >= 5 && f.no >= 5) add(`Con el primer dragón ganáis <b>${pct(f.wrYes)}</b> y sin él <b>${pct(f.wrNo)}</b>. Preparad bien esa prioridad.`, f.wrYes - f.wrNo > 0.15 ? 'shock' : 'talk');
+      add('Mira cuándo ganáis más: día y franja horaria. A veces el problema no es el draft, es cuándo jugáis.', 'laugh');
+      break;
+    }
+    default:
+      add('¿Necesitas algo? Cada pestaña tiene su consejo.', 'talk');
+  }
+  if (!out.length) add('Aún tengo pocos datos de esta sección. Juega algunas partidas más y te doy más detalle.', 'think');
+  return out;
+}
+
+const queue = () => (S.say && S.say.length ? S.say : tipsFor(S.view));
+const moodOf = (item) => (item && item.mood) || VIEW_MOOD[S.view] || 'talk';
+
+// ---------- dock (barra lateral) ----------
+let lastDockHtml = '';
+export function renderDock() {
+  const el = $('#dock');
+  if (!el) return;
+  if (S.dockHidden) { el.innerHTML = ''; lastDockHtml = ''; el.classList.add('off'); return; }
+  el.classList.remove('off');
+  if (S.dock.view !== S.view) { S.dock.view = S.view; S.dock.i = 0; S.dock.open = true; if (!(S.say && S.say.keep)) S.say = null; }
+  const q = queue();
+  const idx = Math.min(S.dock.i, Math.max(0, q.length - 1));
+  const cur = q[idx];
+  const open = S.dock.open && q.length && (S.say || (S.view !== 'coach' && S.view !== 'plan'));
+  const mood = cur && open ? moodOf(cur) : VIEW_MOOD[S.view] || 'talk';
+  const html = `<img class="dk-img" src="${coachImg(mood)}" alt="Coach" data-dock="toggle" title="Habla con tu coach">
+    ${open ? `<div class="dk-bub"><div class="bubble dock"><div class="bub-t">${cur.html}</div>
+      <div class="bub-c"><span class="dots">${q.map((_, k) => `<i class="${k === idx ? 'on' : ''}"></i>`).join('')}</span>
+      ${cur.go ? `<button class="bb" data-view="${cur.go}">${cur.label || 'Verlo'}</button>` : ''}
+      ${q.length > 1 ? '<button class="bb" data-dock="next">Otro ▸</button>' : ''}<button class="bb x2" data-dock="close" title="Cerrar">×</button></div></div></div>` : ''}`;
+  // Si no ha cambiado nada no se toca el DOM: reconstruirlo mientras se pulsa (las pantallas se repintan al sincronizar) hacía que se perdiera el clic en «Otro» y «×»
+  if (html === lastDockHtml && el.firstChild) return;
+  lastDockHtml = html; el.innerHTML = html;
+  const img = el.querySelector('.dk-img');
+  if (img && open) { img.classList.remove('talk'); void img.offsetWidth; img.classList.add('talk'); }
+  if (open && S.view === 'overview') S.greeted = true;
+}
+export function say(items, keep) { S.say = items; S.say.keep = !!keep; S.dock.i = 0; S.dock.open = true; renderDock(); }
+
+let clicks = [];
+export function dockAction(a) {
+  const q = queue();
+  if (a === 'toggle') {
+    const now = Date.now();
+    clicks = clicks.filter((t) => now - t < 2500); clicks.push(now);
+    if (clicks.length >= 5) {
+      clicks = [];
+      say([{ html: '¡Eh, eh! ¡Para ya, que me despeinas!', mood: 'angry' }, { html: 'Es broma… dale todo lo que quieras, aquí estoy para eso.', mood: 'laugh' }]);
+      return;
+    }
+    S.dock.open = !S.dock.open;
+    if (S.dock.open) { if (S.say) S.say = null; S.dock.i = (S.dock.i + 1) % Math.max(1, tipsFor(S.view).length); }
+  } else if (a === 'close') S.dock.open = false;
+  else if (a === 'next') { S.dock.i = (S.dock.i + 1) % Math.max(1, q.length); S.dock.open = true; }
+  renderDock();
+}
+
+// El coach reacciona cuando un objetivo del plan se ha cumplido (o no)
+export function celebrate() {
+  const ch = newlyChanged();
+  if (!ch.length) return;
+  const items = [];
+  ch.forEach(({ goal, status }) => {
+    if (status === 'done') items.push({ html: `¡¡LO HAS CONSEGUIDO!! <b>${goalTitle(goal)}</b> (${esc(goalWho(goal))}) cumplido. ¡Eso es lo que quería ver!`, mood: 'hype', go: 'plan', label: 'Ver mi plan' });
+    else items.push({ html: `Uf… <b>${goalTitle(goal)}</b> (${esc(goalWho(goal))}) no ha salido en el plazo. Ánimo: revisamos qué falló y lo reintentamos.`, mood: 'cry', go: 'plan', label: 'Ver mi plan' });
+  });
+  say(items, true);
+}
+
+// ---------- escenario de la pestaña Coach ----------
+function diagMood(d) {
+  if (d.kind === 'good') return 'smug';
+  if (d.area === 'Cierre de partidas') return d.sev >= 3 ? 'cry' : 'think';
+  if (d.area === 'Fase de líneas') return 'shock';
+  if (d.area === 'Muertes' || d.area === 'Peleas') return 'angry';
+  if (d.area === 'Objetivos') return 'think';
+  return 'talk';
+}
+export function stageScript() {
+  const C = S.C;
+  if (!C || !C.ready) return [];
+  const bad = C.diagnosis.filter((d) => d.kind === 'bad').slice(0, 6), good = C.diagnosis.filter((d) => d.kind === 'good').slice(0, 3);
+  const out = [{ tag: 'Hola', mood: bad.length ? 'laugh' : 'hype', html: bad.length
+    ? `${greeting()} He repasado <b>${C.n} partidas</b> vuestras minuto a minuto. Te cuento lo que he visto y lo trabajamos, ¿vale?`
+    : `${greeting()} He repasado <b>${C.n} partidas</b> y… ¡no veo problemas graves! Os cuento lo bueno.` }];
+  bad.forEach((d, i) => out.push({ tag: `A mejorar ${i + 1}/${bad.length}`, kind: 'bad', mood: diagMood(d), html: `<b>${d.title}</b><br>${d.text || ''}${d.advice ? `<span class="adv2"><b>Mi consejo:</b> ${d.advice}</span>` : ''}`, goal: d.goal }));
+  if (good.length) out.push({ tag: 'Lo bueno', kind: 'good', mood: good.length >= 2 ? 'hype' : 'smug', html: 'Y no todo es malo, ¡mira lo que hacéis bien!<br>' + good.map((d) => `<span class="ok2">✔ <b>${d.title}</b></span>`).join('') });
+  out.push({ tag: 'Siguiente paso', mood: 'talk', html: 'Con esto ya tienes por dónde empezar. <b>Añade a tu plan</b> los objetivos que te propongo, juega unas partidas y yo los reviso con tus datos. ¡Tú puedes!', go: 'plan' });
+  return out;
+}
+
+export function stageHTML() {
+  const sc = stageScript();
+  if (!sc.length) return '';
+  const i = Math.min(S.stage.i, sc.length - 1), cur = sc[i];
+  const added = cur.goal && S.stage.added[i];
+  const dots = sc.map((s, k) => `<button class="sd ${k === i ? 'on' : ''} ${s.kind || ''}" data-stage="go:${k}" title="${esc(s.tag)}"></button>`).join('');
+  return `<section class="stage"><div class="st-fig"><img src="${coachImg(cur.mood)}" alt="Tu coach"></div>
+    <div class="st-main"><div class="st-top"><span class="st-tag ${cur.kind || ''}">${esc(cur.tag)}</span><span class="sds">${dots}</span></div>
+      <div class="bubble big" key="${i}">${cur.html}</div>
+      <div class="st-actions">
+        <button class="btn" data-stage="prev" ${i === 0 ? 'disabled' : ''}>◂ Anterior</button>
+        ${cur.goal ? (added ? '<span class="chip2 good">✔ Añadido a tu plan</span>' : '<button class="btn primary" data-stage="add">Añadir a mi plan</button>') : ''}
+        ${cur.go ? '<button class="btn primary" data-view="plan">Ir a mi plan</button>' : ''}
+        <button class="btn" data-stage="next" ${i === sc.length - 1 ? 'disabled' : ''}>Siguiente ▸</button></div></div></section>`;
+}
+
+export function stageAction(a) {
+  const sc = stageScript();
+  if (a === 'next') S.stage.i = Math.min(sc.length - 1, S.stage.i + 1);
+  else if (a === 'prev') S.stage.i = Math.max(0, S.stage.i - 1);
+  else if (a.startsWith('go:')) S.stage.i = +a.slice(3);
+  else if (a === 'add') {
+    const cur = sc[S.stage.i];
+    if (cur && cur.goal) {
+      const r = addGoal(cur.goal);
+      S.stage.added[S.stage.i] = true;
+      say([{ html: r === 'dup' ? 'Ese objetivo ya estaba en tu plan.' : `¡Hecho! He añadido <b>${goalTitle(r)}</b> (${esc(goalWho(r))}) a tu plan. Lo revisaré con tus próximas partidas.`, mood: r === 'dup' ? 'think' : 'hype', go: 'plan', label: 'Ver mi plan' }]);
+    }
+  }
+  if (S.render) S.render(true);
+}

@@ -1,0 +1,226 @@
+// Motor del duelo de draft. La evaluación usa un modelo calibrado con partidas profesionales reales (promodel.js),
+// igual para los dos equipos y sin datos personales. La IA elige y banea maximizando ese mismo modelo.
+import { S, ROLES, ROLE_NAME, champ } from './core.js';
+import { roleFits } from './analytics.js';
+import { PAIRS, PAIR_NAME } from './promodel.js';
+import { evaluatePlans, planContribution, planFit, PLAN_KEYS } from './plans.js';
+import { MATRIX, LESSONS } from './learn.js';
+const LESSONS_BY = Object.fromEntries(LESSONS.map((l) => [l.id, l.name]));
+
+export const SEQ = [
+  ['ban', 'blue'], ['ban', 'red'], ['ban', 'blue'], ['ban', 'red'], ['ban', 'blue'], ['ban', 'red'],
+  ['pick', 'blue'], ['pick', 'red'], ['pick', 'red'], ['pick', 'blue'], ['pick', 'blue'], ['pick', 'red'],
+  ['ban', 'red'], ['ban', 'blue'], ['ban', 'red'], ['ban', 'blue'],
+  ['pick', 'red'], ['pick', 'blue'], ['pick', 'blue'], ['pick', 'red'],
+];
+export const other = (s) => (s === 'blue' ? 'red' : 'blue');
+export const modelReady = () => !!S.PM;
+
+export function rngFrom(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+// ---------- índices del modelo ----------
+let ixModel = null, ix = null;
+function index() {
+  if (ix && ixModel === S.PM) return ix;
+  const per = ROLES.map(() => []);
+  S.PM.st.cr.forEach((o, k) => { const [r, id] = k.split(':'); if (o.g >= 3) per[+r].push({ id: +id, g: o.g, sm: (o.w + 20 * 0.5) / (o.g + 20) }); });
+  per.forEach((l) => l.sort((a, b) => b.sm - a.sm));
+  ix = per; ixModel = S.PM;
+  return ix;
+}
+export function fits(id, role) {
+  if (!S.PM) return roleFits(id, role);
+  return index()[ROLES.indexOf(role)].some((e) => e.id === id) || roleFits(id, role);
+}
+const tagsOf = (id) => champ(id).tags || [];
+const isAP = (id) => tagsOf(id).includes('Mage');
+const isFront = (id) => { const t = tagsOf(id); return t.includes('Tank') || t[0] === 'Fighter'; };
+const isCarry = (id) => ['Marksman', 'Mage'].includes(tagsOf(id)[0]);
+
+// ---------- evaluación ----------
+const logitFor = (side, blue, red) => { const z = S.PM.predict(blue, red).logit; return side === 'blue' ? z : -z; };
+const ordered = (side, mine, foe) => (side === 'blue' ? [mine, foe] : [foe, mine]);
+const scoreLogit = (side, mine, foe) => { const [b, r] = ordered(side, mine, foe); return logitFor(side, b, r); };
+
+// observaciones de composición: NO puntúan (en partidas pro no predicen el resultado)
+export function compNotes(team) {
+  const ids = team.filter(Boolean), n = ids.length, out = [];
+  if (n < 4) return out;
+  const front = ids.filter(isFront).length, ap = ids.filter(isAP).length;
+  out.push({ t: 'Frontline (tanque o luchador)', ok: front >= 1 });
+  out.push({ t: 'Mezcla de daño físico y mágico', ok: ap >= 1 && ap < n });
+  out.push({ t: 'Carry de daño (tirador o mago)', ok: ids.some(isCarry) });
+  return out;
+}
+// Composición: la IA también juega a un plan (engage, poke, protect...) y lo adapta al estilo del rival. Es una regla general del juego,
+// no una estadística: pesa poco (en unidades de logit; 25 × logit ≈ puntos de probabilidad) y solo entra en las decisiones de la IA.
+const bestPlan = (team, foe) => evaluatePlans(team, foe, []).best;
+// Cada equipo puede empezar con un estilo inicial (la IA lo elige al azar y no se enseña hasta el final); con 3 o más picks cada uno se adapta
+// al estilo que realmente está formando y al del rival.
+export const INITIAL_PICKS = 3;
+export function currentPlan(team, foe, initial) {
+  const n = team.filter(Boolean).length;
+  if (initial && n < INITIAL_PICKS) return initial;
+  return n >= 2 ? bestPlan(team, foe).key : initial || null;
+}
+export function compBonus(team, foe, initial) {
+  const n = team.filter(Boolean).length;
+  if (n < 1) return 0;
+  if (initial && n < INITIAL_PICKS) return (6 * planFit(initial, team).fit) / 25; // aún se juega al estilo inicial
+  if (n < 2) return 0;
+  const b = bestPlan(team, foe);
+  return (6 * b.fit + 2 * b.adv) / 25;
+}
+// estilos que ganan a otro según la matriz general: lo que perjudica a ese plan
+export const counterStyles = (plan) => Object.keys(MATRIX).filter((k) => MATRIX[k].gana.includes(plan));
+// sentido común SOLO para la IA (evita drafts degenerados); no entra en el veredicto
+function sanity(team) {
+  const ids = team.filter(Boolean);
+  if (ids.length < 5) return 0;
+  const ap = ids.filter(isAP).length;
+  return (ap === 0 || ap === 5 ? -0.08 : 0) + (ids.some(isFront) ? 0 : -0.05);
+}
+
+export function evalDraft(blue, red, ours) {
+  const pr = S.PM.predict(blue, red), det = S.PM.details(blue, red);
+  const out = { blue: { p: pr.p }, red: { p: 1 - pr.p }, pr, det, report: S.PM.report, notes: { blue: compNotes(blue), red: compNotes(red) } };
+  if (ours) {
+    const sgn = ours === 'blue' ? 1 : -1;
+    out.pWin = ours === 'blue' ? pr.p : 1 - pr.p;
+    out.diff = out.pWin - 0.5; // ventaja en puntos de probabilidad
+    out.steps = pr.steps.map((s) => ({ k: s.k, pp: s.pp * sgn }));
+  }
+  return out;
+}
+
+// ---------- candidatos ----------
+const unavailableSet = (st) => new Set([...st.bans, ...st.picks.blue.filter(Boolean), ...st.picks.red.filter(Boolean)]);
+const openRoles = (team) => ROLES.map((r, i) => (team[i] ? -1 : i)).filter((i) => i >= 0);
+
+export function pickOptions(st, side, opts = {}) {
+  const un = unavailableSet(st), me = st.picks[side], foe = st.picks[other(side)];
+  const z0 = scoreLogit(side, me, foe), out = [], limit = opts.limit || 22;
+  for (const i of opts.roles || openRoles(me)) {
+    for (const e of index()[i].filter((c) => !un.has(c.id)).slice(0, limit)) {
+      const t = [...me]; t[i] = e.id;
+      let score = scoreLogit(side, t, foe) - z0;
+      if (opts.sanity) score += sanity(t) + compBonus(t, foe, opts.initial) - compBonus(me, foe, opts.initial); // la IA elige también por composición
+      if (opts.deny) { // negar al rival el pick que más le conviene
+        const f2 = [...foe]; if (!f2[i]) { f2[i] = e.id; score += 0.35 * Math.max(0, scoreLogit(other(side), f2, me) - scoreLogit(other(side), foe, me)); }
+      }
+      out.push({ id: e.id, role: i, score, g: e.g });
+    }
+  }
+  return out.sort((a, b) => b.score - a.score);
+}
+
+function choose(scored, diff, rng) {
+  if (!scored.length) return null;
+  if (diff === 'hard') return scored[0];
+  if (diff === 'easy') return scored[Math.floor(rng() * Math.min(12, scored.length))];
+  const top = scored.slice(0, 4), w = top.map((_, i) => Math.exp(-i * 0.9));
+  let r = rng() * w.reduce((s, v) => s + v, 0);
+  for (let i = 0; i < top.length; i++) { r -= w[i]; if (r <= 0) return top[i]; }
+  return top[0];
+}
+export function aiPick(st, side, diff, rng) {
+  const c = choose(pickOptions(st, side, { limit: 18, sanity: true, deny: diff === 'hard', initial: st.aiPlan }), diff, rng);
+  return c ? { id: c.id, role: c.role } : null;
+}
+
+// interés de un campeón para un equipo: cuánto sube su logit si lo elige en su mejor línea abierta
+function desire(st, side, id) {
+  let best = 0;
+  openRoles(st.picks[side]).forEach((i) => { const e = index()[i].find((c) => c.id === id); if (e) best = Math.max(best, (e.sm - 0.5) * Math.log(1 + e.g)); });
+  return best;
+}
+export function banValue(st, humanSide, id) { return 100 * desire(st, other(humanSide), id); }
+export function aiBan(st, side, diff, rng) {
+  const un = unavailableSet(st), ids = new Set();
+  ROLES.forEach((_, i) => index()[i].slice(0, 14).forEach((e) => { if (!un.has(e.id)) ids.add(e.id); }));
+  // los bans se orientan a lo que perjudica a los planes que queremos jugar (el estilo inicial o el que ya forman los picks) y, poco, a lo que ayuda al rival
+  const myPlan = currentPlan(st.picks[side], st.picks[other(side)], st.aiPlan), counters = myPlan ? counterStyles(myPlan) : [];
+  const foePicks = st.picks[other(side)], foePlan = foePicks.filter(Boolean).length >= 2 ? bestPlan(foePicks, st.picks[side]).key : null;
+  const scored = [...ids].map((id) => ({ id, s: desire(st, other(side), id) - 0.4 * desire(st, side, id) + (counters.length ? 0.05 * Math.min(3, Math.max(...counters.map((x) => planContribution(x, id)))) : 0) + (foePlan ? 0.02 * Math.min(2, planContribution(foePlan, id)) : 0) })).sort((a, b) => b.s - a.s);
+  return choose(scored, diff, rng).id;
+}
+export function banHints(st, humanSide) {
+  const mine = st.myPlan ? counterStyles(st.myPlan) : [];
+  const un = unavailableSet(st), ids = new Set();
+  ROLES.forEach((_, i) => index()[i].slice(0, 12).forEach((e) => { if (!un.has(e.id)) ids.add(e.id); }));
+  return [...ids].map((id) => {
+    const foe = other(humanSide); let bestI = -1, bv = 0;
+    openRoles(st.picks[foe]).forEach((i) => { const e = index()[i].find((c) => c.id === id); if (e) { const v = (e.sm - 0.5) * Math.log(1 + e.g); if (v > bv) { bv = v; bestI = i; } } });
+    const e = bestI >= 0 ? index()[bestI].find((c) => c.id === id) : null;
+    const hurt = mine.length ? mine.map((x) => [x, planContribution(x, id)]).sort((p, q) => q[1] - p[1])[0] : null;
+    if (hurt && hurt[1] >= 2) return { id, s: bv * 100 + 2 * hurt[1], why: `Perjudica a tu plan (${planNameOf(st.myPlan)}): encaja con el estilo ${planNameOf(hurt[0])}, que le gana` };
+    return { id, s: bv * 100, why: e ? `${Math.round(e.sm * 100)}% de victorias en ${ROLE_NAME[ROLES[bestI]]} (${e.g} partidas pro): le vendría bien al rival` : 'Candidato razonable' };
+  }).sort((a, b) => b.s - a.s).slice(0, 4);
+}
+
+// por qué es buena una jugada: solo datos del modelo
+export function explainPick(st, side, o) {
+  const why = [], me = st.picks[side], foe = st.picks[other(side)], r = o.role, m = S.PM.st, nm = ROLE_NAME[ROLES[r]];
+  const c = m.cr.get(`${r}:${o.id}`);
+  if (c && c.g >= 5) why.push(`${Math.round((100 * c.w) / c.g)}% de victorias como ${nm} en ${c.g} partidas pro`);
+  const rival = foe[r];
+  if (rival) { const l = m.mu.get(`${r}:${o.id}|${rival}`); if (l && l.g >= 3) why.push(`${Math.round((100 * l.w) / l.g)}% contra ${champ(rival).name} en línea (${l.g} partidas)`); }
+  PAIRS.forEach(([x, y], pi) => {
+    const partner = x === r ? me[y] : y === r ? me[x] : null; if (!partner) return;
+    const key = x === r ? `${pi}:${o.id}|${partner}` : `${pi}:${partner}|${o.id}`, s = m.sy.get(key);
+    if (s && s.g >= 4) why.push(`${PAIR_NAME[pi]} con ${champ(partner).name}: ${Math.round((100 * s.w) / s.g)}% en ${s.g} partidas`);
+  });
+  return why.length ? why.slice(0, 3) : ['Pocas partidas pro con este pick: efecto casi neutro'];
+}
+
+export function bestRoleFor(st, side, id) {
+  const me = st.picks[side], foe = st.picks[other(side)], roles = openRoles(me), z0 = scoreLogit(side, me, foe);
+  const fit = roles.filter((i) => fits(id, ROLES[i]));
+  return (fit.length ? fit : roles).map((i) => { const t = [...me]; t[i] = id; return { i, s: scoreLogit(side, t, foe) - z0 }; }).sort((a, b) => b.s - a.s)[0].i;
+}
+export function scorePick(st, side, id, role) {
+  const me = st.picks[side], foe = st.picks[other(side)], t = [...me]; t[role] = id;
+  return scoreLogit(side, t, foe) - scoreLogit(side, me, foe);
+}
+
+// ---------- asignación de posiciones ----------
+const PERMS = (() => { const out = []; const rec = (a, rest) => { if (!rest.length) { out.push(a); return; } rest.forEach((x, i) => rec([...a, x], [...rest.slice(0, i), ...rest.slice(i + 1)])); }; rec([], [0, 1, 2, 3, 4]); return out; })();
+// mejor reparto de los 5 campeones en las 5 líneas. blind=true: sin conocer al rival (solo campeón y sinergia propias)
+export function bestAssignment(side, team, foe, blind) {
+  const ids = team.filter(Boolean);
+  if (ids.length < 5) return team;
+  const empty = [null, null, null, null, null];
+  let best = null, bz = -1e9;
+  for (const p of PERMS) {
+    const t = p.map((k) => ids[k]);
+    const z = scoreLogit(side, t, blind ? empty : foe);
+    if (z > bz) { bz = z; best = t; }
+  }
+  return best;
+}
+export const swapRoles = (team, i, j) => { const t = [...team]; [t[i], t[j]] = [t[j], t[i]]; return t; };
+
+export const planNameOf = (k) => (LESSONS_BY[k] || k);
+export function newState(humanSide, diff, seed) {
+  const rng = rngFrom(seed ^ 0x9e3779b9), aiPlan = PLAN_KEYS[Math.floor(rng() * PLAN_KEYS.length)]; // estilo inicial de la IA (oculto hasta el resultado)
+  return { aiPlan, myPlan: null, humanSide, diff, seed, step: 0, bans: [], banLog: { blue: [], red: [] }, picks: { blue: [null, null, null, null, null], red: [null, null, null, null, null] }, history: [], done: false };
+}
+export function apply(st, side, kind, id, role, meta = {}) {
+  const [k, s] = SEQ[st.step] || [];
+  if (!k || k !== kind || s !== side) return false;
+  if (unavailableSet(st).has(id) && id != null) return false;
+  if (kind === 'ban') { st.bans.push(id); st.banLog[side].push(id); }
+  else { if (st.picks[side][role]) return false; st.picks[side][role] = id; }
+  st.history.push({ step: st.step, side, kind, id, role, ...meta });
+  st.step++;
+  if (st.step >= SEQ.length) st.done = true;
+  return true;
+}
+// revisión: pérdida en puntos de probabilidad respecto a la mejor opción de ese turno (≈ 25 × diferencia de logit)
+export function review(st) {
+  const mine = st.history.filter((h) => h.side === st.humanSide && h.regret != null);
+  const bad = mine.filter((h) => h.regret >= 0.6).sort((a, b) => b.regret - a.regret).slice(0, 3);
+  const good = mine.filter((h) => h.regret < 0.15).slice(0, 3);
+  return { bad, good };
+}
+export { ROLES };

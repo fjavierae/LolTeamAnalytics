@@ -1,0 +1,11 @@
+node_modules/
+dist/
+dist-nueva/
+dist-amigos/
+*.log
+# nunca subir claves ni datos locales
+src/embedded.json
+config.json
+.env
+.claude/
+*.webm
