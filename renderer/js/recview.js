@@ -21,9 +21,9 @@ async function startCapture(c) {
     if (c.audio === 'mic' && stream.getAudioTracks().length) { // mezcla el micrófono con el sonido del sistema en una sola pista
       try {
         const mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
-        actx = new AudioContext(); const dest = actx.createMediaStreamDestination();
+        actx = new AudioContext(); await actx.resume().catch(() => {}); const dest = actx.createMediaStreamDestination();
         actx.createMediaStreamSource(new MediaStream(stream.getAudioTracks())).connect(dest); actx.createMediaStreamSource(mic).connect(dest);
-        micStream = mic; stream = new MediaStream([...stream.getVideoTracks(), ...dest.stream.getAudioTracks()]); rawStreams.push(mic);
+        micStream = mic; rawStreams.push(mic, stream); stream = new MediaStream([...stream.getVideoTracks(), ...dest.stream.getAudioTracks()]);
       } catch (e) { audioNote = 'No se pudo usar el micrófono: ' + String((e && e.message) || e); }
     }
     const mime = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find((m) => MediaRecorder.isTypeSupported(m));
@@ -166,10 +166,11 @@ export function initRecView() {
   const R = S.rc, v = document.getElementById('rv'), ph = document.getElementById('rvph');
   if (!v) return;
   const r = S.rc.list.find((x) => x.id === S.rc.sel), dur = Math.max(10, (r && r.durationSec) || 0);
-  const goTo = (R.seek != null) ? Math.max(0, R.seek - 5) : null; // llegada desde un enlace del análisis: salta a ese momento
+  const rs = R.resume && R.resume.id === R.sel ? R.resume : null; R.resume = null; // repintado mientras se veía: continúa donde estaba
+  const goTo = (R.seek != null) ? Math.max(0, R.seek - 5) : rs ? rs.t : null; // llegada desde un enlace del análisis: salta a ese momento
   const upd = () => { if (ph) ph.style.left = `${Math.min(100, (v.currentTime / dur) * 100)}%`; };
   v.addEventListener('timeupdate', upd);
-  const jump = () => { if (goTo != null) { v.currentTime = goTo; v.play().catch(() => {}); R.seek = null; } };
+  const jump = () => { if (goTo != null) { v.currentTime = goTo; if (R.seek != null || (rs && rs.play)) v.play().catch(() => {}); R.seek = null; } };
   v.addEventListener('loadedmetadata', () => { if (!Number.isFinite(v.duration)) { v.currentTime = 1e7; v.addEventListener('timeupdate', function f() { v.removeEventListener('timeupdate', f); v.currentTime = 0; jump(); }); } else jump(); });
 }
 

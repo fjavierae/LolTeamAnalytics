@@ -18,7 +18,7 @@ function init({ app, ipcMain, desktopCapturer, protocol, getWin, loadConfig, she
     const c = loadConfig();
     return {
       enabled: !!c.recEnabled, dir: c.recDir || defDir(), fps: [30, 60].includes(c.recFps) ? c.recFps : 30, height: [720, 1080, 1440].includes(c.recHeight) ? c.recHeight : 1080,
-      mbps: Math.min(20, Math.max(2, +c.recMbps || 4)), keepDays: Math.max(0, +c.recKeepDays || 0), source: c.recSource === 'screen' ? 'screen' : 'window', audio: ['off', 'system', 'mic'].includes(c.recAudio) ? c.recAudio : 'system',
+      mbps: Math.min(20, Math.max(2, +c.recMbps || 4)), keepDays: Math.max(0, +c.recKeepDays || 0), source: c.recSource === 'screen' ? 'screen' : 'window', audio: ['off', 'system', 'mic'].includes(c.recAudio) ? c.recAudio : 'mic', // por defecto: sonido del ordenador + tu micrófono
     };
   };
   let list = R.loadIndex(idxFile());

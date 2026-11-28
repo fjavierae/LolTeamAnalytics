@@ -132,6 +132,10 @@ export async function render(keep) {
     if (S.view === 'overview' && S.T.games.length) html = meOverview() + html;
     if (S.view !== 'settings' && S.view !== 'board' && S.view !== 'duel' && S.T.games.length) html += deepExtra(S.view);
   } catch (e) { console.error(e); html = `<div class="empty big">Error al dibujar la vista: ${esc(e.message)}</div>`; }
+  // Un <video> que se quita del DOM sigue sonando: al repintar hay que pararlo y soltarlo, o se oye el audio de un vídeo que ya no se ve
+  const oldV = el.querySelector('video');
+  if (oldV && S.view === 'rec' && S.rc.sel && keep) S.rc.resume = { t: oldV.currentTime, play: !oldV.paused, id: S.rc.sel }; // al repintar, el vídeo sigue por donde iba
+  el.querySelectorAll('video').forEach((v) => { try { v.pause(); v.removeAttribute('src'); v.load(); } catch { /* ya liberado */ } });
   el.innerHTML = html + `<footer class="legal pg-legal">Premade Analytics is not endorsed by Riot Games and does not reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</footer>`;
   el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');
   if (S.view === 'board') initBoard();
