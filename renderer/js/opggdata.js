@@ -88,7 +88,9 @@ export const ogSpellNames = (ids) => (ids || []).map((i) => SPELL[i] || 'Hechizo
 const runeImg = (id) => (S.runes[id] && S.runes[id].icon ? `<img class="cimg xs" src="https://ddragon.leagueoflegends.com/cdn/img/${S.runes[id].icon}" alt="">` : '');
 const itemImg = (id) => `<span class="item" title="${esc(itemName(id))}"><img src="https://ddragon.leagueoflegends.com/cdn/${S.ver}/img/item/${id}.png" alt=""></span>`;
 const prio = (order) => { const c = {}; (order || []).slice(0, 15).forEach((k) => { c[k] = (c[k] || 0) + 1; }); return ['Q', 'W', 'E'].sort((a, b) => (c[b] || 0) - (c[a] || 0)).join(' > '); };
-const chip = (name, wr, g) => { const k = nameKey(name); return `<span class="chip2 mute">${k ? cimg(k, 'xs') + ' ' : ''}${esc(name)} · ${pcx(wr)} <small>(${g})</small></span>`; };
+const foeRow = (name, wr, g) => { const k = nameKey(name), w = Math.max(0, Math.min(1, wr || 0)); return `<div class="og-foe" title="${esc(name)} · ${pcx(wr)} · ${g} partidas">${k ? cimg(k, 'sm') : '<span class="og-noimg"></span>'}<span class="og-fn">${esc(name)}</span><span class="og-bar"><i style="width:${Math.round(w * 100)}%" class="${w >= 0.5 ? 'up' : 'dn'}"></i></span><b>${pcx(wr)}</b><small>${(g || 0).toLocaleString('es-ES')}</small></div>`; };
+const foeCol = (title, sub, list) => (list && list.length ? `<div class="og-col"><h5>${title}<small>${sub}</small></h5>${list.slice(0, 5).map((x) => foeRow(x.champion_name || x.synergy_champion_name, x.win_rate, x.play)).join('')}</div>` : '');
+const stat = (l, v, cls) => `<div class="og-stat ${cls || ''}"><b>${v}</b><span>${l}</span></div>`;
 
 // ficha del campeón: solo queue y alto elo (datos de OP.GG guardados en este equipo)
 export function ogPanelHtml(key) {
@@ -98,17 +100,20 @@ export function ogPanelHtml(key) {
   const body = roles.map((role) => {
     const rec = ogRec(key, role), a = rec.all || {}, st = (a.summary && a.summary.average_stats) || {}, mp = rec.mp, mst = mp && mp.summary && mp.summary.average_stats;
     const d = mp || a, runes = d.runes;
-    const rn = runes ? [...(runes.primary_rune_ids || []), ...(runes.secondary_rune_ids || [])] : [];
-    const syn = ['jungle', 'mid', 'adc', 'support'].map((p) => { const l = ((a.synergies || {})[p] || []).slice(0, 3); return l.length ? `<p class="hint"><b>Con ${({ jungle: 'jungla', mid: 'mid', adc: 'ADC', support: 'support' })[p]}:</b> ${l.map((x) => chip(x.synergy_champion_name, x.win_rate, x.play)).join(' ')}</p>` : ''; }).join('');
-    const ctr = (list) => (list || []).slice(0, 4).map((x) => chip(x.champion_name, x.win_rate, x.play)).join(' ');
-    return `<h4 class="sub-h">${ROLE_NAME[role]} · tier ${st.tier || '–'} · ${pcx(st.win_rate)} de victorias · ${pcx(st.pick_rate)} pick · ${pcx(st.ban_rate)} ban · ${(st.play || 0).toLocaleString('es-ES')} partidas${mst ? ` · Master+: ${pcx(mst.win_rate)} en ${(mst.play || 0).toLocaleString('es-ES')}` : ''}</h4>
-      ${runes ? `<p class="nw-q">Runas ${mp ? '(Master+)' : ''} · ${pcx(runes.pick_rate)} las usan</p><div class="chips">${rn.map((id) => `<span class="chip2 mute">${runeImg(id)} ${esc(runeName(id))}</span>`).join('')}</div>` : ''}
-      ${d.summoner_spells ? `<p class="hint"><b>Hechizos:</b> ${esc(ogSpellNames(d.summoner_spells.ids))} (${pcx(d.summoner_spells.pick_rate)})</p>` : ''}
-      ${d.core_items ? `<p class="nw-q">Objetos ${mp ? '(Master+)' : ''}</p><div class="items">${[...(d.starter_items ? d.starter_items.ids : []), ...d.core_items.ids, ...(d.boots ? d.boots.ids : [])].map(itemImg).join('')}</div><p class="hint">Inicio · núcleo · botas. El núcleo lo compra el ${pcx(d.core_items.pick_rate)} de las partidas.</p>` : ''}
-      ${d.skills ? `<p class="hint"><b>Orden de habilidades:</b> ${esc(prio(d.skills.order))} · ${esc((d.skills.order || []).slice(0, 9).join(' '))}…</p>` : ''}
-      ${(a.strong_counters || []).length ? `<p class="hint"><b>Le va bien contra:</b> ${ctr(a.strong_counters)}</p>` : ''}${(a.weak_counters || []).length ? `<p class="hint"><b>Le ganan:</b> ${ctr((a.weak_counters || []).map((x) => ({ ...x, win_rate: x.win_rate })))} <small>(win rate del rival)</small></p>` : ''}${syn}`;
+    const prim = runes ? (runes.primary_rune_ids || []) : [], sec = runes ? (runes.secondary_rune_ids || []) : [];
+    const runeBox = (id, big) => `<div class="og-rune ${big ? 'big' : ''}" title="${esc(runeName(id))}">${runeImg(id)}<span>${esc(runeName(id))}</span></div>`;
+    const items = d.core_items ? d.core_items.ids : [];
+    const syn = ['jungle', 'mid', 'adc', 'support'].map((pp) => foeCol('Con ' + ({ jungle: 'jungla', mid: 'mid', adc: 'ADC', support: 'support' })[pp], 'dúo', (a.synergies || {})[pp])).join('');
+    return `<div class="og-role"><div class="og-head"><h4>${ROLE_NAME[role]}</h4><span class="og-tier">Tier ${st.tier || '–'}</span></div>
+      <div class="og-stats">${stat('victorias', pcx(st.win_rate), (st.win_rate || 0) >= 0.5 ? 'up' : 'dn')}${stat('pick', pcx(st.pick_rate))}${stat('ban', pcx(st.ban_rate))}${stat('partidas', (st.play || 0).toLocaleString('es-ES'))}${mst ? stat('Master+', pcx(mst.win_rate), (mst.win_rate || 0) >= 0.5 ? 'up' : 'dn') : ''}</div>
+      <div class="og-grid">
+        ${runes ? `<div class="og-card"><h5>Runas${mp ? ' · Master+' : ''}<small>${pcx(runes.pick_rate)} las usan</small></h5><div class="og-runes">${prim.map((id, n) => runeBox(id, n === 0)).join('')}<span class="og-sep"></span>${sec.map((id) => runeBox(id)).join('')}</div></div>` : ''}
+        ${d.core_items ? `<div class="og-card"><h5>Objetos${mp ? ' · Master+' : ''}<small>núcleo en ${pcx(d.core_items.pick_rate)}</small></h5><div class="og-items">${(d.starter_items ? d.starter_items.ids : []).map(itemImg).join('')}${d.starter_items ? '<span class="og-arrow">›</span>' : ''}${items.map(itemImg).join('')}${(d.boots && d.boots.ids || []).length ? '<span class="og-arrow">›</span>' : ''}${((d.boots && d.boots.ids) || []).map(itemImg).join('')}</div><p class="og-note">Inicio › núcleo › botas</p></div>` : ''}
+        ${d.summoner_spells || d.skills ? `<div class="og-card"><h5>Hechizos y habilidades</h5>${d.summoner_spells ? `<p class="og-line"><b>${esc(ogSpellNames(d.summoner_spells.ids))}</b> <small>${pcx(d.summoner_spells.pick_rate)}</small></p>` : ''}${d.skills ? `<p class="og-line">Prioridad <b>${esc(prio(d.skills.order))}</b></p><p class="og-note">${esc((d.skills.order || []).slice(0, 9).join(' › '))}…</p>` : ''}</div>` : ''}
+      </div>
+      <div class="og-cols">${foeCol('Le va bien contra', 'win rate suyo', a.strong_counters)}${foeCol('Le ganan', 'win rate del rival', a.weak_counters)}${syn}</div></div>`;
   }).join('<hr class="divider">');
-  return `<section class="panel"><header><h3>Solo queue y alto elo</h3><span>Datos de OP.GG</span></header>${body}<p class="hint">Fuente: OP.GG (solo queue, parche ${esc(S.og.data.ver)}). Se descargaron una vez y se guardan en tu equipo; son para uso personal.</p></section>`;
+  return `<section class="panel"><header><h3>Solo queue y alto elo</h3><span>Datos de OP.GG · parche ${esc(S.og.data.ver)}</span></header>${body}<p class="hint">Descargados una vez y guardados en tu equipo; para uso personal.</p></section>`;
 }
 
 // ajustes
