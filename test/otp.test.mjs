@@ -99,18 +99,18 @@ test('draft: pestañas y «Qué hacer ahora» con banear, pickear y runas/build'
   S.runes = { 8010: { name: 'Conquistador', icon: 'a.png', desc: 'Cargas' } }; S.items = { 3: { name: 'Hacha' } };
   S.otp = { state: 'ok', idx: OB.otpIndex(Array.from({ length: 8 }, (_, i) => row(i))), rows: 8, prog: null };
   globalThis.window = { api: { buildsLoad: async () => ({ ok: false }) }, __lta: { render() {} } }; S.pb = { state: 'ok', idx: null, games: 0, error: '' };
-  S.dui.coach = false; S.dui.sg = null;
+  S.dui.phaseSel = null; S.dui.sg = null;
   let h = D.draft();
   for (const t of ['Tu equipo', 'Rival', 'Elige campeón para', 'Sugerir', 'Por qué', 'Ficha', 'Buscar campeón']) assert.ok(h.includes(t), 'pantalla limpia, falta: ' + t);
   assert.ok(!h.includes('Plan de composición') && !h.includes('Nivel con los campeones'), 'el centro no lleva el análisis: está en el panel del coach');
-  S.dui.coach = true; S.dui.ctab = 'now'; h = D.draft();
-  for (const t of ['Plan y bans', 'Equipo y líneas', 'Análisis', 'Plan de composición', 'Nivel con los campeones', 'Fase de líneas y build', 'Bans sugeridos', 'Conquistador', 'Destello + Teletransporte', 'OTP de Master+']) assert.ok(h.includes(t), 'falta: ' + t + (hasPM ? '' : ' (sin modelo pro)'));
+  S.dui.phaseSel = 'analysis'; S.dui.ctab = 'now'; h = D.draft();
+  for (const t of ['Plan y bans', 'Equipo y líneas', 'Estimación', 'Plan de composición', 'Nivel con los campeones', 'Fase de líneas y build', 'Bans sugeridos', 'Conquistador', 'Destello + Teletransporte', 'OTP de Master+']) assert.ok(h.includes(t), 'falta: ' + t + (hasPM ? '' : ' (sin modelo pro)'));
   S.draft.theirs = ['Draven', 'Vayne', 'Jhin', 'Lucian', 'Ashe'].map((n) => Object.values(S.champs).find((c) => c.id === n).key);
   h = D.draft(); for (const x of ['Su composición', '% físico', 'No tienen frontline', 'armadura']) assert.ok(h.includes(x), 'falta: ' + x);
   S.draft.theirs = [null, null, null, null, null]; h = D.draft(); assert.ok(h.includes('Añade al menos 2 campeones rivales'));
   S.dui.ctab = 'team'; h = D.draft(); assert.ok(h.includes('Nuestro equipo') && h.includes('Equipo rival') && !h.includes('Fase de líneas y build'));
   S.dui.ctab = 'analysis'; h = D.draft(); assert.ok(h.includes('Estimación') && h.includes('Sinergias del draft') && !h.includes('Nuestro equipo'));
-  S.dui.coach = false; S.dui.ctab = 'now';
+  S.dui.phaseSel = null; S.dui.ctab = 'now';
   S.dtab = undefined; S.draft.ours[0] = null; delete globalThis.window;
 });
 
@@ -178,8 +178,8 @@ test('draft con modelo pro: ranking por compo/nivel/línea, flex y los tres paso
   for (const x of R.ranked) { assert.ok(x.planC >= 0 && x.planC <= 1 && x.lvl >= 0 && x.lvl <= 1 && x.laneS >= 0 && x.laneS <= 1); }
   for (let k = 1; k < R.ranked.length; k++) assert.ok(R.ranked[k - 1].score3 >= R.ranked[k].score3, 'ordenados por 3·compo + 2·nivel + 1·línea');
   globalThis.window = { api: { buildsLoad: async () => ({ ok: false }) }, __lta: { render() {} } }; S.pb = { state: 'ok', idx: null, games: 0, error: '' }; S.otp = { state: 'ok', idx: null, rows: 0, prog: null };
-  S.dui.coach = true; S.dui.ctab = 'now';
-  const h = D.draft(); S.dui.coach = false;
+  S.dui.phaseSel = 'analysis'; S.dui.ctab = 'now';
+  const h = D.draft(); S.dui.phaseSel = null;
   for (const t of ['Plan de composición', 'Estilo: ', 'Elegir el plan automáticamente', 'recomendado', 'Nivel con los campeones', 'Fase de líneas y build', 'Bans sugeridos', 'flex']) { if (t !== 'flex') assert.ok(h.includes(t), 'falta: ' + t); }
   assert.ok(h.includes('1 Compo') || h.includes('Ningún campeón que domine'), 'muestra los medidores o explica que no hay candidatos');
   delete globalThis.window; S.draft.theirs = [null, null, null, null, null];
@@ -527,7 +527,7 @@ test('draft limpio: colores por comodidad y encaje, sugerencias agrupadas (más 
   globalThis.window = { api: { buildsLoad: async () => ({ ok: false }) }, __lta: { render() {} } }; S.pb = { state: 'ok', idx: null, games: 0, error: '' }; S.otp = { state: 'ok', idx: null, rows: 0, prog: null };
   // 5 jugadores y draft vacío: pregunta qué equipo quieren jugar (antes de empezar)
   S.draft.ours = [null, null, null, null, null]; S.draft.theirs = [null, null, null, null, null]; S.draft.planChosen = false;
-  S.dui.coach = false; S.dui.sg = null; S.dui.dismiss = [];
+  S.dui.phaseSel = null; S.dui.sg = null; S.dui.dismiss = [];
   let h = D.draft();
   for (const t of ['¿Qué equipo queréis jugar?', 'data-dui="plan0:engage"', 'data-dui="plan0:poke"', 'Decidir sobre la marcha']) assert.ok(h.includes(t), 'falta: ' + t);
   LP.duiAction('plan0:poke', ctl);
@@ -645,4 +645,80 @@ test('sin partida en vivo el draft está vacío (no se recupera la sesión anter
   assert.ok(!cards[6].includes('data-ck="why:undefined') && cards[6].includes('lp-i off'), 'en una casilla vacía los iconos salen apagados');
   assert.ok(!h.includes('class="lp-acts"'), 'ya no hay fila de botones debajo');
   delete globalThis.window; S.draft.ours = [null, null, null, null, null]; S.draft.theirs = [null, null, null, null, null]; localStorage.clear();
+});
+
+test('draft por fases: baneos claros, picks y análisis dentro de la pantalla', async () => {
+  const P = await import('../renderer/js/promodel.js');
+  const names = Object.values(S.champs).map((c) => c.nameEn), per = 10;
+  let seed = 66; const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+  const team = () => [0, 1, 2, 3, 4].map((r) => names[r * per + Math.floor(rnd() * per)]);
+  const raw = [];
+  for (let i = 0; i < 700; i++) raw.push({ d: new Date(2026, 0, 1 + (i >> 2), i % 4).toISOString(), w: rnd() < 0.54 ? 1 : 2, p1: team(), p2: team() });
+  S.PM = P.buildModel(raw); S.prof = {};
+  const LP = await import('../renderer/js/lolpick.js');
+  const D = await import('../renderer/js/draft.js');
+  const lcu = (await import('../src/lcu.js')).default;
+  const ctl = { save() {}, closeCk() {} };
+  const id = (n) => Object.values(S.champs).find((c) => c.id === n).key;
+  D.ensureDraft(); S.me = 0; S.party = [0, 1, 2, 3, 4];
+  globalThis.window = { api: { buildsLoad: async () => ({ ok: false }) }, __lta: { render() {} } }; S.pb = { state: 'ok', idx: null, games: 0, error: '' }; S.otp = { state: 'ok', idx: null, rows: 0, prog: null };
+  S.draft.ours = [null, null, null, null, null]; S.draft.theirs = [null, null, null, null, null]; S.draft.bans = []; S.draft.planChosen = true; S.dui.phaseSel = null; S.dui.q = ''; S.lcu = { on: false, state: 'idle', last: '' };
+  // sin nada elegido empieza en baneos y dice qué banear
+  assert.equal(LP.draftPhase(), 'ban');
+  let h = D.draft();
+  for (const t of ['Fase de baneos', 'Qué banear', 'Marcar baneado', 'Baneados:', 'data-dui="phase:pick"', 'data-dui="phase:analysis"']) assert.ok(h.includes(t), 'baneos: falta ' + t);
+  assert.ok(!h.includes('Elige campeón para'), 'en baneos no se enseña la rejilla de picks');
+  const firstBan = +h.match(/data-dui="ban:(\d+)"/)[1];
+  LP.duiAction('ban:' + firstBan, ctl); assert.deepEqual(S.draft.bans, [firstBan]);
+  h = D.draft(); assert.ok(h.includes('Baneado') && h.includes(`data-dui="unban:${firstBan}"`));
+  LP.duiAction('unban:' + firstBan, ctl); assert.deepEqual(S.draft.bans, []);
+  // con algo elegido pasa a picks; al elegir el tuyo ofrece ver el análisis
+  S.draft.theirs[0] = id('Jax');
+  assert.equal(LP.draftPhase(), 'pick');
+  h = D.draft(); assert.ok(h.includes('Elige campeón para') && !h.includes('Ya has elegido'));
+  S.draft.ours[0] = id('Ornn'); h = D.draft();
+  assert.ok(h.includes('Ya has elegido') && h.includes('Ver análisis del coach'));
+  // la fase de análisis va dentro de la pantalla (sin paneles flotantes)
+  LP.duiAction('phase:analysis', ctl); h = D.draft();
+  assert.ok(h.includes('Plan y bans') && h.includes('Plan de composición') && !h.includes('class="coachdock"'));
+  LP.duiAction('phase:pick', ctl); assert.equal(LP.draftPhase(), 'pick');
+  // el cliente manda: con champ select en curso la fase la dice él
+  S.dui.phaseSel = null; S.lcu = { on: true, state: 'select', ph: 'ban', last: '' }; assert.equal(LP.draftPhase(), 'ban');
+  S.lcu.ph = 'pick'; assert.equal(LP.draftPhase(), 'pick');
+  // trimSession calcula la fase desde las acciones del cliente
+  const sess = (acts) => lcu.trimSession({ localPlayerCellId: 0, myTeam: [{ cellId: 0 }], theirTeam: [], actions: acts, bans: {} });
+  assert.equal(sess([[{ type: 'ban', completed: true }, { type: 'ban', completed: false }], [{ type: 'pick', completed: false }]]).ph, 'ban');
+  assert.equal(sess([[{ type: 'ban', completed: true }], [{ type: 'pick', completed: false }]]).ph, 'pick');
+  assert.equal(sess([]).ph, 'pick');
+  delete globalThis.window; S.draft.ours = [null, null, null, null, null]; S.draft.theirs = [null, null, null, null, null]; S.draft.bans = []; S.dui.phaseSel = null; S.lcu = { on: false, state: 'off', last: '' };
+});
+
+test('sin premade de 5 no hay plan por defecto; con 5 sí; y el rival sigue a la derecha (una sola columna central)', async () => {
+  const LP = await import('../renderer/js/lolpick.js');
+  const PL = await import('../renderer/js/plans.js');
+  const D = await import('../renderer/js/draft.js');
+  D.ensureDraft(); S.me = 0;
+  const id = (n) => Object.values(S.champs).find((c) => c.id === n).key;
+  globalThis.window = { api: { buildsLoad: async () => ({ ok: false }) }, __lta: { render() {} } }; S.pb = { state: 'ok', idx: null, games: 0, error: '' }; S.otp = { state: 'ok', idx: null, rows: 0, prog: null };
+  S.draft.ours = [id('Ornn'), null, null, null, null]; S.draft.theirs = [id('Jax'), id('Vi'), id('Lux'), null, null]; S.draft.bans = []; S.draft.planChosen = true; S.dui.phaseSel = 'pick'; S.dplan = 'auto'; S.dui.dismiss = [];
+  // 2 jugadores: sin plan
+  S.party = [0, 1];
+  assert.equal(LP.planNow(), null, 'sin plan por defecto');
+  assert.ok(PL.activePlan(PL.evaluatePlans(S.draft.ours, S.draft.theirs, S.party)).none);
+  let h = D.draft();
+  assert.ok(h.includes('Sin plan') && !h.includes('plan Proteger') && !h.includes('Os conviene adaptaros'), 'el título dice «Sin plan»');
+  S.dui.phaseSel = 'analysis'; S.dui.ctab = 'now'; h = D.draft();
+  assert.ok(h.includes('Sin plan:') && h.includes('no hay plan por defecto'), 'el análisis lo explica');
+  assert.ok(!/class="pl on"/.test(h), 'ninguna tarjeta de plan marcada');
+  // aun así se puede elegir uno a mano
+  S.dplan = 'poke'; assert.equal(LP.planNow(), 'poke'); h = D.draft(); assert.ok(!h.includes('Sin plan</h2>'));
+  // con los 5 sí hay plan automático
+  S.dplan = 'auto'; S.party = [0, 1, 2, 3, 4]; assert.ok(LP.planNow() && PL.PLAN_KEYS.includes(LP.planNow()));
+  // diseño: una sola columna central y el rival (derecha) después, con la sugerencia dentro del centro
+  S.dui.phaseSel = 'pick'; h = D.draft();
+  const lay = h.slice(h.indexOf('class="lp-layout"'));
+  assert.equal((lay.match(/class="lp-center/g) || []).length, 1, 'una sola columna central');
+  assert.ok(lay.indexOf('class="lp-col foe"') > lay.indexOf('class="lp-center'), 'el rival queda a la derecha del centro');
+  if (lay.includes('class="lp-sg"')) assert.ok(lay.indexOf('class="lp-sg"') > lay.indexOf('class="lp-center') && lay.indexOf('class="lp-sg"') < lay.indexOf('class="lp-col foe"'), 'la sugerencia va dentro del centro');
+  delete globalThis.window; S.dui.phaseSel = null; S.draft.ours = [null, null, null, null, null]; S.draft.theirs = [null, null, null, null, null]; S.dplan = 'auto';
 });

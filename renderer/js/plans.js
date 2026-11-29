@@ -132,16 +132,19 @@ export function evaluatePlans(ours, theirs, members) {
 export const counterStyles = (plan) => Object.keys(MATRIX).filter((k) => MATRIX[k].gana.includes(plan));
 
 // Plan activo: el elegido o, en automático, el recomendado
+// Sin premade completo (menos de 5) NO hay plan por defecto: solo cuenta el que se elija a mano (none = true).
 export function activePlan(ev) {
   const sel = S.dplan && S.dplan !== 'auto' ? S.dplan : null;
   const chosen = sel ? ev.plans.find((p) => p.key === sel) : null;
   const cur = chosen || ev.best;
+  const none = !chosen && !!(S.party && S.party.length < 5);
   const switchTo = chosen && ev.best.key !== chosen.key && ev.best.score - chosen.score >= 0.12 ? ev.best : null;
-  return { cur, auto: !chosen, switchTo };
+  return { cur, auto: !chosen, switchTo, none };
 }
 
 // Bonus para «Sugerir mejor draft»: encaje del equipo completo con el plan activo y con el rival (pequeño frente a los datos)
 export function planBonus(ours, theirs, plan) {
+  if (!plan) return 0;
   const E = styleOf(theirs);
   return 6 * planFit(plan, ours).fit + 2 * advantage(plan, E && E.key);
 }

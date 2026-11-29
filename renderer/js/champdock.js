@@ -74,8 +74,8 @@ function whyTab(ctx, plan) {
   }
   const team = [...allies]; if (ctx.side !== 'ours') team[r] = id; else team[r] = id;
   const out1 = [], out2 = [];
-  const ap = contributes(plan, id);
-  out1.push(li(`<b>Plan ${esc(planName(plan))}:</b> ${ap.length ? `aporta ${esc(ap.join(', '))}` : 'no aporta nada claro a este plan'}.`));
+  const ap = plan ? contributes(plan, id) : [];
+  if (plan) out1.push(li(`<b>Plan ${esc(planName(plan))}:</b> ${ap.length ? `aporta ${esc(ap.join(', '))}` : 'no aporta nada claro a este plan'}.`));
   if (pm) {
     PAIRS.forEach(([x, y], pj) => {
       const partner = x === r ? y : y === r ? x : -1;
@@ -100,8 +100,8 @@ function whyTab(ctx, plan) {
 function tipsTab(d, ctx, plan) {
   const mine = ctx.side === 'ours', ally = (d.allytips || []).map((t) => `<li>${esc(t)}</li>`).join(''), enemy = (d.enemytips || []).map((t) => `<li>${esc(t)}</li>`).join('');
   const box = (t, l, k) => `<div class="ck-box ${k}"><h4>${t}</h4><ul class="ln-ul">${l || '<li>Sin consejos oficiales.</li>'}</ul></div>`;
-  const ap = contributes(plan, S.ck.id);
-  const fit = `<div class="ck-fit"><b>En tu plan (${esc(planName(plan))}):</b> ${ap.length ? `aporta ${esc(ap.join(', '))}.` : 'no aporta nada claro a este plan.'}</div>`;
+  const ap = plan ? contributes(plan, S.ck.id) : [];
+  const fit = plan ? `<div class="ck-fit"><b>En tu plan (${esc(planName(plan))}):</b> ${ap.length ? `aporta ${esc(ap.join(', '))}.` : 'no aporta nada claro a este plan.'}</div>` : '';
   return `${fit}${mine || !ctx.side ? box('Cómo se juega', ally, 'good') + box('Cómo se le gana', enemy, 'warn') : box('Cómo se le gana', enemy, 'warn') + box('Cómo se juega (lo que hará)', ally, 'good')}<p class="hint">Consejos oficiales de Riot: no dependen del parche actual.</p>`;
 }
 function abilTab(d) {
@@ -130,7 +130,7 @@ export function ckPanel(rerender) {
   load(rerender);
   const c = champ(O.id), d = O.data[O.id], ctx = whereIs(O.id) || { side: null, slot: 0 };
   const pi = S.me != null ? S.me : 0, members = S.party && S.party.length ? S.party : [pi];
-  const plan = activePlan(evaluatePlans(S.draft.ours, S.draft.theirs, members)).cur.key;
+  const apx = activePlan(evaluatePlans(S.draft.ours, S.draft.theirs, members)), plan = apx.none ? null : apx.cur.key;
   const role = ctx.side === 'theirs' ? ROLES[ctx.slot] : ctx.side === 'ours' ? ((S.draft.role && S.draft.role[ctx.slot]) || S.profiles[ctx.slot].role) : S.profiles[pi].role;
   const P = profOf(O.id), fl = flexRoles(O.id);
   const meter = (l, v) => `<span class="ck-m"><small>${l}</small><b><i style="width:${Math.round(v / 3 * 100)}%"></i></b></span>`;

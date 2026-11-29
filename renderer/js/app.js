@@ -355,7 +355,7 @@ document.addEventListener('click', async (e) => {
   else if (d.act && d.act.startsWith('dplan:')) { S.dplan = d.act.slice(6); render(true); }
   else if (d.act === 'dplan-auto') { S.dplan = S.dplan && S.dplan !== 'auto' ? 'auto' : (S.dplanLast || 'engage'); render(true); }
   else if (d.act && d.act.startsWith('dtab:')) { S.dtab = d.act.slice(5); render(true); }
-  else if (d.act === 'draft-suggest') { ensureDraft(); S.dtab = 'now'; S.sugOn = true; S.sugKey = ''; if (S.dui) { S.dui.coach = true; S.dui.ctab = 'now'; S.dui.sg = null; } closeCk(); render(true); }
+  else if (d.act === 'draft-suggest') { ensureDraft(); S.dtab = 'now'; S.sugOn = true; S.sugKey = ''; if (S.dui) { S.dui.phaseSel = 'analysis'; S.dui.ctab = 'now'; S.dui.sg = null; } closeCk(); render(true); }
   else if (d.act === 'sug-off') { S.sugOn = false; render(true); }
   else if (d.act === 'flex-toggle') { S.draftFlex = !S.draftFlex; S.sugKey = ''; try { localStorage.setItem('lta_flex', S.draftFlex ? '1' : ''); } catch { /* ignore */ } render(true); }
   else if (d.use !== undefined) { ensureDraft(); const s = ((S.sugRes && S.sugRes.list) || [])[+d.use]; if (s) { S.draft.ours = [...s.picks]; S.draft.role = [...s.roles]; saveDraft(); render(true); } }

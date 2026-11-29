@@ -57,13 +57,14 @@ export function clearDraft() {
   ensureDraft();
   S.draft.ours = [null, null, null, null, null]; S.draft.theirs = [null, null, null, null, null]; S.draft.flex = [false, false, false, false, false]; S.draft.bans = []; S.draft.planChosen = false;
   S.dplan = 'auto';
-  if (S.dui) { S.dui.sg = null; S.dui.coach = false; S.dui.side = null; S.dui.i = null; S.dui.dismiss = []; }
+  if (S.dui) { S.dui.sg = null; S.dui.coach = false; S.dui.side = null; S.dui.i = null; S.dui.dismiss = []; S.dui.phaseSel = null; S.dui.q = ''; }
   saveDraft();
 }
 // aplica una sesión de champ select (real o simulada) al draft
 function applyState(r) {
   const was = S.lcu.state;
   S.lcu.state = r.state;
+  S.lcu.ph = r.state === 'select' ? r.ph || null : null;
   if (r.state === 'select') {
     ensureDraft();
     if (was !== 'select') { // empieza un champ select nuevo: se limpia lo anterior y te lleva a la pantalla de draft
@@ -109,7 +110,7 @@ export function simSteps(seedIn) {
   const order = [['t', 0], ['o', 0], ['o', 1], ['t', 1], ['t', 2], ['o', 2], ['o', 3], ['t', 3], ['t', 4], ['o', 4]];
   const steps = [];
   const o = [0, 0, 0, 0, 0], t = [0, 0, 0, 0, 0];
-  const snap = (nb) => ({ state: 'select', me: meRole, phase: 'BAN_PICK', bans: bans.slice(0, nb), myTeam: ROLES.map((_, r) => ({ cell: r, champ: o[r], intent: 0, pos: POS[r] })), theirTeam: ROLES.map((_, r) => ({ cell: 5 + r, champ: t[r], intent: 0, pos: '' })) });
+  const snap = (nb, first) => ({ state: 'select', ph: nb < 6 || first ? 'ban' : 'pick', me: meRole, phase: 'BAN_PICK', bans: bans.slice(0, nb), myTeam: ROLES.map((_, r) => ({ cell: r, champ: o[r], intent: 0, pos: POS[r] })), theirTeam: ROLES.map((_, r) => ({ cell: 5 + r, champ: t[r], intent: 0, pos: '' })) });
   steps.push(snap(0)); steps.push(snap(2)); steps.push(snap(4)); steps.push(snap(6));
   for (const [side, r] of order) { if (side === 'o') o[r] = ours[r]; else t[r] = theirs[r]; steps.push(snap(6)); }
   return steps;

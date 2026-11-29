@@ -450,7 +450,12 @@ ipcMain.handle('patch:get', async (_e, version) => {
 // champ select en vivo: solo si el usuario lo activó en Ajustes (desactivado por defecto)
 ipcMain.handle('lcu:session', async () => { const c = loadConfig(); if (!c.lcuEnabled) return { state: 'off' }; return require('./src/lcu').session(c.lolPath); });
 
+// Una sola ventana de la app: dos copias a la vez pelean por la misma caché de Chromium y salen errores «disk_cache ... Critical error found -8»
+const GOT_LOCK = process.env.LTA_SHOT || process.env.LTA_REC || app.requestSingleInstanceLock();
+if (!GOT_LOCK) app.quit();
+else app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } });
 app.whenReady().then(() => {
+  if (!GOT_LOCK) return;
   createWindow();
   RECMAIN.init({ app, ipcMain, desktopCapturer, protocol, getWin: () => win, loadConfig, shell, dialog });
 });

@@ -38,7 +38,7 @@ export function suggestPlan(draft = S.draft, { max = 3, allowRoles = false } = {
   const b = draft.theirs || [null, null, null, null, null];
   const curRoles = members.map(roleCur);
   const EC = compProfile(b); // composición rival
-  const PLAN = activePlan(evaluatePlans(draft.ours, b, members)).cur.key; // plan de composición activo (elegido o recomendado)
+  const apl = activePlan(evaluatePlans(draft.ours, b, members)), PLAN = apl.none ? null : apl.cur.key; // plan de composición activo (elegido a mano o, con premade de 5, el recomendado)
 
   // candidatos de un jugador en una posición
   const cache = new Map();

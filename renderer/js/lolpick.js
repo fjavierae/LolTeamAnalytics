@@ -2,7 +2,8 @@
 // Todo lo demás (sugerencias, por qué, detalles, análisis del coach) está en botones junto a cada jugador y en paneles laterales.
 // Los campeones se colorean por comodidad (tu tier list y tus partidas) y por cómo van contra la composición rival.
 import { S, ROLES, ROLE_NAME, esc, champ, cimg, roleGlyph } from './core.js';
-import { roleOf, inParty, roleFits } from './analytics.js';
+import { roleOf, inParty, roleFits, analyzeDraft } from './analytics.js';
+import { banSuggest } from './comp.js';
 import { advise } from './advisor.js';
 import { evaluatePlans, activePlan, contributes, planName, planIcon, PLAN_KEYS, styleOf, advantage } from './plans.js';
 import { LESSONS } from './learn.js';
@@ -35,7 +36,7 @@ export function planEval() {
   const ev = evaluatePlans(S.draft.ours, S.draft.theirs, members);
   return { ev, ap: activePlan(ev) };
 }
-export const planNow = () => planEval().ap.cur.key;
+export const planNow = () => { const ap = planEval().ap; return ap.none ? null : ap.cur.key; }; // null = sin plan (no sois premade de 5 y nadie ha elegido uno)
 // casilla activa: la que se está rellenando con la rejilla (por defecto tu hueco o el primero libre)
 export function activeSlot() {
   const d = S.draft, U = S.dui;
@@ -71,7 +72,7 @@ export function classifyFor(i) {
   return map;
 }
 function whyLines(i, x) {
-  const plan = planNow(), ap = contributes(plan, x.id), why = [];
+  const plan = planNow(), ap = plan ? contributes(plan, x.id) : [], why = [];
   if (ap.length) why.push(`aporta ${ap[0]} al plan ${planName(plan)}`);
   const tr = tierOf(i, x.id); if (tr && tr !== 'T') why.push(`lo tienes en tu tier ${tr}`); else if (tr === 'T') why.push('querías probarlo');
   if (x.P.g) why.push(`${pc(x.P.wr)} en ${x.P.g} partidas tuyas`); else if (x.P.mas) why.push(`${Math.round(x.P.mas.points / 1000)}k de maestría`);
@@ -129,7 +130,7 @@ const fitsRole = (id, role) => {
   const PM = S.PM, r = ROLES.indexOf(role);
   return (PM && (PM.st.cr.get(`${r}:${id}`) || { g: 0 }).g >= 8) || roleFits(id, role);
 };
-function grid(act) {
+function grid(act, strip = '') {
   const U = S.dui, q = U.q.trim().toLowerCase(), taken = takenSet();
   const mine = act.side === 'ours' && inParty(act.i), cls = mine ? classifyFor(act.i) : new Map();
   let list = Object.values(S.champs).filter((c) => (!q || c.name.toLowerCase().includes(q) || c.id.toLowerCase().includes(q)) && (U.role === 'ALL' || fitsRole(c.key, U.role)));
@@ -152,17 +153,64 @@ function grid(act) {
   return `<div class="lp-center">
     <div class="lp-top"><div class="lp-for"><small>Elige campeón para</small><b>${esc(who)} · ${ROLE_NAME[slotRole(act.side, act.i)]}</b></div>
       <input id="dq" type="search" class="lp-q" placeholder="Buscar campeón…" value="${esc(U.q)}" autocomplete="off"></div>
-    <div class="lp-tabs">${tabs}${filters}</div>${legend}
+    ${strip}<div class="lp-tabs">${tabs}${filters}</div>${legend}
     <div class="lp-grid">${cells}</div></div>`;
 }
 
 // ---------- pantalla completa ----------
-export function lolBoard(extraBanner) {
-  const act = activeSlot();
+// ---------- fases del draft: 1 Baneos · 2 Picks · 3 Análisis del coach ----------
+// Con el cliente conectado la fase la dice el cliente; sin él, empieza en baneos y pasa a picks cuando hay algo elegido. Se puede cambiar a mano.
+export function draftPhase() {
+  const U = S.dui, d = S.draft;
+  if (U.phaseSel) return U.phaseSel;
+  if (S.lcu && S.lcu.state === 'select' && S.lcu.ph) return S.lcu.ph;
+  const picks = d.ours.filter(Boolean).length + d.theirs.filter(Boolean).length;
+  if (picks === 0 && (d.bans || []).length < 6) return 'ban';
+  return 'pick';
+}
+function phaseTabs(cur) {
+  const mine = S.draft.ours[myPi()];
+  const t = [['ban', '1', 'Baneos', 'Qué banear'], ['pick', '2', 'Picks', 'Qué elegir'], ['analysis', '3', 'Análisis', 'El análisis del coach']];
+  return `<div class="lp-ph">${t.map(([k, n, l, s]) => `<button class="${cur === k ? 'on' : ''}" data-dui="phase:${k}" title="${s}"><i>${n}</i><b>${l}</b></button>`).join('')}</div>${cur === 'pick' && mine ? `<div class="lp-next"><span>✔ Ya has elegido <b>${esc(champ(mine).name)}</b>.</span><button class="btn primary" data-dui="phase:analysis">Ver análisis del coach →</button></div>` : ''}`;
+}
+// centro en la fase de baneos: qué banear, en claro, con el motivo de cada uno
+function banCenter() {
+  const d = S.draft, A = analyzeDraft(d.ours, d.theirs), plan = planNow();
+  const list = banSuggest(d.theirs, d.ours, A.bans || [], 8, plan);
+  const banned = (d.bans || []);
+  const cards = list.map((b, k) => `<div class="bn-r"><span class="bn-n">${k + 1}</span>${cimg(b.id, 'md')}<div><b>${esc(champ(b.id).name)}</b><ul>${b.why.slice(0, 3).map((w) => `<li>${esc(w)}</li>`).join('')}</ul></div>${banned.includes(b.id) ? '<span class="chip2 bad">Baneado</span>' : `<button class="btn" data-dui="ban:${b.id}" title="Márcalo como baneado en el draft">Marcar baneado</button>`}</div>`).join('') || '<div class="empty sm">Sin datos para recomendar bans todavía.</div>';
+  const q = S.dui.q.trim().toLowerCase();
+  const found = q ? Object.values(S.champs).filter((c) => c.name.toLowerCase().includes(q) || c.id.toLowerCase().includes(q)).slice(0, 14) : [];
+  const search = `<input id="dq" type="search" class="lp-q" placeholder="Buscar otro campeón para marcarlo como baneado…" value="${esc(S.dui.q)}" autocomplete="off">${found.length ? `<div class="bn-found">${found.map((c) => `<button class="lp-c ${banned.includes(c.key) ? 'dead' : ''}" data-dui="ban:${c.key}" title="${esc(c.name)}">${cimg(c.key, 'md')}<small>${esc(c.name)}</small></button>`).join('')}</div>` : ''}`;
+  return `<div class="lp-center"><div class="lp-top"><div class="lp-for"><small>Fase de baneos</small><b>Qué banear</b></div></div>
+    <p class="hint">${plan ? `Ordenados para el plan <b>${esc(planName(plan))}</b>: lo que más perjudica a vuestra composición, lo que el rival necesita y` : 'Sin plan elegido: lo más fuerte en competición, lo que el rival necesita y'} lo que más os cuesta. Es un consejo, no una regla.</p>
+    <div class="bn-list">${cards}</div>
+    <div class="bn-have"><b>Baneados:</b> ${banned.length ? banned.map((id) => `<button class="bn-ic" data-dui="unban:${id}" title="${esc(champ(id).name)} · pulsa para quitarlo">${cimg(id, 'sm')}</button>`).join('') : '<span class="dim">ninguno todavía</span>'}</div>
+    ${search}</div>`;
+}
+// centro en la fase de picks: primero lo sugerido (claro), luego la rejilla
+function pickCenter(act) {
+  const mine = act.side === 'ours' && inParty(act.i);
+  let strip = '';
+  if (mine) {
+    const G = suggestGroups(act.i), top = (G.g.best.length ? G.g.best : G.g.learn).slice(0, 4);
+    if (top.length) strip = `<div class="lp-sg"><small>Te sugiero</small>${top.map((x) => `<button class="lp-sgc" data-dui="pick:${x.id}" title="${esc(whyLines(act.i, x.row).slice(0, 2).join(' · '))}">${cimg(x.id, 'md')}<span><b>${esc(champ(x.id).name)}</b><em>${esc(whyLines(act.i, x.row)[0] || '')}</em></span></button>`).join('')}</div>`;
+  }
+  return grid(act, strip); // la sugerencia va DENTRO de la columna central (si no, rompe las tres columnas)
+}
+// centro en la fase de análisis: el análisis del coach, dentro de la pantalla (sin ventanas flotantes)
+function analysisCenter(bodies) {
+  const U = S.dui, tabs = [['now', 'Plan y bans'], ['team', 'Equipo y líneas'], ['analysis', 'Estimación']].map(([k, l]) => `<button class="${U.ctab === k ? 'on' : ''}" data-dui="ctab:${k}">${l}</button>`).join('');
+  return `<div class="lp-center lp-an"><div class="lp-tabs">${tabs}</div><div class="lp-anb">${bodies && bodies[U.ctab] ? bodies[U.ctab]() : ''}</div></div>`;
+}
+
+export function lolBoard(extraBanner, bodies) {
+  const act = activeSlot(), ph = draftPhase();
   const left = S.profiles.map((_, i) => card('ours', i, act)).join('');
   const right = ROLES.map((_, i) => card('theirs', i, act)).join('');
-  return `<div class="lp-wrap">${extraBanner || ''}${adaptPopup()}
-    <div class="lp-layout"><aside class="lp-col"><h4>Tu equipo</h4>${left}</aside>${grid(act)}<aside class="lp-col foe"><h4>Rival</h4>${right}</aside></div></div>${planChooser()}`;
+  const center = ph === 'ban' ? banCenter() : ph === 'analysis' ? analysisCenter(bodies) : pickCenter(act);
+  return `<div class="lp-wrap">${extraBanner || ''}${phaseTabs(ph)}${adaptPopup()}
+    <div class="lp-layout"><aside class="lp-col"><h4>Tu equipo</h4>${left}</aside>${center}<aside class="lp-col foe"><h4>Rival</h4>${right}</aside></div></div>${planChooser()}`;
 }
 
 // ---------- elegir al principio el equipo que se quiere jugar (solo cuando sois 5) ----------
@@ -203,7 +251,7 @@ export function sgDrawer() {
   return `<aside class="sgdock"><header><div><small>Sugerencias del coach</small><h3>${esc(who)} · ${role}</h3></div><button class="ck-x" data-dui="sgclose" title="Cerrar (Esc)">×</button></header>
     <div class="sg-body"><div class="btns"><button class="btn primary" data-dui="speak:${i}">🔊 Escuchar sugerencia</button><button class="btn" data-dui="speakstop">Parar</button><button class="btn" data-view="team">Mi tier list</button></div>
       ${body}
-      <p class="hint">Plan activo: <b>${esc(planName(planNow()))}</b>. Orden: 1) encaja con la composición, 2) lo cómodo que te sientes (tu tier list y tus partidas), 3) la línea. Pulsa S, A o B para ponerlo en tu tier list sin salir del draft.</p></div></aside>`;
+      <p class="hint">${planNow() ? `Plan activo: <b>${esc(planName(planNow()))}</b>. Orden: 1) encaja con la composición, 2) lo cómodo que te sientes (tu tier list y tus partidas), 3) la línea.` : 'Sin plan: orden por lo cómodo que te sientes (tu tier list y tus partidas) y la línea.'} Pulsa S, A o B para ponerlo en tu tier list sin salir del draft.</p></div></aside>`;
 }
 
 // ---------- panel del coach (plan, bans, equipo y análisis) ----------
@@ -230,9 +278,12 @@ export function duiAction(a, ctl) {
   else if (k === 'sgclose') { U.sg = null; stopSpeak(); }
   else if (k === 'speak') speak(suggestText(+r[0]));
   else if (k === 'speakstop') stopSpeak();
-  else if (k === 'coach') { U.coach = !U.coach; if (U.coach) { U.sg = null; ctl.closeCk(); } }
+  else if (k === 'coach') { U.phaseSel = 'analysis'; U.sg = null; ctl.closeCk(); }
   else if (k === 'coachclose') U.coach = false;
   else if (k === 'ctab') U.ctab = r[0];
+  else if (k === 'phase') { U.phaseSel = r[0]; U.sg = null; U.coach = false; ctl.closeCk(); }
+  else if (k === 'ban') { const id = +r[0]; S.draft.bans = S.draft.bans || []; if (!S.draft.bans.includes(id)) S.draft.bans.push(id); U.q = ''; ctl.save(); }
+  else if (k === 'unban') { S.draft.bans = (S.draft.bans || []).filter((x) => x !== +r[0]); ctl.save(); }
   else if (k === 'tier') setTier(+r[0], +r[1], r[2]);
   else if (k === 'plan0') { S.dplan = r[0] === 'auto' ? 'auto' : r[0]; S.draft.planChosen = true; ctl.save(); }
   else if (k === 'plan') { S.dplan = r[0]; S.draft.planChosen = true; ctl.save(); }

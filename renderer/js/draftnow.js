@@ -66,7 +66,7 @@ export function buildBlock(pi, R, mine) {
 }
 
 
-const meter = (v, label) => `<span class="m3" title="${label}: ${Math.round(v * 100)}%"><small>${label}</small><b><i style="width:${Math.round(Math.max(0, Math.min(1, v)) * 100)}%"></i></b></span>`;
+const meter = (v0, label) => { const v = Number.isFinite(v0) ? v0 : 0; return `<span class="m3" title="${label}: ${Math.round(v * 100)}%"><small>${label}</small><b><i style="width:${Math.round(Math.max(0, Math.min(1, v)) * 100)}%"></i></b></span>`; };
 const advTxt = { 1: 'ventaja contra su estilo', 0: 'sin ventaja clara', '-1': 'desventaja contra su estilo' };
 const planContributionOk = (plan, id) => contributes(plan, id).length > 0;
 
@@ -84,13 +84,13 @@ function compBlock(ev) {
 // 1 · Plan de composición: elegir (o dejar en automático) y ver cuál conviene contra el rival
 function planBlock(ev, ap) {
   const cards = ev.plans.map((p) => {
-    const on = ap.cur.key === p.key, best = ev.best.key === p.key;
+    const on = !ap.none && ap.cur.key === p.key, best = ev.best.key === p.key;
     return `<button class="pl ${on ? 'on' : ''}" data-act="dplan:${p.key}"><div class="pl-h"><span class="pl-i">${p.icon}</span><b>${esc(p.name)}</b>${best ? '<em class="pl-r" title="Es el que mejor encaja ahora">recomendado</em>' : ''}</div>
       <div class="pl-m">${meter(p.fit, 'Encaje')}${meter(p.reach, 'Tus jugadores')}</div>
       <small class="pl-a ${p.adv > 0 ? 'up' : p.adv < 0 ? 'dn' : ''}">${ev.enemy ? advTxt[p.adv] : 'Aún no hay estilo rival'}</small></button>`;
   }).join('');
-  const L = LESSONS.find((l) => l.id === ap.cur.key);
-  const need = ap.cur.missing.length ? `<p class="pl-need"><b>Para completar este plan te falta:</b> ${ap.cur.missing.map((m) => `${m.need} ${esc(m.label)}`).join(' · ')}.</p>` : '<p class="pl-need"><b>El plan está completo</b> con lo que ya hay elegido.</p>';
+  const L = ap.none ? null : LESSONS.find((l) => l.id === ap.cur.key);
+  const need = ap.none ? '<p class="pl-need"><b>Sin plan:</b> sois menos de 5, así que no hay plan por defecto. Elige uno arriba si queréis jugar a un estilo concreto.</p>' : ap.cur.missing.length ? `<p class="pl-need"><b>Para completar este plan te falta:</b> ${ap.cur.missing.map((m) => `${m.need} ${esc(m.label)}`).join(' · ')}.</p>` : '<p class="pl-need"><b>El plan está completo</b> con lo que ya hay elegido.</p>';
   const sw = ap.switchTo ? `<div class="pl-sw"><b>Conviene cambiar de plan:</b> con lo que ha salido, «${esc(ap.switchTo.name)}» encaja mejor (${ap.switchTo.adv > 0 ? 'tiene ventaja contra su estilo' : 'se adapta mejor a vuestros campeones'}). <button class="btn" data-act="dplan:${ap.switchTo.key}">Cambiar</button></div>` : '';
   return `<div class="pl-top"><label class="bd-ck"><input type="checkbox" data-act="dplan-auto" ${ap.auto ? 'checked' : ''}> Elegir el plan automáticamente según el rival y lo que ya hay</label></div>${sw}<div class="pl-grid">${cards}</div>
     ${L ? `<p class="pl-idea"><b>${esc(L.name)}:</b> ${esc(L.idea)}</p>` : ''}${need}`;
@@ -105,10 +105,10 @@ function levelBlock(plan, pi) {
     const who = i === pi ? 'Tú' : S.profiles[i].gameName;
     if (!R.ok) return `<div class="lv"><h4>${esc(who)}</h4><div class="empty sm">${esc(R.reason)}</div></div>`;
     const mine = S.draft.ours[i];
-    const ct = mine ? contributes(plan, mine) : [];
-    const cur = mine ? `<p class="nw-cur">Elegido: ${cimg(mine, 'xs')} <b>${esc(champ(mine).name)}</b>${ct.length ? ` · aporta: ${esc(ct.join(', '))}` : ' · <span class="dn">no aporta nada al plan</span>'}</p>` : '';
-    const rows = R.ranked.slice(0, 3).map((x) => {
-      const aport = contributes(plan, x.id), fl = flexRoles(x.id);
+    const ct = mine && plan ? contributes(plan, mine) : [];
+    const cur = mine ? `<p class="nw-cur">Elegido: ${cimg(mine, 'xs')} <b>${esc(champ(mine).name)}</b>${!plan ? '' : ct.length ? ` · aporta: ${esc(ct.join(', '))}` : ' · <span class="dn">no aporta nada al plan</span>'}</p>` : '';
+    const rows = (plan ? R.ranked : R.best).slice(0, 3).map((x) => {
+      const aport = plan ? contributes(plan, x.id) : [], fl = flexRoles(x.id);
       const why = [];
       if (aport.length) why.push('aporta: ' + aport.join(', '));
       const tr = tierOf(i, x.id); if (tr && tr !== 'T') why.push(`tú lo pones en el tier ${tr}`); else if (tr === 'T') why.push('querías probarlo');
@@ -116,10 +116,10 @@ function levelBlock(plan, pi) {
       if (x.lane && x.lane.g >= 3) why.push(`contra ${champ(x.lane.foe).name}: ${pc(x.lane.wr)} en pro`);
       why.push(...x.comp.notes);
       return `<div class="nw-r"><span class="ckb" data-ck="${x.id}" title="Ver ficha (I)">${cimg(x.id, 'md')}</span><div><b>${esc(champ(x.id).name)}</b>${fl.length >= 2 ? ` <span class="chip2 ok" title="Se juega en varias posiciones: sirve para esconder tu plan">flex ${fl.map((r) => ROLE_NAME[r]).join('/')}</span>` : ''}
-        <div class="m3s">${meter(x.planC, '1 Compo')}${meter(x.lvl, '2 Nivel')}${meter(x.laneS, '3 Línea')}</div><small>${esc(why.join(' · ') || 'poca información')}</small></div><button class="btn" data-set="ours:${i}:${x.id}">Elegir</button></div>`;
-    }).join('') || '<div class="empty sm">Ningún campeón que domine y encaje con este plan. Mira «Para practicar» o prueba otro plan.</div>';
-    const pr = R.practice.find((x) => planContributionOk(plan, x.id));
-    const prac = pr ? `<p class="nw-q">Para practicar (encaja con el plan)</p><div class="nw-r">${cimg(pr.id, 'sm')}<div><b>${esc(champ(pr.id).name)}</b> <span class="chip2 mute">poco jugado</span><small>aporta: ${esc(contributes(plan, pr.id).join(', '))}</small></div><button class="btn" data-set="ours:${i}:${pr.id}">Elegir</button></div>` : '';
+        <div class="m3s">${plan ? meter(x.planC, '1 Compo') : ''}${meter(plan ? x.lvl : Math.max(0, Math.min(1, ((x.P.sm || 0.5) - 0.42) / 0.2)), plan ? '2 Nivel' : 'Nivel')}${plan ? meter(x.laneS, '3 Línea') : meter(Math.max(0, Math.min(1, (x.proWr - 0.44) / 0.12)), 'Línea')}</div><small>${esc(why.join(' · ') || 'poca información')}</small></div><button class="btn" data-set="ours:${i}:${x.id}">Elegir</button></div>`;
+    }).join('') || `<div class="empty sm">${plan ? 'Ningún campeón que domine y encaje con este plan. Mira «Para practicar» o prueba otro plan.' : 'Aún no hay campeones que domines claramente en esta línea.'}</div>`;
+    const pr = plan ? R.practice.find((x) => planContributionOk(plan, x.id)) : R.practice[0];
+    const prac = pr ? `<p class="nw-q">Para practicar (encaja con el plan)</p><div class="nw-r">${cimg(pr.id, 'sm')}<div><b>${esc(champ(pr.id).name)}</b> <span class="chip2 mute">poco jugado</span><small>${plan ? 'aporta: ' + esc(contributes(plan, pr.id).join(', ')) : 'buen contexto pro y poco jugado'}</small></div><button class="btn" data-set="ours:${i}:${pr.id}">Elegir</button></div>` : '';
     return `<div class="lv"><h4>${esc(who)} <small>como ${ROLE_NAME[R.role]}</small></h4>${cur}${rows}${prac}</div>`;
   }).join('');
   return `<div class="lv-grid">${secs}</div><p class="hint">Los campeones <b>flex</b> se pueden jugar en varias posiciones: pickéalos pronto para esconder tu plan y deja para el final los que dependan del rival.</p>`;
@@ -136,18 +136,18 @@ export function nowPanel(A, R0, pi, rerender) {
   const members = S.party && S.party.length ? S.party : [pi];
   const ev = evaluatePlans(S.draft.ours, S.draft.theirs, members), ap = activePlan(ev);
   const mine = S.draft.ours[pi] || null;
-  const R = advise(pi, S.draft, { plan: ap.cur.key });
+  const R = advise(pi, S.draft, { plan: ap.none ? null : ap.cur.key });
   // resumen de arriba: lo que hay que hacer, visible sin bajar
   const bans = banSuggest(S.draft.theirs, S.draft.ours, (A && A.bans) || [], 3, activePlan(evaluatePlans(S.draft.ours, S.draft.theirs, S.party && S.party.length ? S.party : [0])).cur.key);
   const picks = (R.ok ? (R.ranked.length ? R.ranked : R.best) : []).slice(0, 3);
   const strip = `<div class="nw-quick">
     <div class="qk"><h5>Banea</h5><div class="qk-r">${bans.map((b) => `<span class="qk-i" data-ck="${b.id}" title="${esc(champ(b.id).name)}: ${esc(b.why.join(' · '))}">${cimg(b.id, 'md')}<b>${esc(champ(b.id).name)}</b></span>`).join('') || '<small>Sin datos</small>'}</div></div>
     <div class="qk good"><h5>Pickea ${ROLE_NAME[R.ok ? R.role : S.profiles[pi].role]}</h5><div class="qk-r">${picks.map((x) => `<span class="qk-i" data-set="ours:${pi}:${x.id}" title="Elegir ${esc(champ(x.id).name)}">${cimg(x.id, 'md')}<b>${esc(champ(x.id).name)}</b><em>elegir</em></span>`).join('') || '<small>Elige rivales o tu posición</small>'}</div></div>
-    <div class="qk plan"><h5>Plan</h5><b>${esc(ap.cur.name)}</b><small>${ap.auto ? 'automático' : 'elegido'}${ap.switchTo ? ' · conviene cambiar' : ''}</small></div></div>`;
+    <div class="qk plan"><h5>Plan</h5><b>${ap.none ? 'Sin plan' : esc(ap.cur.name)}</b><small>${ap.none ? 'no sois 5: elige uno si quieres' : ap.auto ? 'automático' : 'elegido'}${ap.switchTo ? ' · conviene cambiar' : ''}</small></div></div>`;
   const step = (n, t, s, b) => `<section class="nw-step"><h3><i class="nw-n">${n}</i> ${t} <small>${s}</small></h3>${b}</section>`;
   const body = `${strip}
     ${step(1, 'Plan de composición', 'qué equipo queréis ser contra el suyo', `${compBlock(ev)}${planBlock(ev, ap)}${banBlock(A)}`)}
-    ${step(2, 'Nivel con los campeones', 'quién juega qué: primero que encaje con el plan, luego cómo lo domina', levelBlock(ap.cur.key, pi))}
+    ${step(2, 'Nivel con los campeones', 'quién juega qué: primero que encaje con el plan, luego cómo lo domina', levelBlock(ap.none ? null : ap.cur.key, pi))}
     ${step(3, 'Fase de líneas y build', 'cómo se juega tu línea y con qué', `<div class="nw-grid1">${buildBlock(pi, R, mine)}</div>`)}`;
   return panel('Qué hacer ahora', 'Composición → nivel → líneas. Cambia de plan si el rival cambia el suyo', body);
 }
