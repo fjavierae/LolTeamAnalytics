@@ -16,6 +16,7 @@ import { startLive, startSim, stopSim, clearDraft } from './lcu.js';
 import { teamView, teamAction } from './team.js';
 import { openCk, closeCk, cycleCk, ckForMe, CK_TABS } from './champdock.js';
 import { duiAction, speak } from './lolpick.js';
+import { loadOg } from './opggdata.js';
 import { evaluatePlans, activePlan } from './plans.js';
 import { patchesView, startPatches, selectPatch } from './patchview.js';
 import { learnView } from './learn.js';
@@ -176,6 +177,7 @@ async function boot(force) {
       S.ver = dd.version; S.champs = dd.champions; S.runes = dd.runes || {}; S.items = dd.items || {}; S.runeEn = dd.runeEn || {}; S.itemEn = dd.itemEn || {};
     } catch { setLoading(true, 'No se pudo cargar Data Dragon. Comprueba tu conexión a Internet.', 0); return; }
   }
+  loadOg(() => { if (['draft', 'encyc', 'settings'].includes(S.view)) render(true); });
   if (!S.prof && window.api.champProfiles) window.api.champProfiles().then((r) => { if (r.ok) { S.prof = r.data; if (S.view === 'draft') render(true); } }).catch(() => {});
   const res = await window.api.loadTeam({ force });
   let data;
@@ -351,6 +353,9 @@ document.addEventListener('click', async (e) => {
   else if (d.act === 'draft-clear-enemy') { ensureDraft(); S.draft.theirs = [null, null, null, null, null]; saveDraft(); render(true); }
   else if (d.act === 'rec-game') { const st = S.rc.status, skip = !!(st && st.skipGame); await window.api.recSkipGame(!skip); await refreshRec(); nav(); }
   else if (d.act && d.act.startsWith('flex:')) { ensureDraft(); const i = +d.act.slice(5); S.draft.flex[i] = !S.draft.flex[i]; saveDraft(); render(true); }
+  else if (d.act === 'opgg-toggle') { cfg.opggEnabled = cfg.opggEnabled === false; window.api.setConfig({ opggEnabled: cfg.opggEnabled }); if (cfg.opggEnabled) window.api.opggStart(); }
+  else if (d.act === 'opgg-start') { S.og.prog = { n: 0, total: 0 }; window.api.opggStart(); }
+  else if (d.act === 'opgg-stop') { window.api.opggStop(); S.og.prog = null; S.og.st = 'idle'; }
   else if (d.act === 'draft-clear-all') { clearDraft(); render(true); }
   else if (d.act && d.act.startsWith('dplan:')) { S.dplan = d.act.slice(6); render(true); }
   else if (d.act === 'dplan-auto') { S.dplan = S.dplan && S.dplan !== 'auto' ? 'auto' : (S.dplanLast || 'engage'); render(true); }

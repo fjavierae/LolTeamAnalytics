@@ -1,4 +1,5 @@
 import { S, ROLES, ROLE_NAME, QUEUES, esc, pct, f1, champ, champIcon, splash, cimg, pimg, roleGlyph, rankEmblem, rankOf, rankLabel, pname, ago, mmss, profileIcon, TIER_ES, sampleBadge, tipAttr } from './core.js';
+import { ogSettingsHtml } from './opggdata.js';
 import { radar, ring, spark, bar, wrColor } from './charts.js';
 import { RADAR_AXES, BENCH, champProfile, roleFits, splitInsights, champSplit } from './analytics.js';
 const sgn = (x) => (x >= 0 ? '+' : '−') + Math.abs(x * 100).toFixed(1) + ' pp';
@@ -266,6 +267,7 @@ export function settings(cfg) {
     ${panel('Champ select en vivo (opcional)', 'Lee tu cliente de League en local', `
       <label class="bd-ck"><input type="checkbox" data-act="lcu-toggle" ${cfg.lcuEnabled ? 'checked' : ''}> Rellenar el Draft con mi champ select</label>
       <p class="hint">Va <b>activado por defecto</b> (puedes quitarlo). Solo <b>lee</b> la API local del cliente (127.0.0.1) y, cuando empieza un champ select, te lleva solo a la pantalla de Draft. Solo toma <b>campeones y posiciones</b>: no lee nombres de nadie. No se envía nada fuera de tu equipo. Riot indica que esta API del cliente <b>no está oficialmente soportada</b> y que los desarrolladores deben avisarles antes de publicar una app que la use: si no aceptas ese riesgo, desmárcalo. Si League no está en C:\\Riot Games, la carpeta se puede indicar en el archivo de configuración (lolPath).</p>`)}
+    ${ogSettingsHtml(cfg)}
     ${panel('Probador', 'Prueba el draft y el sonido sin estar en partida', `
       <div class="btns"><button class="btn gold" data-act="sim-start">Simular un champ select</button><button class="btn" data-act="sim-stop">Parar simulación</button><button class="btn" data-act="voice-test">Probar la voz del coach</button><button class="btn" data-view="rec">Probar micrófono y grabación</button></div>
       <p class="hint">«Simular» te lleva al Draft y va revelando baneos y picks de las dos líneas cada pocos segundos, como si estuvieras en una partida de verdad, para que veas las sugerencias, los avisos de adaptación y los colores. Si sois 5 saldrá la elección inicial del equipo. «Probar la voz» lee en alto una sugerencia de ejemplo.${S.lcu && S.lcu.sim && S.lcu.sim.on ? ' <b>Simulación en marcha…</b>' : ''}</p>`)}

@@ -7,6 +7,7 @@ import { PAIRS, PAIR_NAME } from './promodel.js';
 import { compProfile, fitAgainst } from './comp.js';
 import { planFit, planContribution } from './plans.js';
 import { roleOf } from './analytics.js';
+import { ogLane, ogSyn, ogMeta } from './opggdata.js';
 import { comfortOf, wantsToTry, tierOf } from './team.js';
 import { flexRoles } from './draftplan.js';
 
@@ -42,6 +43,8 @@ export function advise(pi, draft, { n = 4, plan = null } = {}) {
     const pp = d.map((v, k) => 25 * PM.w[k + 1] * v); // aportación en puntos porcentuales
     const cro = PM.st.cr.get(`${r}:${id}`) || { g: 0, w: 0 };
     const lane = foe ? PM.st.mu.get(`${r}:${id}|${foe}`) || { g: 0, w: 0 } : null;
+    let laneO = lane ? { g: lane.g, wr: smv(lane, K_LANE), foe } : null;
+    if ((!laneO || laneO.g < 3) && foe) { const ol = ogLane(id, ROLES[r], foe); if (ol) laneO = { g: ol.g, wr: ol.wr, foe, src: 'opgg' }; } // duelo en solo queue (OP.GG)
     const syn = [];
     PAIRS.forEach(([x, y], pj) => {
       const partner = x === r ? y : y === r ? x : -1;
@@ -51,9 +54,10 @@ export function advise(pi, draft, { n = 4, plan = null } = {}) {
     });
     const P = champProfile(pi, id, role);
     const mu = foe && fixed ? S.T.matchups.get(`${pi}:${id}|${foe}`) : null;
+    ROLES.forEach((rk, k) => { if (k !== r && a[k]) { const os = ogSyn(id, ROLES[r], rk, a[k]); if (os) syn.push({ name: 'dúo en solo queue', with: a[k], g: os.g, wr: os.wr, src: 'opgg' }); } });
     const cf = fitAgainst(id, EC);
     const dPlan = plan ? planFit(plan, a2).fit - planFit(plan, a).fit : 0;
-    rows.push({ id, comp: cf, dPlan, pc: plan ? planContribution(plan, id) : 0, pro: pp[0] + pp[1] + pp[2], pp, proN: cro.g, proWr: smv(cro, 20), lane: lane ? { g: lane.g, wr: smv(lane, K_LANE), foe } : null, syn, P, mu: mu ? { g: mu.g, w: mu.w } : null });
+    rows.push({ id, comp: cf, dPlan, pc: plan ? planContribution(plan, id) : 0, pro: pp[0] + pp[1] + pp[2], pp, proN: cro.g, proWr: smv(cro, 20), lane: laneO, syn, og: ogMeta(id), P, mu: mu ? { g: mu.g, w: mu.w } : null });
   }
   // orden por prioridad: 1) composición (plan) 2) nivel del jugador con el campeón 3) fase de líneas
   if (plan && rows.length) {

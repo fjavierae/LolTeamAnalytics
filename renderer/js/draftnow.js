@@ -2,6 +2,7 @@
 import { S, ROLES, ROLE_NAME, esc, champ, cimg } from './core.js';
 import { buildsFor, runeOf, itemOf, ensureBuilds } from './probuilds.js';
 import { otpFor, loadOtp, spellName } from './otpbuilds.js';
+import { ogBest, ogLane, ogMatchupCached, ogEnsureMatchup, ogSpellNames, runeName, itemName } from './opggdata.js';
 import { compProfile, adviceAgainst, banSuggest, FLAGS } from './comp.js';
 import { evaluatePlans, activePlan, contributes, planName } from './plans.js';
 import { advise } from './advisor.js';
@@ -26,6 +27,26 @@ export function buildFor(key, role, foe) {
       spells: otp.spells[0] ? spellName(otp.spells[0].k) : '',
       items: otp.items.map((x) => ({ id: x.k, name: (S.items[x.k] || {}).name || x.k, share: x.share })).filter((x) => S.items[x.id]),
       vs: vs ? { n: vs.n, wr: vs.wr, keystone: vs.ks && S.runes[vs.ks.k] ? S.runes[vs.ks.k].name : '', spells: vs.spells ? spellName(vs.spells.k) : '' } : null,
+    };
+  }
+  // solo queue y alto elo (OP.GG, guardado en este equipo): runas, hechizos, objetos y, si hay rival de línea, el duelo
+  const og = ogBest(key, role);
+  if (og && og.d && og.d.runes && og.d.core_items) {
+    const d = og.d, ic = (id) => (S.runes[id] && S.runes[id].icon ? { name: runeName(id), icon: S.runes[id].icon } : { name: runeName(id) });
+    const rnIds = [...(d.runes.primary_rune_ids || []), ...(d.runes.secondary_rune_ids || [])];
+    const items = [...d.core_items.ids.map((id) => ({ id, name: itemName(id), share: d.core_items.pick_rate })), ...((d.boots && d.boots.ids) || []).map((id) => ({ id, name: itemName(id), share: d.boots.pick_rate }))].filter((x) => S.items[x.id]);
+    let vs = null;
+    if (foe) {
+      const mu = ogMatchupCached(key, foe, role), ol = ogLane(key, role, foe);
+      if (mu === undefined) ogEnsureMatchup(key, foe, role, () => { try { window.__lta.render(true); } catch { /* sin ventana */ } });
+      if (mu && mu.spells && mu.spells[0]) vs = { n: mu.spells[0].play || 0, wr: mu.spells[0].play ? (mu.spells[0].win || 0) / mu.spells[0].play : (ol ? ol.wr : 0.5), keystone: mu.runes && mu.runes[0] && mu.runes[0].primary_rune_ids ? runeName(mu.runes[0].primary_rune_ids[0]) : '', spells: ogSpellNames(mu.spells[0].ids) };
+      else if (ol) vs = { n: ol.g, wr: ol.wr, keystone: '', spells: '' };
+    }
+    const a = (ogBest(key, role).all.summary || {}).average_stats || {};
+    return {
+      src: `OP.GG · solo queue ${og.elite ? 'Master+' : 'todos los rangos'}`, n: d.runes.play || a.play || 0, wr: d.runes.play ? (d.runes.win || 0) / d.runes.play : a.win_rate || 0.5,
+      keystone: ic(d.runes.primary_rune_ids[0]), keyShare: d.runes.pick_rate || 0, runes: rnIds.map(ic),
+      spells: d.summoner_spells ? ogSpellNames(d.summoner_spells.ids) : '', items, vs,
     };
   }
   const pro = buildsFor(key, 8).find((b) => b.role === role);

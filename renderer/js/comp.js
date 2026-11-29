@@ -4,6 +4,7 @@
 // por eso su peso en las recomendaciones es pequeño y siempre se muestra el motivo.
 import { S, champ } from './core.js';
 import { counterStyles, planContribution } from './plans.js';
+import { ogMeta, ogBanned } from './opggdata.js';
 
 const TAGW = { Tank: { d: 1, u: 3, c: 2, m: 1, ut: 1 }, Fighter: { d: 2, u: 2, c: 1, m: 2, ut: 0 }, Assassin: { d: 3, u: 0, c: 0, m: 3, ut: 0 }, Mage: { d: 3, u: 0, c: 1, m: 1, ut: 1 }, Marksman: { d: 3, u: 0, c: 0, m: 1, ut: 0 }, Support: { d: 1, u: 1, c: 2, m: 1, ut: 3 } };
 
@@ -92,6 +93,7 @@ export function banSuggest(enemyIds, ourIds, nemesis = [], n = 3, plan = null) {
   const nem = new Map(nemesis.map((x) => [x.id, x]));
   const cands = new Set([...pres.keys()].filter((id) => pres.get(id) >= 15 && S.champs[id]));
   nemesis.forEach((x) => { if (S.champs[x.id]) cands.add(x.id); });
+  ogBanned().slice(0, 25).forEach((x) => { if (S.champs[x.id]) cands.add(x.id); }); // lo más baneado en solo queue
   const out = [];
   for (const id of cands) {
     if (taken.has(id)) continue;
@@ -106,6 +108,8 @@ export function banSuggest(enemyIds, ourIds, nemesis = [], n = 3, plan = null) {
       if (E.n >= 3 && E.engagers === 0 && p.c >= 2 && p.u >= 1) { s += 0.7; why.push('no tienen engage y este se lo da'); }
     }
     if (counters.length) { const h = Math.max(...counters.map((x) => planContribution(x, id))); if (h >= 2) { s += 1.8 * Math.min(3, h); why.push('perjudica a vuestro plan'); } }
+    const om = ogMeta(id);
+    if (om && om.ban >= 0.08) { s += 4 * Math.min(0.3, om.ban); why.push(`muy baneado en solo queue (${Math.round(om.ban * 100)} %)`); }
     const nm = nem.get(id);
     if (nm) { s += 1.4; why.unshift(`solo ganáis el ${Math.round(nm.wr * 100)}% contra él (${nm.g} partidas)`); }
     out.push({ id, score: s, why, nem: !!nm });

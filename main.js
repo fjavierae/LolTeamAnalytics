@@ -368,6 +368,36 @@ ipcMain.handle('champ:profiles', async () => {
 
 // ---- OTP (jugadores Master+ que juegan casi siempre el mismo campeón), solo con la API oficial de Riot ----
 const OTP = require('./src/otp');
+// ---- datos de solo queue de OP.GG (uso personal): se descargan una vez por parche y se guardan en este equipo ----
+const OPGG = require('./src/opgg'), OPC = require('./src/opggcache');
+let opRun = null;
+const opFile = () => path.join(udata(), 'opgg.json');
+async function opStart(auto) {
+  if (opRun) return { ok: true, running: true };
+  const cfg = loadConfig();
+  if (auto && cfg.opggEnabled === false) return { ok: true, off: true };
+  const dd = await loadDDragon();
+  const client = new OPGG.Opgg({ app: 'PremadeAnalytics/' + app.getVersion() });
+  const run = opRun = { stop: false, info: { n: 0, total: 0 } };
+  (async () => {
+    try {
+      const r = await OPC.sync({ client, file: opFile(), version: dd.version, champions: dd.champions, stopped: () => run.stop, progress: (i) => { run.info = i; send('opgg-progress', i); } });
+      send('opgg-progress', { finished: true, skipped: !!r.skipped });
+    } catch (e) { send('opgg-progress', { error: String(e.message || e) }); }
+    finally { opRun = null; }
+  })();
+  return { ok: true, running: true };
+}
+ipcMain.handle('opgg:state', async () => { const dd = await loadDDragon().catch(() => null), st = OPC.load(opFile()); return { running: !!opRun, progress: opRun ? opRun.info : null, enabled: loadConfig().opggEnabled !== false, ver: st ? st.ver : '', complete: !!(st && st.complete && dd && st.ver === OPC.patchOf(dd.version)), count: st ? Object.keys(st.champs || {}).length : 0 }; });
+ipcMain.handle('opgg:data', async () => { const dd = await loadDDragon().catch(() => null), st = OPC.load(opFile()); return st && dd && st.ver === OPC.patchOf(dd.version) ? st : null; });
+ipcMain.handle('opgg:start', () => opStart(false));
+ipcMain.handle('opgg:stop', () => { if (opRun) opRun.stop = true; return true; });
+ipcMain.handle('opgg:matchup', async (_e, myKey, foeKey, role) => {
+  if (loadConfig().opggEnabled === false) return null;
+  const dd = await loadDDragon(), my = dd.champions[myKey], foe = dd.champions[foeKey];
+  if (!my || !foe) return null;
+  try { return await OPC.matchup({ client: new OPGG.Opgg({ app: 'PremadeAnalytics/' + app.getVersion() }), file: opFile(), version: dd.version, my, foe, role }); } catch { return null; }
+});
 let otpRun = null; // { stop:false, info }
 const otpFile = () => path.join(udata(), 'otp.json');
 const otpStatus = () => { const c = readJSON(otpFile(), null); return { running: !!otpRun, rows: c ? c.rows.length : 0, players: c ? (c.done || []).length : 0, otps: c ? c.otps || 0 : 0, at: c ? c.at : 0, complete: !!(c && c.complete), progress: otpRun ? otpRun.info : null }; };
@@ -457,6 +487,7 @@ else app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.res
 app.whenReady().then(() => {
   if (!GOT_LOCK) return;
   createWindow();
+  if (!process.env.LTA_SHOT && !process.env.LTA_REC) setTimeout(() => { opStart(true).catch(() => {}); }, 25000); // descarga en segundo plano (si falta o cambió el parche)
   RECMAIN.init({ app, ipcMain, desktopCapturer, protocol, getWin: () => win, loadConfig, shell, dialog });
 });
 app.on('window-all-closed', () => app.quit());
