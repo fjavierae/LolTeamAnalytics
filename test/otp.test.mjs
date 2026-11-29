@@ -747,3 +747,32 @@ test('tier list: los campeones se pueden arrastrar entre tiers, desde la búsque
   S.tm.q = 'jax'; h = T.teamView(); assert.ok(/class="tm-pc[^"]*" draggable="true" data-tmdrag="\d+"/.test(h) && (h.match(/class="tm-pc/g) || []).length < Object.keys(S.champs).length, 'el buscador filtra la rejilla');
   localStorage.clear(); S.tm = { pi: 0, q: '', add: 'S', loaded: false, data: {} };
 });
+
+test('los campeones que quieres probar son una opción primordial: primero en las sugerencias y con cómo van contra su composición', async () => {
+  const P = await import('../renderer/js/promodel.js');
+  const names = Object.values(S.champs).map((c) => c.nameEn), per = 10;
+  let seed = 77; const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+  const team = () => [0, 1, 2, 3, 4].map((r) => names[r * per + Math.floor(rnd() * per)]);
+  const raw = [];
+  for (let i = 0; i < 700; i++) raw.push({ d: new Date(2026, 0, 1 + (i >> 2), i % 4).toISOString(), w: rnd() < 0.54 ? 1 : 2, p1: team(), p2: team() });
+  S.PM = P.buildModel(raw); S.prof = {};
+  const LP = await import('../renderer/js/lolpick.js');
+  const T = await import('../renderer/js/team.js');
+  const D = await import('../renderer/js/draft.js');
+  const id = (n) => Object.values(S.champs).find((c) => c.id === n).key;
+  localStorage.clear(); S.tm = { pi: 0, q: '', add: 'S', loaded: false, data: {} };
+  D.ensureDraft(); S.me = 0; S.party = [0, 1, 2, 3, 4]; S.dplan = 'auto';
+  globalThis.window = { api: { buildsLoad: async () => ({ ok: false }) }, __lta: { render() {} } }; S.pb = { state: 'ok', idx: null, games: 0, error: '' }; S.otp = { state: 'ok', idx: null, rows: 0, prog: null };
+  S.draft.ours = [null, null, null, null, null]; S.draft.theirs = ['Ornn', 'Sejuani', 'Lux', 'Jinx', 'Leona'].map(id); S.draft.planChosen = true; S.dui.phaseSel = 'pick';
+  T.setTier(0, id('Gnar'), 'T'); T.setTier(0, id('Camille'), 'T'); T.setTier(0, id('Jax'), 'S');
+  const G = LP.suggestGroups(0);
+  assert.ok(G.g.try.length >= 2, 'los de «quiero probar» tienen su grupo');
+  assert.ok(G.g.try.every((x) => x.comfort === 'try' && ['good', 'ok', 'bad'].includes(x.vs)));
+  const rank = { good: 2, ok: 1, bad: 0 };
+  for (let k = 1; k < G.g.try.length; k++) assert.ok(rank[G.g.try[k - 1].vs] >= rank[G.g.try[k].vs], 'los que van bien contra su composición, primero');
+  LP.duiAction('sg:ours:0', { save() {}, closeCk() {} });
+  const h = D.draft();
+  assert.ok(h.includes('Los que quieres probar') && h.includes('contra su composición'), 'sección propia con cómo van contra su composición');
+  assert.ok(h.indexOf('Los que quieres probar') < h.indexOf('Tus mejores') || !h.includes('Tus mejores'), 'va antes que el resto');
+  delete globalThis.window; S.draft.theirs = [null, null, null, null, null]; S.dui.sg = null; S.dui.phaseSel = null; localStorage.clear(); S.tm = { pi: 0, q: '', add: 'S', loaded: false, data: {} };
+});

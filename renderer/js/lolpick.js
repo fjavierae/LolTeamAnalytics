@@ -64,7 +64,7 @@ export function classifyFor(i) {
       let comfort = null;
       if (tr === 'S' || tr === 'A') comfort = 'high'; else if (tr === 'B') comfort = 'mid'; else if (tr === 'C') comfort = 'low'; else if (tr === 'T') comfort = 'try';
       else if (x.P.g >= 5 && x.P.sm >= 0.54) comfort = 'high'; else if (x.P.g >= 3) comfort = 'mid'; else if (x.P.g >= 1) comfort = 'low';
-      const laneBit = x.lane && x.lane.g >= 3 ? (x.lane.wr - 0.5) * 20 : 0, v = (x.pro || 0) + (x.comp ? x.comp.pp : 0) + laneBit;
+      const laneBit = x.lane && x.lane.g >= 3 ? (x.lane.wr - 0.5) * 20 : 0, v = (x.pro || 0) + 2 * (x.comp ? x.comp.pp : 0) + laneBit; // la composición rival cuenta doble
       map.set(x.id, { comfort, vs: v >= 1.2 ? 'good' : v <= -1.2 ? 'bad' : 'ok', tr, row: x, score: x.score3 != null ? x.score3 : v });
     }
   }
@@ -84,7 +84,9 @@ function whyLines(i, x) {
 export function suggestGroups(i) {
   const cls = classifyFor(i), all = [...cls.entries()].map(([id, c]) => ({ id, ...c })).sort((a, b) => b.score - a.score);
   const isC = (c) => c.comfort === 'high' || c.comfort === 'mid';
+  const vsRank = { good: 2, ok: 1, bad: 0 };
   const g = {
+    try: all.filter((c) => c.comfort === 'try').sort((a, b) => vsRank[b.vs] - vsRank[a.vs] || b.score - a.score).slice(0, 6),
     best: all.filter((c) => isC(c) && c.vs !== 'bad').slice(0, 5),
     warn: all.filter((c) => isC(c) && c.vs === 'bad').slice(0, 3),
     learn: all.filter((c) => c.vs === 'good' && !isC(c)).slice(0, 4),
@@ -95,10 +97,11 @@ export function suggestGroups(i) {
 export function suggestText(i) {
   const role = ROLE_NAME[roleOf(i)], { g, ok } = suggestGroups(i);
   if (!ok) return `Todavía no tengo una sugerencia clara para ${role}.`;
-  const first = g.best[0] || g.learn[0] || g.warn[0];
+  const first = g.best[0] || g.try.find((x) => x.vs === 'good') || g.learn[0] || g.warn[0];
   if (!first) return `Para ${role} no veo nada claro todavía.`;
   const rest = g.best.slice(1, 3).map((x) => champ(x.id).name);
-  return `Para ${role} te sugiero ${champ(first.id).name}. ${whyLines(i, first.row).slice(0, 2).join('. ')}.${rest.length ? ` Otras opciones cómodas: ${rest.join(' y ')}.` : ''}${g.avoid.length ? ` Evita ${champ(g.avoid[0].id).name} contra esta composición.` : ''}`;
+  const tryGood = g.try.find((x) => x.vs === 'good' && x.id !== first.id);
+  return `Para ${role} te sugiero ${champ(first.id).name}. ${whyLines(i, first.row).slice(0, 2).join('. ')}.${rest.length ? ` Otras opciones cómodas: ${rest.join(' y ')}.` : ''}${tryGood ? ` De los que querías probar, ${champ(tryGood.id).name} va bien contra su composición.` : ''}${g.avoid.length ? ` Evita ${champ(g.avoid[0].id).name} contra esta composición.` : ''}`;
 }
 
 // ---------- tarjetas de jugador con sus botones ----------
@@ -193,7 +196,7 @@ function pickCenter(act) {
   const mine = act.side === 'ours' && inParty(act.i);
   let strip = '';
   if (mine) {
-    const G = suggestGroups(act.i), top = (G.g.best.length ? G.g.best : G.g.learn).slice(0, 4);
+    const G = suggestGroups(act.i), tg = G.g.try.filter((x) => x.vs === 'good').slice(0, 2), top = [...(G.g.best.length ? G.g.best : G.g.learn).slice(0, 3), ...tg].filter((x, k, a) => a.findIndex((y) => y.id === x.id) === k).slice(0, 5);
     if (top.length) strip = `<div class="lp-sg"><small>Te sugiero</small>${top.map((x) => `<button class="lp-sgc" data-dui="pick:${x.id}" title="${esc(whyLines(act.i, x.row).slice(0, 2).join(' · '))}">${cimg(x.id, 'md')}<span><b>${esc(champ(x.id).name)}</b><em>${esc(whyLines(act.i, x.row)[0] || '')}</em></span></button>`).join('')}</div>`;
   }
   return grid(act, strip); // la sugerencia va DENTRO de la columna central (si no, rompe las tres columnas)
@@ -241,12 +244,12 @@ export function sgDrawer() {
   const U = S.dui;
   if (!U.sg) return '';
   const i = U.sg.i, role = ROLE_NAME[roleOf(i)], who = i === myPi() ? 'Tú' : S.profiles[i].gameName, { g, ok } = suggestGroups(i);
-  const row = (x, k, cls) => `<div class="sg-o ${cls}"><span class="sg-n">${k}</span>${cimg(x.id, 'md')}<div><b>${esc(champ(x.id).name)}</b>${x.tr ? `<em class="tr tr-${x.tr}">tier ${x.tr}</em>` : ''}<ul>${whyLines(i, x.row).slice(0, 3).map((w) => `<li>${esc(w)}</li>`).join('')}</ul>
+  const row = (x, k, cls) => `<div class="sg-o ${cls}"><span class="sg-n">${k}</span>${cimg(x.id, 'md')}<div><b>${esc(champ(x.id).name)}</b>${x.tr ? `<em class="tr tr-${x.tr}">tier ${x.tr}</em>` : ''}<em class="vs-tag ${x.vs}">${x.vs === 'good' ? '▲ bien contra su composición' : x.vs === 'bad' ? '▼ mal contra su composición' : '● neutro contra su composición'}</em><ul>${whyLines(i, x.row).slice(0, 3).map((w) => `<li>${esc(w)}</li>`).join('')}</ul>
       <div class="sg-t">${['S', 'A', 'B'].map((t) => `<button class="${x.tr === t ? 'on' : ''}" data-dui="tier:${i}:${x.id}:${t}" title="Ponerlo en tu tier ${t}">${t}</button>`).join('')}</div></div>
       <div class="sg-b"><button class="btn primary" data-set="ours:${i}:${x.id}">Elegir</button><button class="btn" data-ck="why:${x.id}">Por qué</button></div></div>`;
   const sec = (title, sub, list, cls) => (list.length ? `<h4 class="sg-h ${cls}">${title} <small>${sub}</small></h4>${list.map((x, k) => row(x, k + 1, cls)).join('')}` : '');
   const body = ok
-    ? sec('Tus mejores', 'cómodos y que encajan con su composición', g.best, 'good') + sec('Cómodos, pero ojo', 'van mal contra su composición', g.warn, 'warn') + sec('Para probar', 'buenos contra su composición aunque no los uses', g.learn, 'learn') + sec('Evitar', 'van mal contra su composición', g.avoid, 'bad')
+    ? sec('Los que quieres probar', 'de tu lista «quiero probar», con cómo van contra su composición', g.try, 'try') + sec('Tus mejores', 'cómodos y que encajan con su composición', g.best, 'good') + sec('Cómodos, pero ojo', 'van mal contra su composición', g.warn, 'warn') + sec('Para probar', 'buenos contra su composición aunque no los uses', g.learn, 'learn') + sec('Evitar', 'van mal contra su composición', g.avoid, 'bad')
     : '<div class="empty sm">Aún no hay datos para sugerir: elige rivales o fija tu línea.</div>';
   return `<aside class="sgdock"><header><div><small>Sugerencias del coach</small><h3>${esc(who)} · ${role}</h3></div><button class="ck-x" data-dui="sgclose" title="Cerrar (Esc)">×</button></header>
     <div class="sg-body"><div class="btns"><button class="btn primary" data-dui="speak:${i}">🔊 Escuchar sugerencia</button><button class="btn" data-dui="speakstop">Parar</button><button class="btn" data-view="team">Mi tier list</button></div>
