@@ -508,3 +508,141 @@ test('duelo: los bans de la IA dependen del plan que quiere jugar (no son siempr
   const same = new Set([1, 2, 3, 4, 5, 6, 7, 8].map((sd) => firstBan('engage', 'normal', sd * 101)));
   assert.ok(same.size >= 2, 'no banea siempre lo mismo');
 });
+
+test('draft limpio: colores por comodidad y encaje, sugerencias agrupadas (más de 3-4), voz, elección inicial del equipo y aviso de adaptación', async () => {
+  const P = await import('../renderer/js/promodel.js');
+  const names = Object.values(S.champs).map((c) => c.nameEn), per = 10;
+  let seed = 44; const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+  const team = () => [0, 1, 2, 3, 4].map((r) => names[r * per + Math.floor(rnd() * per)]);
+  const raw = [];
+  for (let i = 0; i < 700; i++) raw.push({ d: new Date(2026, 0, 1 + (i >> 2), i % 4).toISOString(), w: rnd() < 0.54 ? 1 : 2, p1: team(), p2: team() });
+  S.PM = P.buildModel(raw); S.prof = {};
+  const LP = await import('../renderer/js/lolpick.js');
+  const T = await import('../renderer/js/team.js');
+  const D = await import('../renderer/js/draft.js');
+  localStorage.clear(); S.tm = { pi: 0, q: '', add: 'S', loaded: false, data: {} };
+  D.ensureDraft(); S.me = 0; S.party = [0, 1, 2, 3, 4]; S.dplan = 'auto';
+  const id = (n) => Object.values(S.champs).find((c) => c.id === n).key;
+  const ctl = { save() {}, closeCk() {} };
+  globalThis.window = { api: { buildsLoad: async () => ({ ok: false }) }, __lta: { render() {} } }; S.pb = { state: 'ok', idx: null, games: 0, error: '' }; S.otp = { state: 'ok', idx: null, rows: 0, prog: null };
+  // 5 jugadores y draft vacío: pregunta qué equipo quieren jugar (antes de empezar)
+  S.draft.ours = [null, null, null, null, null]; S.draft.theirs = [null, null, null, null, null]; S.draft.planChosen = false;
+  S.dui.coach = false; S.dui.sg = null; S.dui.dismiss = [];
+  let h = D.draft();
+  for (const t of ['¿Qué equipo queréis jugar?', 'data-dui="plan0:engage"', 'data-dui="plan0:poke"', 'Decidir sobre la marcha']) assert.ok(h.includes(t), 'falta: ' + t);
+  LP.duiAction('plan0:poke', ctl);
+  assert.equal(S.dplan, 'poke'); assert.ok(S.draft.planChosen);
+  h = D.draft(); assert.ok(!h.includes('¿Qué equipo queréis jugar?'), 'solo se pregunta una vez');
+  // con menos de 5 no hay pregunta inicial
+  S.draft.planChosen = false; S.party = [0, 1]; h = D.draft(); assert.ok(!h.includes('¿Qué equipo queréis jugar?')); S.party = [0, 1, 2, 3, 4];
+  // tier list y colores
+  S.draft.planChosen = true; T.setTier(0, id('Jax'), 'S'); T.setTier(0, id('Sett'), 'B'); T.setTier(0, id('Gnar'), 'T');
+  S.draft.theirs = ['Ornn', 'Sejuani', 'Lux', 'Jinx', 'Leona'].map(id); S.draft.ours = [null, null, null, null, null];
+  const cls = LP.classifyFor(0);
+  assert.equal(cls.get(id('Jax')).comfort, 'high'); assert.equal(cls.get(id('Sett')).comfort, 'mid'); assert.equal(cls.get(id('Gnar')).comfort, 'try');
+  assert.ok(['good', 'ok', 'bad'].includes(cls.get(id('Jax')).vs));
+  h = D.draft();
+  for (const t of ['cf-high', 'cf-try', 'Cómodo', 'Cómodos', 'Sugeridos', 'Elige campeón para']) assert.ok(h.includes(t), 'rejilla: falta ' + t);
+  // sugerencias: más de 3-4 y agrupadas por color
+  const G = LP.suggestGroups(0);
+  assert.ok(G.ok && G.total > 6, 'muchos candidatos clasificados');
+  const shown = Object.values(G.g).reduce((s, l) => s + l.length, 0);
+  assert.ok(shown >= 3, 'muestra varias sugerencias agrupadas: ' + shown);
+  LP.duiAction('sg:ours:0', ctl);
+  h = D.draft();
+  for (const t of ['Sugerencias del coach', 'Escuchar sugerencia', 'Mi tier list', 'data-dui="tier:0:']) assert.ok(h.includes(t), 'panel: falta ' + t);
+  assert.ok(/Tus mejores|Para probar|Cómodos, pero ojo|Evitar/.test(h), 'grupos por color');
+  assert.ok(LP.suggestText(0).startsWith('Para Top te sugiero'), LP.suggestText(0));
+  LP.duiAction('tier:0:' + id('Fiora') + ':A', ctl); assert.equal(T.tierOf(0, id('Fiora')), 'A', 'se puede poner en la tier list desde el draft');
+  LP.duiAction('sgclose', ctl);
+  // elegir con la rejilla: rellena la casilla activa
+  LP.duiAction('slot:ours:3', ctl); LP.duiAction('pick:' + id('Jinx'), ctl);
+  assert.equal(S.draft.ours[3], id('Jinx'));
+  // aviso de adaptación: plan elegido a mano frente a un estilo rival que le gana
+  S.dplan = 'engage'; S.draft.ours = [id('Ornn'), id('Sejuani'), null, null, null]; S.draft.theirs = [id('Lulu'), id('Jinx'), id('Ashe'), id('Leona'), null];
+  S.dui.dismiss = []; h = D.draft();
+  const ap = LP.planEval().ap;
+  if (ap.switchTo) { assert.ok(h.includes('Os conviene adaptaros') && h.includes(`data-dui="plan:${ap.switchTo.key}"`)); LP.duiAction('plan:' + ap.switchTo.key, ctl); assert.equal(S.dplan, ap.switchTo.key); }
+  delete globalThis.window; S.dplan = 'auto'; S.draft.ours = [null, null, null, null, null]; S.draft.theirs = [null, null, null, null, null]; S.dui.sg = null; localStorage.clear(); S.tm = { pi: 0, q: '', add: 'S', loaded: false, data: {} };
+});
+
+test('probador de champ select y bans según el plan', async () => {
+  const P = await import('../renderer/js/promodel.js');
+  const names = Object.values(S.champs).map((c) => c.nameEn), per = 10;
+  let seed = 55; const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+  const team = () => [0, 1, 2, 3, 4].map((r) => names[r * per + Math.floor(rnd() * per)]);
+  const raw = [];
+  for (let i = 0; i < 700; i++) raw.push({ d: new Date(2026, 0, 1 + (i >> 2), i % 4).toISOString(), w: rnd() < 0.54 ? 1 : 2, p1: team(), p2: team() });
+  S.PM = P.buildModel(raw); S.prof = {};
+  const L = await import('../renderer/js/lcu.js');
+  S.me = 0;
+  const steps = L.simSteps(123);
+  assert.ok(steps.length >= 12 && steps[0].state === 'select');
+  assert.equal(steps[0].myTeam.filter((m) => m.champ).length + steps[0].theirTeam.filter((m) => m.champ).length, 0, 'empieza vacío');
+  const last = steps[steps.length - 1];
+  assert.ok(last.myTeam.every((m) => m.champ) && last.theirTeam.every((m) => m.champ) && last.bans.length === 6);
+  assert.ok(last.theirTeam.every((m) => m.pos === ''), 'los rivales llegan sin posición, como en el cliente real');
+  const ids = [...last.myTeam, ...last.theirTeam].map((m) => m.champ).concat(last.bans);
+  assert.equal(new Set(ids).size, ids.length, 'no repite campeones');
+  const M = L.mapSession(last, S.profiles);
+  assert.equal(M.theirs.filter(Boolean).length, 5);
+  // los bans que propone la app cambian con el plan que queremos jugar
+  const C = await import('../renderer/js/comp.js');
+  const PL = await import('../renderer/js/plans.js');
+  const E5 = [null, null, null, null, null];
+  const set = new Set();
+  for (const pk of PL.PLAN_KEYS) C.banSuggest(E5, E5, [], 3, pk).forEach((x) => set.add(x.id));
+  const base = C.banSuggest(E5, E5, [], 3, null).map((x) => x.id).join();
+  assert.ok(set.size > 3, 'bans distintos según el plan: ' + set.size);
+  assert.ok(PL.PLAN_KEYS.some((pk) => C.banSuggest(E5, E5, [], 3, pk).map((x) => x.id).join() !== base), 'el plan cambia las recomendaciones de ban');
+  // rellenar la tier list con lo ya jugado
+  const T = await import('../renderer/js/team.js');
+  localStorage.clear(); S.tm = { pi: 0, q: '', add: 'S', loaded: false, data: {} };
+  assert.ok(T.autoFillTiers(0) >= 0);
+  localStorage.clear(); S.tm = { pi: 0, q: '', add: 'S', loaded: false, data: {} };
+});
+
+test('el coach tiene consejos en todas las pestañas actuales y menciona lo nuevo del draft', async () => {
+  const V = await import('../renderer/js/voice.js');
+  const views = ['overview', 'coach', 'plan', 'team', 'notes', 'draft', 'duel', 'rec', 'matches', 'players', 'progress', 'board', 'synergy', 'macro', 'meta', 'patches', 'encyc', 'champions', 'learn', 'settings'];
+  const D = await import('../renderer/js/draft.js'); D.ensureDraft();
+  S.draft.ours = [null, null, null, null, null]; S.draft.theirs = [null, null, null, null, null]; S.party = [0, 1, 2, 3, 4];
+  for (const v of views) {
+    let tips = [];
+    try { tips = V.tipsFor(v); } catch (e) { assert.fail(`tips de ${v}: ${e.message}`); }
+    assert.ok(tips.length > 0, `sin consejos en «${v}»`);
+    for (const t of tips) assert.ok(typeof t.html === 'string' && t.html.length > 10);
+  }
+  const d = V.tipsFor('draft').map((t) => t.html).join(' ');
+  for (const w of ['Sugerir', 'Por qué', 'Ficha', 'tier list', 'Probador']) assert.ok(d.includes(w), 'el consejo del draft menciona ' + w);
+  assert.ok(V.tipsFor('draft')[0].html.includes('elegid el equipo'), 'con 5 jugadores recuerda elegir equipo al empezar');
+  S.party = [0, 1]; assert.ok(!V.tipsFor('draft')[0].html.includes('elegid el equipo')); S.party = [0, 1, 2, 3, 4];
+});
+
+test('sin partida en vivo el draft está vacío (no se recupera la sesión anterior) y las tarjetas tienen los mismos iconos a los dos lados', async () => {
+  const D = await import('../renderer/js/draft.js');
+  const L = await import('../renderer/js/lcu.js');
+  const LP = await import('../renderer/js/lolpick.js');
+  const id = (n) => Object.values(S.champs).find((c) => c.id === n).key;
+  // lo guardado de una partida anterior no se vuelve a cargar
+  localStorage.setItem('draft', JSON.stringify({ ours: [id('Ornn'), null, null, null, null], theirs: [id('Jax'), null, null, null, null] }));
+  S.draft = null; D.ensureDraft();
+  assert.ok(S.draft.ours.every((x) => x === null) && S.draft.theirs.every((x) => x === null), 'empieza vacío');
+  // al acabar un champ select se vacía todo
+  S.draft.ours[0] = id('Ornn'); S.draft.theirs[2] = id('Lux'); S.draft.bans = [id('Zed')]; S.draft.planChosen = true; S.dplan = 'poke'; S.dui.sg = { side: 'ours', i: 0 };
+  L.clearDraft();
+  assert.ok(S.draft.ours.every((x) => x === null) && S.draft.theirs.every((x) => x === null) && S.draft.bans.length === 0 && !S.draft.planChosen && S.dplan === 'auto' && !S.dui.sg);
+  // iconos: 4 por tarjeta, en las dos columnas y arriba a la derecha (misma estructura)
+  S.me = 0; S.party = [0, 1, 2, 3, 4]; S.draft.ours[0] = id('Ornn'); S.draft.theirs[0] = id('Jax');
+  globalThis.window = { api: { buildsLoad: async () => ({ ok: false }) }, __lta: { render() {} } }; S.pb = { state: 'ok', idx: null, games: 0, error: '' }; S.otp = { state: 'ok', idx: null, rows: 0, prog: null };
+  S.draft.planChosen = true;
+  const h = D.draft();
+  const cards = h.split('class="lp-slot').slice(1);
+  assert.equal(cards.length, 10);
+  for (const c of cards) assert.equal((c.match(/class="lp-i /g) || []).length, 4, 'cuatro iconos en cada tarjeta');
+  const ours0 = cards[0], theirs0 = cards[5];
+  assert.ok(ours0.includes('data-dui="sg:ours:0"') && ours0.includes('data-ck="why:') && theirs0.includes('data-ck="why:'));
+  assert.ok(!cards[6].includes('data-ck="why:undefined') && cards[6].includes('lp-i off'), 'en una casilla vacía los iconos salen apagados');
+  assert.ok(!h.includes('class="lp-acts"'), 'ya no hay fila de botones debajo');
+  delete globalThis.window; S.draft.ours = [null, null, null, null, null]; S.draft.theirs = [null, null, null, null, null]; localStorage.clear();
+});

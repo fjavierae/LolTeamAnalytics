@@ -12,7 +12,7 @@ import { coachImg, COACH_MOODS } from './core.js';
 import { plan as planView, goalModal, METRICS, habitRule, addGoal, removeGoal, reviewMessages, toggleFocus, rtToggle } from './plan.js';
 import { progressView, weeklyReport } from './progress.js';
 import { setNote, toggleDone } from './review.js';
-import { startLive, startSim, stopSim } from './lcu.js';
+import { startLive, startSim, stopSim, clearDraft } from './lcu.js';
 import { teamView, teamAction } from './team.js';
 import { openCk, closeCk, cycleCk, ckForMe, CK_TABS } from './champdock.js';
 import { duiAction, speak } from './lolpick.js';
@@ -351,6 +351,7 @@ document.addEventListener('click', async (e) => {
   else if (d.act === 'draft-clear-enemy') { ensureDraft(); S.draft.theirs = [null, null, null, null, null]; saveDraft(); render(true); }
   else if (d.act === 'rec-game') { const st = S.rc.status, skip = !!(st && st.skipGame); await window.api.recSkipGame(!skip); await refreshRec(); nav(); }
   else if (d.act && d.act.startsWith('flex:')) { ensureDraft(); const i = +d.act.slice(5); S.draft.flex[i] = !S.draft.flex[i]; saveDraft(); render(true); }
+  else if (d.act === 'draft-clear-all') { clearDraft(); render(true); }
   else if (d.act && d.act.startsWith('dplan:')) { S.dplan = d.act.slice(6); render(true); }
   else if (d.act === 'dplan-auto') { S.dplan = S.dplan && S.dplan !== 'auto' ? 'auto' : (S.dplanLast || 'engage'); render(true); }
   else if (d.act && d.act.startsWith('dtab:')) { S.dtab = d.act.slice(5); render(true); }

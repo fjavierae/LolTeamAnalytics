@@ -73,7 +73,7 @@ const planContributionOk = (plan, id) => contributes(plan, id).length > 0;
 // Composición del rival y qué hacer contra ella
 function compBlock(ev) {
   const E = compProfile(S.draft.theirs);
-  if (E.n < 2) return '<div class="nw-comp"><h4>Su composición</h4><p class="hint">Añade al menos 2 campeones rivales en «Montar el draft» y aquí verás qué estilo de equipo son y cómo jugar contra él.</p></div>';
+  if (E.n < 2) return '<div class="nw-comp"><h4>Su composición</h4><p class="hint">Añade al menos 2 campeones rivales (pulsa un hueco del rival y elige en la rejilla) y aquí verás qué estilo de equipo son y cómo jugar contra él.</p></div>';
   const tips = adviceAgainst(E);
   const bar = `<div class="nw-dm" title="Reparto de su daño"><i class="ad" style="width:${Math.round(E.ad * 100)}%">${Math.round(E.ad * 100)}% físico</i><i class="ap" style="width:${Math.round(E.ap * 100)}%">${Math.round(E.ap * 100)}% mágico</i></div>`;
   const chips = E.flags.map((f) => `<span class="chip2 ${FLAGS[f].tone}">${FLAGS[f].name}</span>`).join('') || '<span class="chip2 mute">Composición equilibrada</span>';

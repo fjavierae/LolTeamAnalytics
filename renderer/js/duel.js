@@ -147,7 +147,7 @@ function teamColumn(side) {
     const attr = humanPick ? `data-duel="slot:${i}"` : '';
     if (!id) return `<button class="cs-card empty dl-c ${humanPick ? 'can' : ''} ${sel ? 'me' : ''}" ${attr}><span class="cs-r">${roleGlyph(r)}</span><span class="cs-q">?</span><span class="cs-n"><b>${ROLE_NAME[r]}</b><small>${humanPick ? (sel ? 'Línea elegida' : 'Elegir esta línea') : mine ? 'Libre' : 'Por elegir'}</small></span></button>`;
     const c = champ(id);
-    return `<div class="cs-card dl-c" style="background-image:linear-gradient(180deg,rgba(1,10,19,0) 35%,rgba(1,10,19,.92)),url(https://ddragon.leagueoflegends.com/cdn/img/champion/loading/${esc(c.id)}_0.jpg)"><span class="cs-r">${roleGlyph(r)}</span><span class="cs-n"><b>${esc(c.name)}</b><small>${ROLE_NAME[r]}</small></span></div>`;
+    return `<div class="lp-slot"><div class="cs-card dl-c" style="background-image:linear-gradient(180deg,rgba(1,10,19,0) 35%,rgba(1,10,19,.92)),url(https://ddragon.leagueoflegends.com/cdn/img/champion/loading/${esc(c.id)}_0.jpg)"><span class="cs-r">${roleGlyph(r)}</span><div class="lp-ic"><button class="lp-i" data-ck="${id}" title="Ficha: habilidades, consejos y build">i</button></div><span class="cs-n"><b>${esc(c.name)}</b><small>${ROLE_NAME[r]}</small></span></div></div>`;
   }).join('');
   const turn = a && a[1] === side;
   return `<aside class="cs-col dl-colx ${side === st.humanSide ? '' : 'foe'} ${turn ? 'turn' : ''}"><h4>${side === 'blue' ? 'Equipo azul' : 'Equipo rojo'} · ${mine ? 'Tú' : 'IA'}</h4>${cards}</aside>`;

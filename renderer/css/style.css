@@ -1108,3 +1108,24 @@ kbd{display:inline-block;min-width:20px;padding:1px 6px;margin:0 2px;border:1px 
 .pl-ch{text-align:left;padding:14px;border:1px solid var(--line);background:linear-gradient(180deg,rgba(15,28,51,.95),rgba(6,12,24,.95));display:flex;flex-direction:column;gap:6px;transition:transform .15s,border-color .15s,box-shadow .15s}.pl-ch:hover{transform:translateY(-2px);border-color:var(--gold);box-shadow:0 0 18px rgba(200,170,110,.35)}
 .pl-ch p{font-size:12.5px;line-height:1.5;color:var(--text)}.pl-ch small{font-size:11.5px}.pl-ch .up{color:var(--win)}.pl-ch .dn{color:var(--loss)}
 @media (max-width:1100px){.pl-chs{grid-template-columns:1fr 1fr}}
+/* con ventanas estrechas la figura del entrenador se oculta: el globo ocupa todo el ancho (la regla .stage.mini lo dejaba en una columna de 200px) */
+@media (max-width:1350px){.stage,.stage.mini{grid-template-columns:1fr;padding:16px 18px}.stage .st-main{align-self:stretch}.stage .bubble.big{max-width:none;width:100%}.stage .st-actions{display:flex;gap:10px;flex-wrap:wrap}}
+/* iconos de cada tarjeta: arriba a la derecha, siempre los mismos y alineados */
+.lp-acts{display:none}
+.lp-ic{position:absolute;right:6px;top:6px;display:flex;gap:4px;z-index:3}
+.lp-i{width:24px;height:24px;display:grid;place-items:center;font:800 13px var(--disp);line-height:1;color:var(--gold2);background:rgba(1,10,19,.82);border:1px solid var(--gold3);border-radius:2px;padding:0}
+.lp-i:hover{border-color:var(--gold);color:#fff;box-shadow:0 0 10px rgba(200,170,110,.45)}
+.lp-i.off{opacity:.28;pointer-events:none}
+.lp-i:first-child:not(.off){border-color:rgba(10,200,185,.7);color:#6fe7dc}
+.lp-i[data-clear]:hover{border-color:#e84057;color:#ff8a9a}
+.lp-x{display:none}
+/* arreglos del draft: celdas de tamaño fijo, cabecera de una fila, leyenda de una línea */
+.lp-grid{align-content:start;grid-auto-rows:min-content}
+.lp-c{height:auto;align-self:start}
+.lp-tabs{align-items:center;flex-wrap:wrap}.lp-tabs .lp-fl{margin-left:auto;padding-bottom:3px}
+.lp-leg{gap:10px;white-space:nowrap;font-size:9.5px;overflow:hidden}
+.lp-banner{padding:8px 16px;gap:10px;flex-wrap:nowrap}
+.lp-t{flex:0 1 auto;min-width:0}.lp-t h2{font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lp-bt{flex-wrap:nowrap;justify-content:flex-end;min-width:0}.lp-bt .btn{padding:6px 10px;font-size:11px;white-space:nowrap}
+.lp-bt .rec-game{padding:5px 8px;font-size:10.5px;white-space:nowrap}.lp-bt .rec-game .sw{width:26px;height:14px}.lp-bt .rec-game .sw::after{width:8px;height:8px}.lp-bt .rec-game.on .sw::after{transform:translateX(12px)}
+@media (max-width:1500px){.lp-banner{flex-wrap:wrap}.lp-bt{flex-wrap:wrap}}

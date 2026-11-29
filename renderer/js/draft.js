@@ -16,7 +16,7 @@ import { evaluatePlans, activePlan, planName } from './plans.js';
 
 export function ensureDraft() {
   if (S.draft) return;
-  try { S.draft = JSON.parse(localStorage.getItem('draft') || 'null'); } catch { S.draft = null; }
+  S.draft = null; // nada de partidas anteriores: el draft empieza vacío (lo rellena el champ select en vivo o tú a mano)
   if (!S.draft || S.draft.ours?.length !== 5) S.draft = { ours: [null, null, null, null, null], theirs: [null, null, null, null, null] };
   if (!Array.isArray(S.draft.flex) || S.draft.flex.length !== 5) S.draft.flex = [false, false, false, false, false];
   ensureRoles();
@@ -212,8 +212,8 @@ export function draft() {
     analysis: () => `<div class="grid g-dr">${panel('Estimación', 'Win rate esperado', pred)}${panel('Alertas', 'Riesgos y fortalezas del draft', warns)}</div><div class="grid g3">${panel('Composición', 'Tipos de daño y frontline', comp)}${panel('Sinergias del draft', 'Qué os ha funcionado juntos', syn)}${panel('Recomendaciones', 'Cambios y bans', recs)}</div>`,
   };
   const banner = `<div class="lp-banner"><div class="lp-t"><small>Selección de campeón</small><h2>${esc(planName(planNow()))}</h2></div>
-    <div class="lp-bt">${recGameBox()}${S.lcu && S.lcu.on ? liveBadge() : '<button class="btn" data-act="lcu-toggle" title="Lee tu champ select del cliente de League y te trae aquí solo">Detectar champ select</button>'}
-      <button class="btn" data-view="team" title="Tu tier list de comodidad: lo que dices que dominas pesa en las sugerencias">Mi tier list</button><button class="btn ${S.dui.coach ? 'primary' : ''}" data-dui="coach">Coach</button><button class="btn" data-act="draft-suggest" title="Propone un draft completo para vuestro premade">Sugerir draft</button><button class="btn" data-act="draft-clear" title="Limpia vuestro equipo">Limpiar</button><button class="btn" data-act="draft-clear-enemy" title="Limpia el rival">Limpiar rival</button></div></div>`;
+    <div class="lp-bt">${recGameBox()}${S.lcu && S.lcu.on ? `<span class="chip2 ${S.lcu.state === 'select' ? 'good' : 'mute'}" title="Lectura del champ select del cliente de League: se actualiza solo">● ${S.lcu.state === 'select' ? 'En champ select' : 'En vivo'}</span>` : '<button class="btn" data-act="lcu-toggle" title="Lee tu champ select del cliente de League y te trae aquí solo">Detectar champ select</button>'}
+      <button class="btn" data-view="team" title="Tu tier list de comodidad: lo que dices que dominas pesa en las sugerencias">Mi tier list</button><button class="btn ${S.dui.coach ? 'primary' : ''}" data-dui="coach">Coach</button><button class="btn" data-act="draft-suggest" title="Propone un draft completo para vuestro premade">Sugerir draft</button><button class="btn" data-act="draft-clear-all" title="Vacía el draft: vuestro equipo y el rival">Limpiar todo</button></div></div>`;
   return `${lolBoard(banner)}${sgDrawer()}${coachDrawer(bodies)}${ckPanel(rr)}`;
 }
 

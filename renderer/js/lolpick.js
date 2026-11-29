@@ -62,7 +62,7 @@ export function classifyFor(i) {
       const tr = tierOf(i, x.id);
       let comfort = null;
       if (tr === 'S' || tr === 'A') comfort = 'high'; else if (tr === 'B') comfort = 'mid'; else if (tr === 'C') comfort = 'low'; else if (tr === 'T') comfort = 'try';
-      else if (x.P.g >= 5 && x.P.sm >= 0.52) comfort = 'high'; else if (x.P.g >= 3) comfort = 'mid'; else if (x.P.g >= 1) comfort = 'low';
+      else if (x.P.g >= 5 && x.P.sm >= 0.54) comfort = 'high'; else if (x.P.g >= 3) comfort = 'mid'; else if (x.P.g >= 1) comfort = 'low';
       const laneBit = x.lane && x.lane.g >= 3 ? (x.lane.wr - 0.5) * 20 : 0, v = (x.pro || 0) + (x.comp ? x.comp.pp : 0) + laneBit;
       map.set(x.id, { comfort, vs: v >= 1.2 ? 'good' : v <= -1.2 ? 'bad' : 'ok', tr, row: x, score: x.score3 != null ? x.score3 : v });
     }
@@ -101,23 +101,27 @@ export function suggestText(i) {
 }
 
 // ---------- tarjetas de jugador con sus botones ----------
+// Los mismos cuatro iconos en todas las tarjetas (arriba a la derecha): sugerir, por qué, ficha y quitar. Los que no aplican salen apagados.
 function card(side, i, act) {
   const id = side === 'ours' ? S.draft.ours[i] : S.draft.theirs[i], role = slotRole(side, i);
   const party = side === 'ours' ? inParty(i) : false;
   const sub = side === 'ours' ? (party ? S.profiles[i].gameName : 'Aleatorio') : ROLE_NAME[role];
   const on = act.side === side && act.i === i, me = side === 'ours' && i === myPi();
   const flex = side === 'ours' && S.draft.flex && S.draft.flex[i];
-  const acts = [];
-  if (side === 'ours' && party) acts.push('<button data-dui="sg:ours:' + i + '" title="Te sugiere qué elegir, con colores, y te lo puede leer en voz alta">Sugerir</button>');
-  if (id) { acts.push(`<button data-ck="why:${id}" title="Por qué es buena o mala opción con tu equipo y contra el rival">Por qué</button>`); acts.push(`<button data-ck="${id}" title="Habilidades, consejos, runas y build">Ficha</button>`); }
+  const ic = (attr, glyph, title, enabled) => `<button class="lp-i ${enabled ? '' : 'off'}" ${enabled ? attr : 'tabindex="-1"'} title="${title}">${glyph}</button>`;
+  const icons = [
+    ic(`data-dui="sg:ours:${i}"`, '💡', 'Sugerir: qué elegir (con colores) y escucharlo en voz alta', side === 'ours' && party),
+    ic(`data-ck="why:${id}"`, '?', 'Por qué: cómo encaja con tu equipo y contra el rival', !!id),
+    ic(`data-ck="${id}"`, 'i', 'Ficha: habilidades, consejos, runas y build', !!id),
+    ic(`data-clear="${side}:${i}"`, '×', 'Quitar este campeón', !!id),
+  ].join('');
   const art = id ? `style="background-image:linear-gradient(180deg,rgba(1,10,19,0) 38%,rgba(1,10,19,.94)),url(https://ddragon.leagueoflegends.com/cdn/img/champion/loading/${esc(champ(id).id)}_0.jpg)"` : '';
   return `<div class="lp-slot ${on ? 'on' : ''} ${me ? 'me' : ''}">
     <div class="lp-card ${id ? '' : 'empty'}" data-dui="slot:${side}:${i}" ${art} title="${id ? esc(champ(id).name) : 'Pulsa para rellenar esta línea con la rejilla'}">
-      <span class="cs-r">${roleGlyph(role)}</span>${id ? '' : '<span class="cs-q">?</span>'}
+      <span class="cs-r">${roleGlyph(role)}</span><div class="lp-ic">${icons}</div>${id ? '' : '<span class="cs-q">?</span>'}
       <span class="cs-n"><b>${id ? esc(champ(id).name) : ROLE_NAME[role]}</b><small>${esc(sub)}</small></span>
-      ${flex ? `<span class="cs-fx">FLEX → ${ROLE_NAME[role]}</span>` : ''}${id ? `<button class="lp-x" data-clear="${side}:${i}" title="Quitar">×</button>` : ''}
-    </div>
-    <div class="lp-acts">${acts.join('')}</div></div>`;
+      ${flex ? `<span class="cs-fx">FLEX → ${ROLE_NAME[role]}</span>` : ''}
+    </div></div>`;
 }
 
 // ---------- rejilla de campeones ----------
@@ -143,12 +147,12 @@ function grid(act) {
   }).join('') || '<div class="empty sm">Sin resultados</div>';
   const tabs = [['ALL', 'Todos'], ...ROLES.map((r) => [r, ROLE_NAME[r]])].map(([r, l]) => `<button class="${U.role === r ? 'on' : ''}" data-dui="role:${r}">${l}</button>`).join('');
   const who = act.side === 'ours' ? (inParty(act.i) ? (act.i === myPi() ? 'Tú' : S.profiles[act.i].gameName) : 'Aleatorio') : 'Rival';
-  const legend = mine ? `<div class="lp-leg"><span class="cf-high">Cómodo</span><span class="cf-mid">Normal</span><span class="cf-low">Poco usado</span><span class="cf-try">Quieres probar</span><span class="vsg">▲ bueno contra su compo</span><span class="vsb">▼ malo</span>
-      <span class="lp-fl"><button class="${U.sort === 'sug' ? 'on' : ''}" data-dui="sort:${U.sort === 'sug' ? 'az' : 'sug'}">${U.sort === 'sug' ? 'Sugeridos primero' : 'A-Z'}</button><button class="${U.only === 'comfort' ? 'on' : ''}" data-dui="only:comfort">Solo cómodos</button><button class="${U.only === 'good' ? 'on' : ''}" data-dui="only:good">Solo buenos vs su compo</button></span></div>` : '';
+  const legend = mine ? '<div class="lp-leg"><span class="cf-high">Cómodo</span><span class="cf-mid">Normal</span><span class="cf-low">Poco usado</span><span class="cf-try">Probar</span><span class="vsg">▲ bueno vs su compo</span><span class="vsb">▼ malo</span></div>' : '';
+  const filters = mine ? `<span class="lp-fl"><button class="${U.sort === 'sug' ? 'on' : ''}" data-dui="sort:${U.sort === 'sug' ? 'az' : 'sug'}" title="Ordena la rejilla por lo que se te sugiere">${U.sort === 'sug' ? 'Sugeridos' : 'A-Z'}</button><button class="${U.only === 'comfort' ? 'on' : ''}" data-dui="only:comfort" title="Solo campeones con los que te sientes cómodo">Cómodos</button><button class="${U.only === 'good' ? 'on' : ''}" data-dui="only:good" title="Solo los que van bien contra su composición">Buenos vs compo</button></span>` : '';
   return `<div class="lp-center">
     <div class="lp-top"><div class="lp-for"><small>Elige campeón para</small><b>${esc(who)} · ${ROLE_NAME[slotRole(act.side, act.i)]}</b></div>
       <input id="dq" type="search" class="lp-q" placeholder="Buscar campeón…" value="${esc(U.q)}" autocomplete="off"></div>
-    <div class="lp-tabs">${tabs}</div>${legend}
+    <div class="lp-tabs">${tabs}${filters}</div>${legend}
     <div class="lp-grid">${cells}</div></div>`;
 }
 

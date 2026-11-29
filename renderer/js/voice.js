@@ -8,7 +8,7 @@ S.dock = S.dock || { view: null, i: 0, open: true };
 S.stage = S.stage || { i: 0, added: {} };
 
 // Estado de ánimo por defecto de cada pestaña
-const VIEW_MOOD = { overview: 'talk', players: 'think', synergy: 'laugh', champions: 'talk', draft: 'think', meta: 'think', plan: 'talk', matches: 'think', macro: 'talk', coach: 'talk', settings: 'talk' };
+const VIEW_MOOD = { overview: 'talk', players: 'think', synergy: 'laugh', champions: 'talk', draft: 'think', duel: 'smug', team: 'talk', rec: 'talk', notes: 'think', patches: 'think', encyc: 'talk', learn: 'think', board: 'think', progress: 'think', meta: 'think', plan: 'talk', matches: 'think', macro: 'talk', coach: 'talk', settings: 'talk' };
 const KIND_MOOD = { good: 'smug', warn: 'shock', tip: 'think', bad: 'angry' };
 
 function greeting() {
@@ -58,12 +58,55 @@ export function tipsFor(view) {
     }
     case 'draft': {
       const a = analyzeDraft(S.draft.ours, S.draft.theirs);
-      if (!a.filled) { add('Elige un campeón para cada jugador y te digo cómo lo sabéis jugar. O pulsa <b>Sugerir mejor draft</b> y te propongo tres opciones.', 'talk'); break; }
+      const five = S.party && S.party.length === 5;
+      if (!a.filled) {
+        add(five ? 'Antes de empezar, <b>elegid el equipo que queréis jugar</b> (engage, poke, protect…): los bans y los picks que os sugiera irán orientados a ese estilo.' : 'Pulsa un hueco de tu equipo y elige campeón en la rejilla del centro, como en el champ select. Lo demás está en los botones de cada jugador.', 'talk');
+        add('En cada jugador tienes <b>Sugerir</b> (qué elegir, ordenado por colores y con voz), <b>Por qué</b> (cómo encaja con tu equipo y contra el rival) y <b>Ficha</b> (habilidades, consejos y build).', 'think');
+        add('Los colores de la rejilla: el <b>borde</b> es tu comodidad (tu tier list y tus partidas) y el triángulo <b>▲ verde / ▼ rojo</b> es cómo va contra su composición.', 'talk');
+        add('¿Quieres probarlo sin estar en partida? En <b>Ajustes → Probador</b> puedes simular un champ select completo.', 'smug', 'settings', 'Ir a Ajustes');
+        break;
+      }
       add(`Con este draft calculo un <b>${pct(a.est)}</b> de victoria (confianza ${a.confidence.toLowerCase()}).`, a.est >= 0.58 ? 'smug' : a.est <= 0.45 ? 'cry' : 'think');
-      a.warnings.slice(0, 3).forEach(([k, t]) => add(t, KIND_MOOD[k] || 'think'));
-      if (a.swaps && a.swaps[0]) add(`Cambiaría el pick de <b>${esc(pname(a.swaps[0].slot))}</b> por <b>${esc(champ(a.swaps[0].to.id).name)}</b>: lo juega bastante mejor.`, 'talk');
+      a.warnings.slice(0, 2).forEach(([k, t]) => add(t, KIND_MOOD[k] || 'think'));
+      add('Si el rival cambia de estilo te saldrá un aviso para <b>adaptar el plan</b>. El botón <b>Coach</b> abre el análisis completo, con el plan, los bans y las líneas.', 'talk');
+      add('Dile al coach con qué campeones te sientes cómodo en <b>Equipo</b> (tier list): pesa en todas las sugerencias.', 'laugh', 'team', 'Ir a Equipo');
       break;
     }
+    case 'duel':
+      add('En el duelo el coach también te ayuda: <b>Pista del coach</b> te sugiere bans y picks. Puedes marcar un <b>estilo inicial</b> opcional para orientar los bans; la IA tiene el suyo escondido hasta el final.', 'smug');
+      add('Los dos os vais adaptando a lo que sale. Al terminar ves qué estilo montó cada equipo y cuál tenía ventaja según la matriz del juego.', 'think');
+      break;
+    case 'team':
+      add('Aquí dices <b>con qué campeones te sientes cómodo</b>: tu tier list (S, A, B, C y «quiero probar»). Si no sabes por dónde empezar, <b>Rellenar con mis partidas</b>.', 'talk');
+      add('Marca también en qué otras líneas puedes <b>flexear</b> cada campeón: abre más opciones de cambio de línea en el draft.', 'think');
+      add('Abajo te recomiendo <b>cómo ampliar tu champion pool</b> en tu posición: lo que te falta cubrir y qué probar.', 'smug');
+      break;
+    case 'rec':
+      add('La grabación va <b>automática</b>. Si no se oye tu voz, elige tu micrófono aquí y pulsa <b>Probar micrófono</b>.', 'talk');
+      add('Dentro de cada grabación tienes los momentos clave sobre la línea de tiempo. Desde el <b>análisis de una partida</b> también puedes saltar al vídeo con el botón ▶.', 'think');
+      add('Para no grabar una partida concreta, desmarca <b>Grabar esta partida</b> en la pantalla de Draft.', 'talk');
+      break;
+    case 'notes':
+      add('El cuaderno junta todas tus notas: las libres, las de objetivos, las de partidas y las de grabaciones. Usa los botones rápidos («Salió bien», «Probar la próxima»).', 'talk');
+      break;
+    case 'patches':
+      add('Aquí tienes los <b>parches oficiales</b> ya leídos: qué campeones suben y bajan. Mira sobre todo los que juegas tú.', 'think');
+      add('En la ficha de cada campeón (Campeones) verás su historial de cambios y su build en partidas profesionales.', 'talk');
+      break;
+    case 'encyc':
+      add('La enciclopedia es tu <b>biblia</b>: habilidades, consejos, runas, objetos y datos pro de cada campeón. Pulsa una carta.', 'talk');
+      add('En la ficha, «Qué hacen los OTP» enseña runas y objetos de jugadores Master+ (hay que recoger los datos una vez).', 'think');
+      break;
+    case 'learn':
+      add('Aquí se estudian las <b>composiciones</b>: engage, poke, protect, pick, dive, split… cuándo ganan y cuándo pierden. Son los mismos planes que usa el draft.', 'think');
+      break;
+    case 'board':
+      add('El mapa sirve para planear <b>visión y jugadas</b>: dibuja, coloca wards y comprueba por dónde os cazan.', 'think');
+      break;
+    case 'settings':
+      add('¿Algo no va? En <b>Probador</b> puedes simular un champ select y probar la voz del coach; en <b>Grabaciones</b>, el micrófono.', 'talk');
+      add('Las Development Keys caducan cada 24 horas: si la app avisa de clave inválida, regenérala en el portal de Riot.', 'think');
+      break;
     case 'meta':
       if (S.M) {
         add('En competición se llevan unas composiciones concretas. Mira abajo cómo os va a vosotros jugándolas y contra ellas.', 'think');

@@ -52,6 +52,14 @@ export function assignRoles(ids, theirs) {
 
 S.lcu = S.lcu || { on: false, state: 'off', last: '' };
 let timer = null, liveRerender = () => {}, liveGo = null, simTimer = null;
+// vacía el draft y lo que dependía de él (para que no se mezcle una partida con la siguiente)
+export function clearDraft() {
+  ensureDraft();
+  S.draft.ours = [null, null, null, null, null]; S.draft.theirs = [null, null, null, null, null]; S.draft.flex = [false, false, false, false, false]; S.draft.bans = []; S.draft.planChosen = false;
+  S.dplan = 'auto';
+  if (S.dui) { S.dui.sg = null; S.dui.coach = false; S.dui.side = null; S.dui.i = null; S.dui.dismiss = []; }
+  saveDraft();
+}
 // aplica una sesión de champ select (real o simulada) al draft
 function applyState(r) {
   const was = S.lcu.state;
@@ -59,8 +67,7 @@ function applyState(r) {
   if (r.state === 'select') {
     ensureDraft();
     if (was !== 'select') { // empieza un champ select nuevo: se limpia lo anterior y te lleva a la pantalla de draft
-      S.draft.ours = [null, null, null, null, null]; S.draft.theirs = [null, null, null, null, null]; S.draft.flex = [false, false, false, false, false]; S.draft.planChosen = false;
-      if (S.dui) { S.dui.sg = null; S.dui.coach = false; S.dui.side = null; S.dui.i = null; S.dui.dismiss = []; }
+      clearDraft();
       if (liveGo) liveGo();
     }
     const M = mapSession(r);
@@ -69,7 +76,7 @@ function applyState(r) {
     S.draft.bans = M.bans;
     if (M.mePi != null) S.adv = { pi: M.mePi };
     saveDraft();
-  }
+  } else if (was === 'select' && !(S.lcu.sim && S.lcu.sim.on)) clearDraft(); // terminó el champ select: se vacía todo
   liveRerender();
 }
 export function startLive(rerender, goDraft) {
@@ -115,9 +122,11 @@ export function startSim() {
   tick(); simTimer = setInterval(tick, 2400);
 }
 export function stopSim() {
+  const was = !!(S.lcu.sim && S.lcu.sim.on);
   if (simTimer) clearInterval(simTimer); simTimer = null;
   if (S.lcu.sim) S.lcu.sim.on = false;
-  S.lcu.last = '';
+  S.lcu.last = ''; S.lcu.state = 'idle';
+  if (was) { clearDraft(); liveRerender(); } // al parar la simulación el draft vuelve a vacío
 }
 export const liveBadge = () => {
   if (!S.lcu.on) return '';
