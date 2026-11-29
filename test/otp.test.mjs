@@ -803,3 +803,25 @@ test('la composición pesa lo máximo: manda el orden de las sugerencias y cambi
   assert.ok(PL.planBonus([id('Ornn'), id('Sejuani'), null, null, id('Leona')], S.draft.theirs, 'engage') > 10, 'peso alto del plan en el draft completo');
   S.draft.theirs = [null, null, null, null, null];
 });
+
+test('análisis individual de la partida: sale de los números de cada partida, distinto en cada una y sin romperse sin timeline', async () => {
+  const G = await import('../renderer/js/gamereport.js');
+  const withTl = S.matches.filter((m) => m.tl && m.tl.g && m.tl.g.length > 10);
+  assert.ok(withTl.length >= 3, 'hay partidas con línea de tiempo en los datos de prueba');
+  const sums = new Set(), firsts = new Set();
+  for (const m of withTl.slice(0, 30)) {
+    const R = G.gameReport(m);
+    assert.ok(R.ok && R.hasTimeline && R.players.length === m.members.length);
+    sums.add(R.summary);
+    for (const p of R.players) { assert.ok(p.obs.length <= 4 && ['bad', 'good', 'neutral'].includes(p.tone)); for (const o of p.obs) { assert.ok(o.text.length > 12 && !o.text.includes('undefined') && !o.text.includes('NaN'), 'texto válido: ' + o.text); firsts.add(o.text); } }
+    const h = G.reportHtml(m);
+    assert.ok(h.includes('Análisis de esta partida') && h.includes('Cada jugador, esta partida'));
+    assert.ok(G.reviewQuestions(m).every((q) => q.length > 20));
+  }
+  assert.ok(sums.size >= Math.min(3, withTl.length), 'resúmenes distintos entre partidas: ' + sums.size);
+  assert.ok(firsts.size >= 8, 'observaciones variadas entre partidas: ' + firsts.size);
+  // sin timeline no falla: solo estadísticas finales
+  const m0 = { ...withTl[0], tl: null };
+  const R0 = G.gameReport(m0);
+  assert.ok(!R0.hasTimeline); assert.doesNotThrow(() => G.reportHtml(m0)); assert.doesNotThrow(() => G.reviewQuestions(m0));
+});

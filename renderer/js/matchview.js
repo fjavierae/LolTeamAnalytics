@@ -5,6 +5,7 @@ import { BENCH } from './analytics.js';
 import { getState } from './review.js';
 import { diagnose } from './diagnosis.js';
 import { watchBtn, recForMatch } from './recview.js';
+import { reportHtml, reviewQuestions } from './gamereport.js';
 
 const sum = (idx, f) => idx.reduce((s, i) => s + f(i), 0);
 const MON = { DRAGON: 'dragón', BARON_NASHOR: 'barón', RIFTHERALD: 'heraldo', HORDE: 'larvas del Vacío', ELDER_DRAGON: 'dragón anciano', ATAKHAN: 'Atakhan' };
@@ -231,18 +232,13 @@ export function matchModal(id) {
   ].map(([l, v]) => `<div class="tile"><small>${l}</small><b>${v}</b></div>`).join('');
   const mom = A.tl ? moments(A) : [];
   const timeline = mom.length ? `<div class="mom">${mom.map((q) => `<div class="mo ${q.kind}"><span class="mo-t">${mmss(q.t)}${watchBtn(id, q.t, '▶')}</span><div><b>${esc(q.text)}</b>${q.note ? `<p><img class="cc" src="${coachImg(q.kind === 'good' ? 'smug' : q.kind === 'bad' ? 'think' : 'talk')}" alt="">${esc(q.note)}</p>` : ''}</div></div>`).join('')}</div>` : '<div class="empty sm">Sin línea temporal para esta partida.</div>';
-  const qs = [];
-  if (A.tl) {
-    if (A.throwCause) qs.push('Justo después del pico de ventaja: ¿qué decisión cambió la partida? ¿Había objetivo o fue una pelea sin necesidad?');
-    if (A.ourDeaths.filter((k) => k[0] < 600).length >= 2) qs.push('En las muertes tempranas: ¿qué sabías un segundo antes? ¿Dónde estaba el jungla rival?');
-    if (A.fights.some((f) => f.ourD > f.theirD)) qs.push('En las peleas perdidas: ¿quién iba a iniciar, y se tenían ultis y visión?');
-    qs.push('¿Qué harías distinto en el minuto ' + (A.throwCause ? A.peakMin : Math.max(1, A.swingMin + 1)) + '?');
-  }
+  const qs = reviewQuestions(m);
   return `<div class="modal-card wide mv"><header><h3>Análisis de la partida · ${m.win ? 'Victoria' : 'Derrota'} ${ago(m.start)}</h3><button class="x" data-act="close-modal">×</button></header>
     <div class="mv-top"><div class="mv-fig"><img src="${coachImg(V.mood)}" alt="Coach"></div><div class="bubble big">${V.text}</div></div>
     ${recForMatch(id) ? `<div class="rv-banner"><b>🎬 Tienes la grabación de esta partida.</b> Cada momento del análisis tiene un botón <span class="lnk">▶</span> que abre el vídeo justo ahí. ${watchBtn(id, 0, 'Ver desde el principio')}</div>` : ''}
     <div class="tiles mv-tiles">${tiles}</div>
-    ${A.tl ? diagnosisPanel(m) : ''}
+    ${reportHtml(m, (t) => watchBtn(m.id, t, '▶ vídeo'))}
+    ${A.tl ? `<details class="dmore"><summary>Todos los problemas detectados (detalle técnico)</summary>${diagnosisPanel(m)}</details>` : ''}
     ${A.tl ? ph('Curva de ventaja de oro', chart(A)) : ''}
     <div class="mv-grid">${ph('Cronología completa', timeline)}<div>${A.tl ? ph('Objetivos', objectives(A)) : ''}${A.tl ? ph('Mapa de muertes', deathMap(A)) : ''}</div></div>
     ${ph('Jugadores y comentarios', playersTable(A))}
