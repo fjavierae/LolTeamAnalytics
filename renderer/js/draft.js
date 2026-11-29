@@ -132,7 +132,7 @@ function advisorPanel() {
   const pc = (v) => Math.round(v * 100) + '%', pp = (v) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1) + ' pp';
   const row = (x, kind) => {
     const chips = [];
-    if (x.lane) chips.push(`<span class="ad-c" title="Partidas pro de esta línea con este duelo">Contra ${esc(champ(x.lane.foe).name)} (pro): <b style="color:${wrColor(x.lane.wr)}">${pc(x.lane.wr)}</b> · ${x.lane.g} part.${x.lane.g < 5 ? ' <em class="nw">pocas</em>' : ''}</span>`);
+    if (x.lane) chips.push(`<span class="ad-c" title="Partidas pro de esta línea con este duelo">${x.lane.duo ? `Dúo ${esc(x.lane.duo.mine.map((i) => champ(i).name).join(' + '))} contra ${esc(x.lane.duo.foes.map((i) => champ(i).name).join(' + '))}` : `Contra ${esc(champ(x.lane.foe).name)}`} (pro): <b style="color:${wrColor(x.lane.wr)}">${pc(x.lane.wr)}</b> · ${x.lane.g} part.${x.lane.g < 5 ? ' <em class="nw">pocas</em>' : ''}</span>`);
     x.syn.forEach((s) => chips.push(`<span class="ad-c">Con ${esc(champ(s.with).name)} (${s.name}, pro): <b style="color:${wrColor(s.wr)}">${pc(s.wr)}</b> · ${s.g} part.${s.g < 5 ? ' <em class="nw">pocas</em>' : ''}</span>`));
     chips.push(`<span class="ad-c">En pro, en su línea: <b style="color:${wrColor(x.proWr)}">${pc(x.proWr)}</b> · ${x.proN} part.</span>`);
     chips.push(x.P.g ? `<span class="ad-c ad-me">Tú: <b style="color:${wrColor(x.P.sm)}">${pc(x.P.wr)}</b> en ${x.P.g} part. (${pp(100 * x.P.delta)} vs tu media)</span>` : `<span class="ad-c ad-me">Tú: sin partidas${x.P.mas ? ' · maestría ' + Math.round(x.P.mas.points / 1000) + 'k' : ''}</span>`);

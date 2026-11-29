@@ -17,14 +17,15 @@ export function mapGames(raw) {
 }
 
 function build(set) {
-  const cr = new Map(), mu = new Map(), sy = new Map();
+  const cr = new Map(), mu = new Map(), sy = new Map(), du = new Map();
   const add = (m, k, win) => { const o = m.get(k) || { g: 0, w: 0 }; o.g++; if (win) o.w++; m.set(k, o); };
   for (const g of set) {
     const w1 = g.w === 1;
     for (let r = 0; r < 5; r++) { add(cr, `${r}:${g.a[r]}`, w1); add(cr, `${r}:${g.b[r]}`, !w1); add(mu, `${r}:${g.a[r]}|${g.b[r]}`, w1); add(mu, `${r}:${g.b[r]}|${g.a[r]}`, !w1); }
+    add(du, `${g.a[3]}+${g.a[4]}|${g.b[3]}+${g.b[4]}`, w1); add(du, `${g.b[3]}+${g.b[4]}|${g.a[3]}+${g.a[4]}`, !w1); // línea de bot: dúo contra dúo
     PAIRS.forEach(([x, y], pi) => { add(sy, `${pi}:${g.a[x]}|${g.a[y]}`, w1); add(sy, `${pi}:${g.b[x]}|${g.b[y]}`, !w1); });
   }
-  return { cr, mu, sy };
+  return { cr, mu, sy, du };
 }
 const sm = (m, k, K) => { const o = m.get(k); return o ? (o.w + K * 0.5) / (o.g + K) : 0.5; };
 
@@ -34,8 +35,9 @@ function signals(st, a, b) {
   for (let r = 0; r < 5; r++) {
     if (a[r]) champ += sm(st.cr, `${r}:${a[r]}`, K_CHAMP) - 0.5;
     if (b[r]) champ -= sm(st.cr, `${r}:${b[r]}`, K_CHAMP) - 0.5;
-    if (a[r] && b[r]) lane += sm(st.mu, `${r}:${a[r]}|${b[r]}`, K_LANE) - 0.5;
+    if (a[r] && b[r] && r < 3) lane += sm(st.mu, `${r}:${a[r]}|${b[r]}`, K_LANE) - 0.5;
   }
+  if (a[3] && a[4] && b[3] && b[4]) lane += 2 * (sm(st.du, `${a[3]}+${a[4]}|${b[3]}+${b[4]}`, K_LANE) - 0.5); // bot: dúo contra dúo (cuenta como las dos líneas)
   PAIRS.forEach(([x, y], pi) => {
     if (a[x] && a[y]) syn += sm(st.sy, `${pi}:${a[x]}|${a[y]}`, K_SYN) - 0.5;
     if (b[x] && b[y]) syn -= sm(st.sy, `${pi}:${b[x]}|${b[y]}`, K_SYN) - 0.5;

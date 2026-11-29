@@ -42,9 +42,16 @@ export function advise(pi, draft, { n = 4, plan = null } = {}) {
     const f = PM.signals(a2, b), d = f.map((v, k) => v - base[k]);
     const pp = d.map((v, k) => 25 * PM.w[k + 1] * v); // aportación en puntos porcentuales
     const cro = PM.st.cr.get(`${r}:${id}`) || { g: 0, w: 0 };
-    const lane = foe ? PM.st.mu.get(`${r}:${id}|${foe}`) || { g: 0, w: 0 } : null;
-    let laneO = lane ? { g: lane.g, wr: smv(lane, K_LANE), foe } : null;
-    if ((!laneO || laneO.g < 3) && foe) { const ol = ogLane(id, ROLES[r], foe); if (ol) laneO = { g: ol.g, wr: ol.wr, foe, src: 'opgg' }; } // duelo en solo queue (OP.GG)
+    const bot = r === 3 || r === 4; // en la línea de bot el duelo es 2 contra 2: ni el ADC ni el support se comparan por separado
+    let laneO = null;
+    if (bot) {
+      const mate = a[7 - r], fa = b[3], fs = b[4];
+      if (mate && fa && fs) {
+        const my = r === 3 ? [id, mate] : [mate, id], du = PM.st.du.get(`${my[0]}+${my[1]}|${fa}+${fs}`) || { g: 0, w: 0 };
+        laneO = { g: du.g, wr: smv(du, K_LANE), foe, duo: { mine: my, foes: [fa, fs] } };
+      }
+    } else if (foe) { const lane = PM.st.mu.get(`${r}:${id}|${foe}`) || { g: 0, w: 0 }; laneO = { g: lane.g, wr: smv(lane, K_LANE), foe }; }
+    if (!bot && (!laneO || laneO.g < 3) && foe) { const ol = ogLane(id, ROLES[r], foe); if (ol) laneO = { g: ol.g, wr: ol.wr, foe, src: 'opgg' }; } // duelo en solo queue (OP.GG)
     const syn = [];
     PAIRS.forEach(([x, y], pj) => {
       const partner = x === r ? y : y === r ? x : -1;
@@ -53,7 +60,7 @@ export function advise(pi, draft, { n = 4, plan = null } = {}) {
       syn.push({ name: PAIR_NAME[pj], with: a[partner], g: o.g, wr: smv(o, K_SYN) });
     });
     const P = champProfile(pi, id, role);
-    const mu = foe && fixed ? S.T.matchups.get(`${pi}:${id}|${foe}`) : null;
+    const mu = foe && fixed && !bot ? S.T.matchups.get(`${pi}:${id}|${foe}`) : null;
     ROLES.forEach((rk, k) => { if (k !== r && a[k]) { const os = ogSyn(id, ROLES[r], rk, a[k]); if (os) syn.push({ name: 'dúo en solo queue', with: a[k], g: os.g, wr: os.wr, src: 'opgg' }); } });
     const cf = fitAgainst(id, EC);
     const dPlan = plan ? planFit(plan, a2).fit - planFit(plan, a).fit : 0;

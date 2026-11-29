@@ -76,7 +76,7 @@ function whyLines(i, x) {
   if (ap.length) why.push(`aporta ${ap[0]} al plan ${planName(plan)}`);
   const tr = tierOf(i, x.id); if (tr && tr !== 'T') why.push(`lo tienes en tu tier ${tr}`); else if (tr === 'T') why.push('querías probarlo');
   if (x.P.g) why.push(`${pc(x.P.wr)} en ${x.P.g} partidas tuyas`); else if (x.P.mas) why.push(`${Math.round(x.P.mas.points / 1000)}k de maestría`);
-  if (x.lane && x.lane.g >= 3) why.push(`contra ${champ(x.lane.foe).name}: ${pc(x.lane.wr)} en pro`);
+  if (x.lane && x.lane.g >= 3) why.push(`${x.lane.duo ? 'dúo contra ' + x.lane.duo.foes.map((i) => champ(i).name).join(' + ') : 'contra ' + champ(x.lane.foe).name}: ${pc(x.lane.wr)} en pro`);
   if (x.comp && x.comp.notes.length) why.push(x.comp.notes[0]);
   return why;
 }

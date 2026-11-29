@@ -134,7 +134,7 @@ function levelBlock(plan, pi) {
       if (aport.length) why.push('aporta: ' + aport.join(', '));
       const tr = tierOf(i, x.id); if (tr && tr !== 'T') why.push(`tú lo pones en el tier ${tr}`); else if (tr === 'T') why.push('querías probarlo');
       if (x.P.g) why.push(`${pc(x.P.wr)} en ${x.P.g} partidas`); else if (x.P.mas) why.push(`maestría ${Math.round(x.P.mas.points / 1000)}k`);
-      if (x.lane && x.lane.g >= 3) why.push(`contra ${champ(x.lane.foe).name}: ${pc(x.lane.wr)} en pro`);
+      if (x.lane && x.lane.g >= 3) why.push(`${x.lane.duo ? 'dúo contra ' + x.lane.duo.foes.map((i) => champ(i).name).join(' + ') : 'contra ' + champ(x.lane.foe).name}: ${pc(x.lane.wr)} en pro`);
       why.push(...x.comp.notes);
       return `<div class="nw-r"><span class="ckb" data-ck="${x.id}" title="Ver ficha (I)">${cimg(x.id, 'md')}</span><div><b>${esc(champ(x.id).name)}</b>${fl.length >= 2 ? ` <span class="chip2 ok" title="Se juega en varias posiciones: sirve para esconder tu plan">flex ${fl.map((r) => ROLE_NAME[r]).join('/')}</span>` : ''}
         <div class="m3s">${plan ? meter(x.planC, '1 Compo') : ''}${meter(plan ? x.lvl : Math.max(0, Math.min(1, ((x.P.sm || 0.5) - 0.42) / 0.2)), plan ? '2 Nivel' : 'Nivel')}${plan ? meter(x.laneS, '3 Línea') : meter(Math.max(0, Math.min(1, (x.proWr - 0.44) / 0.12)), 'Línea')}</div><small>${esc(why.join(' · ') || 'poca información')}</small></div><button class="btn" data-set="ours:${i}:${x.id}">Elegir</button></div>`;
