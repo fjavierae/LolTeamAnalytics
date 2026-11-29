@@ -722,3 +722,20 @@ test('sin premade de 5 no hay plan por defecto; con 5 sí; y el rival sigue a la
   if (lay.includes('class="lp-sg"')) assert.ok(lay.indexOf('class="lp-sg"') > lay.indexOf('class="lp-center') && lay.indexOf('class="lp-sg"') < lay.indexOf('class="lp-col foe"'), 'la sugerencia va dentro del centro');
   delete globalThis.window; S.dui.phaseSel = null; S.draft.ours = [null, null, null, null, null]; S.draft.theirs = [null, null, null, null, null]; S.dplan = 'auto';
 });
+
+test('tier list: los campeones se pueden arrastrar entre tiers, desde la búsqueda y a la papelera', async () => {
+  const T = await import('../renderer/js/team.js');
+  localStorage.clear(); S.tm = { pi: 0, q: '', add: 'S', loaded: false, data: {} };
+  const id = (n) => Object.values(S.champs).find((c) => c.id === n).key;
+  T.setTier(0, id('Jax'), 'A');
+  let h = T.teamView();
+  assert.ok(h.includes(`draggable="true" data-tmdrag="${id('Jax')}"`), 'las fichas son arrastrables');
+  for (const t of ['S', 'A', 'B', 'C', 'T', 'X']) assert.ok(h.includes(`data-tmdrop="${t}"`), 'zona de soltar ' + t);
+  T.teamAction(`drop:S:${id('Jax')}`); assert.equal(T.tierOf(0, id('Jax')), 'S', 'pasa de A a S');
+  T.teamAction(`drop:S:${id('Jax')}`); assert.equal(T.tierOf(0, id('Jax')), 'S', 'soltarlo en el mismo tier no lo quita');
+  T.teamAction(`drop:T:${id('Ornn')}`); assert.ok(T.wantsToTry(0, id('Ornn')), 'se puede soltar desde la búsqueda (aún sin tier)');
+  T.teamAction(`drop:X:${id('Jax')}`); assert.equal(T.tierOf(0, id('Jax')), null, 'la papelera lo quita');
+  T.teamAction(`drop:Z:${id('Sett')}`); assert.equal(T.tierOf(0, id('Sett')), null, 'un tier que no existe se ignora');
+  S.tm.q = 'jax'; h = T.teamView(); assert.ok(/class="tm-hit" draggable="true" data-tmdrag="\d+"/.test(h), 'los resultados de búsqueda son arrastrables');
+  localStorage.clear(); S.tm = { pi: 0, q: '', add: 'S', loaded: false, data: {} };
+});

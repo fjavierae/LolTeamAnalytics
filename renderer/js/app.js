@@ -410,6 +410,26 @@ function openSession() { const m = $('#modal'); m.innerHTML = sessionModal(); m.
 let sessionOpen = false;
 function refreshSession() { const m = $('#modal'); if (m.classList.contains('on') && sessionOpen) m.innerHTML = sessionModal(); render(true); }
 function closeModal() { sessionOpen = false; pickCtx = null; const m = $('#modal'); m.classList.remove('on'); m.innerHTML = ''; }
+// tier list del equipo: arrastrar campeones entre tiers (también desde la búsqueda) y soltarlos en la papelera para quitarlos
+document.addEventListener('dragstart', (e) => {
+  const el = e.target.closest && e.target.closest('[data-tmdrag]');
+  if (!el) return;
+  e.dataTransfer.setData('text/plain', el.dataset.tmdrag); e.dataTransfer.effectAllowed = 'move'; el.classList.add('dragging');
+});
+document.addEventListener('dragend', (e) => { document.querySelectorAll('.dragging,.over').forEach((x) => x.classList.remove('dragging', 'over')); });
+document.addEventListener('dragover', (e) => {
+  const z = e.target.closest && e.target.closest('[data-tmdrop]');
+  if (!z) return;
+  e.preventDefault(); e.dataTransfer.dropEffect = 'move';
+  document.querySelectorAll('.over').forEach((x) => { if (x !== z) x.classList.remove('over'); }); z.classList.add('over');
+});
+document.addEventListener('drop', (e) => {
+  const z = e.target.closest && e.target.closest('[data-tmdrop]');
+  if (!z) return;
+  e.preventDefault();
+  const id = (e.dataTransfer.getData('text/plain') || '').trim();
+  if (/^\d+$/.test(id)) { teamAction(`drop:${z.dataset.tmdrop}:${id}`); S.tm.q = ''; render(true); }
+});
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && pickCtx) { closeModal(); return; }
   const tag = (e.target && e.target.tagName) || '';
