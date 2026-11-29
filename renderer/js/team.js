@@ -11,6 +11,8 @@ export const TIERS = [['S', 'Los que mejor juego', 'var(--gold)'], ['A', 'Cómod
 const TIER_W = { S: 1, A: 0.8, B: 0.55, C: 0.35 }; // cuánto cuenta cada tier como nivel cuando no hay partidas
 
 S.tm = S.tm || { pi: 0, q: '', add: 'S', loaded: false, data: {} };
+S.tm.cls = S.tm.cls || 'all';
+const CLS = [['all', 'Todos'], ['Tank', 'Tanque'], ['Fighter', 'Luchador'], ['Mage', 'Mago'], ['Assassin', 'Asesino'], ['Marksman', 'Tirador'], ['Support', 'Soporte']];
 const pkey = (pi) => (S.profiles[pi] ? (S.profiles[pi].gameName + '#' + S.profiles[pi].tagLine).toLowerCase() : String(pi));
 
 export function loadTeam() {
@@ -127,6 +129,18 @@ function searchBox() {
   const hits = Object.values(S.champs).filter((c) => norm(c.name).includes(q) || norm(c.nameEn).includes(q)).slice(0, 14);
   return `<div class="tm-hits">${hits.map((c) => `<button class="tm-hit" draggable="true" data-tmdrag="${c.key}" data-tm="add:${c.key}" title="Arrástralo a un tier o púlsalo para añadirlo al tier ${S.tm.add}">${cimg(c.key, 'md')}<small>${esc(c.name)}</small></button>`).join('') || '<small>Sin resultados</small>'}</div>`;
 }
+// Todos los campeones a la vista (filtrables por clase y por el buscador): arrástralos a un tier o púlsalos para añadirlos al tier elegido
+function poolGrid(pi) {
+  const q = norm(S.tm.q), cls = S.tm.cls || 'all';
+  const list = Object.values(S.champs).filter((c) => (cls === 'all' || (c.tags || []).includes(cls)) && (!q || norm(c.name).includes(q) || norm(c.nameEn).includes(q))).sort((a, b) => a.name.localeCompare(b.name, 'es'));
+  const col = Object.fromEntries(TIERS.map(([t, , c]) => [t, c]));
+  const tabs = CLS.map(([k, l]) => `<button class="${cls === k ? 'on' : ''}" data-tm="cls:${k}">${l}</button>`).join('');
+  const cells = list.map((c) => {
+    const tr = tierOf(pi, c.key);
+    return `<button class="tm-pc ${tr ? 'has' : ''}" draggable="true" data-tmdrag="${c.key}" data-tm="put:${c.key}" title="${esc(c.name)}${tr ? ' · tier ' + tr : ''} · arrástralo a un tier o púlsalo para añadirlo al tier ${S.tm.add}">${cimg(c.key, 'md')}<small>${esc(c.name)}</small>${tr ? `<i style="--c:${col[tr]}">${tr}</i>` : ''}</button>`;
+  }).join('') || '<div class="empty sm">Sin resultados</div>';
+  return `<div class="seg wrap tm-cls">${tabs}</div><div class="tm-pool">${cells}</div><p class="hint">${list.length} campeones. Los que ya están en tu lista llevan su letra de tier.</p>`;
+}
 function tierRow(pi, tier, label, color) {
   const ids = listIn(pi, tier);
   const chips = ids.map((id) => {
@@ -151,9 +165,10 @@ export function teamView() {
   const pi = Math.min(S.tm.pi, S.profiles.length - 1), pr = S.profiles[pi];
   const tabs = `<div class="seg">${S.profiles.map((p, i) => `<button class="${i === pi ? 'on' : ''}" data-tm="who:${i}">${roleGlyph(p.role)} ${esc(p.gameName)}</button>`).join('')}</div>`;
   const tl = TIERS.map(([t, l, c]) => tierRow(pi, t, l, c)).join('');
-  const search = `<div class="tm-search"><input id="tmq" type="search" placeholder="Busca un campeón y se añade al tier ${S.tm.add}…" value="${esc(S.tm.q)}" autocomplete="off"><span class="hint">Se añade a: <b>${S.tm.add}</b> (${esc((TIERS.find((x) => x[0] === S.tm.add) || [])[1] || '')})</span></div>${searchBox()}`;
-  return `${panel('Tu equipo', 'Cuéntale al coach con qué os sentís cómodos', `${tabs}<div class="btns"><button class="btn" data-tm="autofill" title="Pone en S/A/B lo que más has jugado y mejor te ha ido, solo en lo que aún no tiene tier">Rellenar con mis partidas</button></div><p class="hint"><b>Arrastra</b> los campeones entre los tiers (o desde la búsqueda a un tier) y suéltalos en la fila que quieras; arrástralos a la papelera para quitarlos.</p><div class="tm-trash" data-tmdrop="X">🗑 Suelta aquí para quitar de la lista</div><p class="hint">Cada uno ordena sus campeones por comodidad (como una tier list) y marca en cuáles puede jugar otra posición (flex). El coach lo usa en el draft para dar más peso a lo que domináis y proponeros qué practicar.</p>`)}
-    ${panel(`${esc(pr.gameName)} · ${ROLE_NAME[pr.role]}`, 'Tier list personal de comodidad', `${search}<div class="tm-tiers">${tl}</div>`)}
+  const search = `<div class="tm-search"><input id="tmq" type="search" placeholder="Busca un campeón y se añade al tier ${S.tm.add}…" value="${esc(S.tm.q)}" autocomplete="off"><span class="hint">Pulsar un campeón lo añade a: <b>${S.tm.add}</b> (${esc((TIERS.find((x) => x[0] === S.tm.add) || [])[1] || '')}) · o arrástralo a otro tier</span></div>`;
+  return `${panel('Tu equipo', 'Cuéntale al coach con qué os sentís cómodos', `${tabs}<div class="btns"><button class="btn" data-tm="autofill" title="Pone en S/A/B lo que más has jugado y mejor te ha ido, solo en lo que aún no tiene tier">Rellenar con mis partidas</button></div><p class="hint"><b>Arrastra</b> campeones desde «Todos los campeones» (a la derecha) o entre tiers; suéltalos en la papelera para quitarlos.</p><div class="tm-trash" data-tmdrop="X">🗑 Papelera: suelta aquí para quitar de la lista</div>`)}
+    <div class="tm-split">${panel(`${esc(pr.gameName)} · ${ROLE_NAME[pr.role]}`, 'Tier list personal de comodidad', `<div class="tm-tiers">${tl}</div>`)}
+    <div class="tm-side">${panel('Todos los campeones', 'Arrástralos a la tier list', `${search}${poolGrid(pi)}`)}</div></div>
     ${panel('Cómo ampliar la champion pool', `${ROLE_NAME[pr.role]} · el coach te recomienda`, adviceHtml(pi))}`;
 }
 export function teamInput(v) { S.tm.q = v; }
@@ -164,6 +179,8 @@ export function teamAction(a) {
   else if (k === 'addto') S.tm.add = v;
   else if (k === 'add') { setTier(pi, +v, S.tm.add); S.tm.q = ''; }
   else if (k === 'addT') setTier(pi, +v, 'T');
+  else if (k === 'cls') S.tm.cls = v;
+  else if (k === 'put') moveTier(pi, +v, S.tm.add);
   else if (k === 'autofill') autoFillTiers(pi);
   else if (k === 'drop') { const [tier, id] = v.split(':'); moveTier(pi, +id, tier); }
   else if (k === 'del') setTier(pi, +v, null);

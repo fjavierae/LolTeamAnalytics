@@ -736,6 +736,14 @@ test('tier list: los campeones se pueden arrastrar entre tiers, desde la búsque
   T.teamAction(`drop:T:${id('Ornn')}`); assert.ok(T.wantsToTry(0, id('Ornn')), 'se puede soltar desde la búsqueda (aún sin tier)');
   T.teamAction(`drop:X:${id('Jax')}`); assert.equal(T.tierOf(0, id('Jax')), null, 'la papelera lo quita');
   T.teamAction(`drop:Z:${id('Sett')}`); assert.equal(T.tierOf(0, id('Sett')), null, 'un tier que no existe se ignora');
-  S.tm.q = 'jax'; h = T.teamView(); assert.ok(/class="tm-hit" draggable="true" data-tmdrag="\d+"/.test(h), 'los resultados de búsqueda son arrastrables');
+  // todos los campeones a la vista, sin buscar, y arrastrables
+  S.tm.q = ''; S.tm.cls = 'all'; h = T.teamView();
+  assert.ok(h.includes('Todos los campeones'), 'hay un panel con todos');
+  assert.equal((h.match(/class="tm-pc/g) || []).length, Object.keys(S.champs).length, 'salen todos los campeones sin buscar');
+  assert.ok(h.includes(`class="tm-pc has" draggable="true" data-tmdrag="${id('Ornn')}"`) || h.includes('tm-pc has'), 'los que ya tienen tier se marcan');
+  T.teamAction('cls:Tank'); h = T.teamView(); const nTank = (h.match(/class="tm-pc/g) || []).length;
+  assert.ok(nTank > 0 && nTank < Object.keys(S.champs).length, 'filtrar por clase');
+  T.teamAction('cls:all'); S.tm.add = 'B'; T.teamAction('put:' + id('Sett')); assert.equal(T.tierOf(0, id('Sett')), 'B', 'pulsar un campeón de la rejilla lo añade al tier elegido');
+  S.tm.q = 'jax'; h = T.teamView(); assert.ok(/class="tm-pc[^"]*" draggable="true" data-tmdrag="\d+"/.test(h) && (h.match(/class="tm-pc/g) || []).length < Object.keys(S.champs).length, 'el buscador filtra la rejilla');
   localStorage.clear(); S.tm = { pi: 0, q: '', add: 'S', loaded: false, data: {} };
 });
