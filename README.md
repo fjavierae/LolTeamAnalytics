@@ -55,7 +55,7 @@ Menú lateral, todo a la vista:
 
 ### Grabación (opcional, activada por defecto)
 
-- Graba la partida automáticamente, con el sonido del ordenador (juego y lo que oyes de la call) y tu micrófono; se puede cambiar a solo ordenador o sin sonido en Grabaciones. Se guarda en `Vídeos\Premade Analytics`.
+- Graba la partida automáticamente, con el sonido del ordenador (juego y lo que oyes de la call) y tu micrófono; se puede cambiar a solo ordenador o sin sonido en Grabaciones. Si no se oye tu voz, en Grabaciones elige **tu micrófono** (por defecto usa el predeterminado de Windows, que puede no ser el que usas) y pulsa **Probar micrófono**. Se guarda en `Vídeos\Premade Analytics`.
 - Interruptor general en el menú **Jugar** y casilla «grabar esta partida» en la pantalla de Draft.
 - Marcadores de kills, objetivos y errores sobre el vídeo, y notas por momento.
 - Si graban la call, **avisad a quien esté en ella**.

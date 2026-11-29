@@ -7,7 +7,7 @@ S.rc = S.rc || { list: [], status: null, sel: '', filt: { mine: true, obj: true,
 let rerender = () => {};
 
 // ---------- captura (MediaRecorder en el renderer; el proceso principal guarda y gestiona los marcadores) ----------
-let mr = null, stream = null, cur = null, t0 = 0, queue = Promise.resolve(), audioNote = '', usedAudio = 'sin audio', actx = null, micStream = null, rawStreams = [];
+let micMax = -1, micTimer = null, mr = null, stream = null, cur = null, t0 = 0, queue = Promise.resolve(), audioNote = '', usedAudio = 'sin audio', actx = null, micStream = null, rawStreams = [];
 async function startCapture(c) {
   try {
     const video = { mandatory: { chromeMediaSource: 'desktop', chromeMediaSourceId: c.sourceId, maxWidth: Math.round(c.height * 16 / 9), maxHeight: c.height, maxFrameRate: c.fps } };
@@ -20,9 +20,16 @@ async function startCapture(c) {
     if (!stream) stream = await navigator.mediaDevices.getUserMedia({ audio: false, video });
     if (c.audio === 'mic' && stream.getAudioTracks().length) { // mezcla el micrófono con el sonido del sistema en una sola pista
       try {
-        const mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+        const base = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+        let mic;
+        try { mic = await navigator.mediaDevices.getUserMedia({ audio: c.micId ? { ...base, deviceId: { exact: c.micId } } : base }); }
+        catch (e2) { mic = await navigator.mediaDevices.getUserMedia({ audio: base }); audioNote = c.micId ? 'El micrófono elegido no está disponible: se usó el predeterminado de Windows. ' : ''; }
         actx = new AudioContext(); await actx.resume().catch(() => {}); const dest = actx.createMediaStreamDestination();
-        actx.createMediaStreamSource(new MediaStream(stream.getAudioTracks())).connect(dest); actx.createMediaStreamSource(mic).connect(dest);
+        actx.createMediaStreamSource(new MediaStream(stream.getAudioTracks())).connect(dest);
+        const msrc = actx.createMediaStreamSource(mic), gain = actx.createGain(), an = actx.createAnalyser(); gain.gain.value = c.micGain || 1; an.fftSize = 1024;
+        msrc.connect(gain); gain.connect(dest); msrc.connect(an);
+        micMax = 0; const buf = new Float32Array(an.fftSize);
+        micTimer = setInterval(() => { an.getFloatTimeDomainData(buf); let s = 0; for (const v of buf) s += v * v; micMax = Math.max(micMax, Math.sqrt(s / buf.length)); }, 250);
         micStream = mic; rawStreams.push(mic, stream); stream = new MediaStream([...stream.getVideoTracks(), ...dest.stream.getAudioTracks()]);
       } catch (e) { audioNote = 'No se pudo usar el micrófono: ' + String((e && e.message) || e); }
     }
@@ -36,15 +43,16 @@ async function startCapture(c) {
     mr.start(2000);
   } catch (e) { cleanup(); window.api.recFinalize(c.id, { error: String((e && e.message) || e) }); }
 }
-function cleanup() { try { if (stream) stream.getTracks().forEach((t) => t.stop()); rawStreams.forEach((s) => s.getTracks().forEach((t) => t.stop())); if (actx) actx.close(); } catch { /* ya parado */ } stream = null; mr = null; actx = null; micStream = null; rawStreams = []; }
+function cleanup() { try { clearInterval(micTimer); } catch { /* sin temporizador */ } try { if (stream) stream.getTracks().forEach((t) => t.stop()); rawStreams.forEach((s) => s.getTracks().forEach((t) => t.stop())); if (actx) actx.close(); } catch { /* ya parado */ } stream = null; mr = null; actx = null; micStream = null; rawStreams = []; }
 async function stopCapture(id) {
   if (!mr || cur !== id) return;
   const rec = mr, st = stream && stream.getVideoTracks()[0], set = st ? st.getSettings() : {};
   await new Promise((ok) => { rec.onstop = ok; try { rec.stop(); } catch { ok(); } });
   await queue;
   const dur = (performance.now() - t0) / 1000;
+  const silent = micMax >= 0 && micMax < 0.003; // el micrófono no captó nada en toda la partida
   cleanup();
-  await window.api.recFinalize(id, { durationSec: dur, width: set.width || 0, height: set.height || 0, audio: usedAudio, audioNote });
+  await window.api.recFinalize(id, { durationSec: dur, width: set.width || 0, height: set.height || 0, audio: usedAudio, audioNote: audioNote + (silent ? 'El micrófono no captó señal en toda la grabación: elige otro en Grabaciones → Micrófono y pulsa «Probar micrófono».' : '') });
 }
 
 export function startRecorder(cb) {
@@ -69,7 +77,12 @@ export async function refresh() {
   S.rc.list = list || []; S.rc.status = st; link(); S.rc.loaded = true;
 }
 let poll = null;
+// micrófonos disponibles (las etiquetas salen cuando la app ya tiene permiso)
+export async function loadMics() {
+  try { const d = await navigator.mediaDevices.enumerateDevices(); S.rc.mics = d.filter((x) => x.kind === 'audioinput' && x.deviceId !== 'communications').map((x) => ({ id: x.deviceId, label: (x.label || 'Micrófono').replace(/^Default - /, 'Predeterminado de Windows · ') })); } catch { S.rc.mics = []; }
+}
 export function enterRec() {
+  if (!S.rc.mics) loadMics().then(() => { if (S.view === 'rec') rerender(); });
   if (!S.rc.started) { S.rc.started = true; refresh().then(() => { if (S.view === 'rec') rerender(); }); }
   if (!poll) poll = setInterval(() => { if (S.view !== 'rec' || document.hidden) return; window.api.recStatus().then((st) => { const was = S.rc.status && S.rc.status.state.phase; S.rc.status = st; if (st && st.state.phase !== was) rerender(); else updateChip(); }).catch(() => {}); }, 2500);
 }
@@ -94,11 +107,14 @@ function settingsPanel() {
       <label class="fld"><span>Bitrate</span>${sel('recMbps', [[2, '2 Mb/s'], [4, '4 Mb/s'], [6, '6 Mb/s'], [8, '8 Mb/s'], [12, '12 Mb/s']], c.mbps)}</label>
       <label class="fld"><span>Qué se graba</span>${sel('recSource', [['window', 'Ventana del juego (o pantalla si no se encuentra)'], ['screen', 'Pantalla completa']], c.source)}</label>
       <label class="fld"><span>Sonido</span>${sel('recAudio', [['system', 'Del ordenador (juego y calls)'], ['mic', 'Del ordenador + mi micrófono'], ['off', 'Sin sonido']], c.audio)}</label>
+      <label class="fld"><span>Micrófono</span><select data-rcfg="recMicId"><option value="" ${!c.micId ? 'selected' : ''}>El predeterminado de Windows</option>${(S.rc.mics || []).filter((m) => !/^Predeterminado/.test(m.label)).map((m) => `<option value="${esc(m.id)}" ${c.micId === m.id ? 'selected' : ''}>${esc(m.label)}</option>`).join('')}</select></label>
+      <label class="fld"><span>Volumen del micrófono</span>${sel('recMicGain', [[1, 'Normal'], [1.5, 'Alto (recomendado)'], [2, 'Muy alto'], [3, 'Máximo']], c.micGain)}</label>
       <label class="fld"><span>Conservar</span>${sel('recKeepDays', [[0, 'Siempre'], [14, '14 días'], [30, '30 días'], [60, '60 días'], [90, '90 días']], c.keepDays)}</label>
     </div>
     <p class="hint">≈ ${est} GB por partida de 35 min · ${st.count} grabaciones, ${GB(st.bytes)} en total. No se borra nunca lo que tenga notas o esté marcado como «conservar».</p>
     <p class="hint"><b>Carpeta:</b> ${esc(c.dir)}</p>
-    <div class="btns"><button class="btn" data-rc="open">Abrir carpeta</button><button class="btn" data-rc="pick">Cambiar carpeta</button><button class="btn" data-rc="test">Probar captura (6 s)</button></div>
+    <div class="btns"><button class="btn" data-rc="open">Abrir carpeta</button><button class="btn" data-rc="pick">Cambiar carpeta</button><button class="btn" data-rc="test">Probar captura (6 s)</button><button class="btn" data-rc="mictest">Probar micrófono</button></div>
+    <div id="micmeter" class="micm" style="display:none"><div class="micm-b"><i></i></div><small></small></div>
     ${S.rc.msg ? `<p class="hint"><b>${esc(S.rc.msg)}</b></p>` : ''}
     <p class="hint">Se guarda solo en tu equipo. «Del ordenador» graba todo lo que suena en él: el juego y lo que oyes de tus amigos en la call (Discord, etc.), pero no tu voz; para eso elige «+ mi micrófono». Avisa a quienes estén en la call de que grabas el audio. La partida se detecta y sus eventos se leen con la Live Client Data API oficial de Riot; mientras juegas no se muestra nada. De los demás jugadores solo se guardan los campeones. <b>No lo he podido probar con una partida real ni con el antitrampas de Riot:</b> haz una prueba jugando y, si el vídeo sale negro, cambia «Qué se graba» a «Pantalla completa».</p>`);
 }
@@ -174,12 +190,29 @@ export function initRecView() {
   v.addEventListener('loadedmetadata', () => { if (!Number.isFinite(v.duration)) { v.currentTime = 1e7; v.addEventListener('timeupdate', function f() { v.removeEventListener('timeupdate', f); v.currentTime = 0; jump(); }); } else jump(); });
 }
 
+// medidor en vivo del micrófono elegido: habla y mira si se mueve la barra
+async function micTest() {
+  const box = document.getElementById('micmeter'); if (!box) return;
+  const bar = box.querySelector('i'), txt = box.querySelector('small'), c = S.rc.status && S.rc.status.cfg;
+  box.style.display = 'block'; txt.textContent = 'Habla ahora…'; bar.style.width = '0%';
+  let st = null, ctx = null;
+  try {
+    const base = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+    st = await navigator.mediaDevices.getUserMedia({ audio: c && c.micId ? { ...base, deviceId: { exact: c.micId } } : base });
+    ctx = new AudioContext(); await ctx.resume(); const src = ctx.createMediaStreamSource(st), g = ctx.createGain(), an = ctx.createAnalyser(); g.gain.value = (c && c.micGain) || 1; an.fftSize = 1024; src.connect(g); g.connect(an);
+    const d = new Float32Array(an.fftSize); let mx = 0; const t0 = Date.now();
+    await new Promise((ok) => { const tick = () => { an.getFloatTimeDomainData(d); let s = 0; for (const x of d) s += x * x; const r = Math.sqrt(s / d.length); mx = Math.max(mx, r); bar.style.width = Math.min(100, Math.round(r * 300)) + '%'; if (Date.now() - t0 < 8000) requestAnimationFrame(tick); else ok(); }; tick(); });
+    txt.textContent = mx > 0.02 ? `Se oye tu voz (nivel máximo ${Math.round(mx * 100)}). Este micrófono sirve.` : mx > 0.003 ? 'Llega muy poca señal: sube el volumen del micrófono o acércate.' : 'No llega ninguna señal: elige otro micrófono en la lista.';
+  } catch (e) { txt.textContent = 'No se pudo abrir el micrófono: ' + String((e && e.message) || e) + '. Revisa en Windows → Privacidad → Micrófono que las aplicaciones de escritorio pueden usarlo.'; }
+  finally { try { if (st) st.getTracks().forEach((t) => t.stop()); if (ctx) ctx.close(); } catch { /* ya cerrado */ } }
+}
 export async function recAction(a, rr) {
   const R = S.rc, now = () => { const v = document.getElementById('rv'); return v ? v.currentTime : 0; };
   if (a === 'toggle') { await window.api.setConfig({ recEnabled: !(R.status && R.status.cfg ? R.status.cfg.enabled : true) }); R.msg = ''; await refresh(); }
   else if (a === 'open') { window.api.recOpenDir(); return; }
   else if (a === 'pick') { const d = await window.api.recPickDir(); if (d) { await window.api.setConfig({ recDir: d }); await refresh(); } }
   else if (a === 'test') { R.msg = 'Grabando 6 segundos de esta ventana…'; rr(); const t = await window.api.recTest(); if (!t.ok) R.msg = t.message || 'No se pudo iniciar la prueba.'; else R.msg = ''; await refresh(); }
+  else if (a === 'mictest') { await micTest(); return; }
   else if (a.startsWith('sel:')) R.sel = a.slice(4);
   else if (a === 'back') R.sel = '';
   else if (a.startsWith('filt:')) R.filt[a.slice(5)] = !R.filt[a.slice(5)];
@@ -191,5 +224,5 @@ export async function recAction(a, rr) {
   else if (a.startsWith('del:')) { if (window.confirm('¿Borrar esta grabación y su archivo de vídeo?')) { await window.api.recDelete(a.slice(4)); R.sel = ''; await refresh(); } }
   rr();
 }
-export async function recCfg(key, value) { await window.api.setConfig({ [key]: key === 'recSource' ? (value === 'screen' ? 'screen' : 'window') : key === 'recAudio' ? (['off', 'system', 'mic'].includes(value) ? value : 'system') : (+value || 0) }); await refresh(); rerender(); }
+export async function recCfg(key, value) { await window.api.setConfig({ [key]: key === 'recSource' ? (value === 'screen' ? 'screen' : 'window') : key === 'recMicId' ? String(value || '') : key === 'recAudio' ? (['off', 'system', 'mic'].includes(value) ? value : 'system') : (+value || 0) }); await refresh(); rerender(); }
 export { champ };

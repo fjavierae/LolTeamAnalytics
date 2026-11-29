@@ -1031,3 +1031,4 @@ kbd{display:inline-block;min-width:20px;padding:1px 6px;margin:0 2px;border:1px 
 .bn-strip.red{background:linear-gradient(90deg,rgba(232,64,87,.12),rgba(5,12,24,.7) 45%,rgba(5,12,24,.7) 55%,rgba(91,156,246,.1))}
 .bn-side.foe{text-align:right}.bn-side.foe>div{justify-content:flex-end}
 .dk-bub{width:min(300px,calc(100vw - 480px))}.dk-bub .bubble{font-size:13px;padding:12px 14px}
+.micm{margin:10px 0}.micm-b{height:10px;background:rgba(255,255,255,.08);border:1px solid var(--gold3);max-width:420px}.micm-b i{display:block;height:100%;width:0;background:linear-gradient(90deg,#785a28,#c8aa6e,#0ac8b9);transition:width .06s}.micm small{display:block;margin-top:5px;color:var(--gold2)}

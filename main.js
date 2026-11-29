@@ -1,6 +1,7 @@
 'use strict';
 const { app, BrowserWindow, ipcMain, shell, Menu, desktopCapturer, protocol, dialog } = require('electron');
 const RECMAIN = require('./src/recmain');
+if (process.env.LTA_FAKEMIC) { app.commandLine.appendSwitch('use-fake-device-for-media-stream'); app.commandLine.appendSwitch('use-fake-ui-for-media-stream'); } // pruebas: micrófono falso que emite pitidos
 RECMAIN.registerScheme(protocol); // debe hacerse antes de que la app esté lista
 const path = require('path');
 const fs = require('fs');
@@ -499,6 +500,21 @@ if (process.env.LTA_REC) {
           })`);
           if (info.png) { fs.writeFileSync(path.join(out, 'frame.png'), Buffer.from(info.png.split(',')[1], 'base64')); delete info.png; }
           log({ reproduccion: info });
+          // nivel de AUDIO del archivo grabado: se reproduce y se mide (con LTA_FAKEMIC el micrófono falso emite pitidos)
+          const aud = await wc.executeJavaScript(`new Promise((ok) => {
+            const v = document.createElement('video'); v.preload = 'auto'; v.style.cssText = 'position:fixed;left:0;top:0;width:10px;opacity:0;pointer-events:none'; document.body.appendChild(v);
+            v.src = URL.createObjectURL(new Blob([Uint8Array.from(atob('${fs.readFileSync(list[0].file).toString('base64')}'), (ch) => ch.charCodeAt(0))], { type: 'video/webm' }));
+            const done = (o) => ok(o); setTimeout(() => done({ err: 'tiempo agotado' }), 15000);
+            v.onloadedmetadata = async () => {
+              try {
+                const ctx = new AudioContext(); await ctx.resume(); const src = ctx.createMediaElementSource(v), an = ctx.createAnalyser(); an.fftSize = 2048; src.connect(an); const d = new Float32Array(an.fftSize);
+                let mx = 0; const t0 = Date.now(); await v.play();
+                const tick = () => { an.getFloatTimeDomainData(d); let s = 0; for (const x of d) s += x * x; mx = Math.max(mx, Math.sqrt(s / d.length)); if (Date.now() - t0 < 4000 && !v.ended) requestAnimationFrame(tick); else done({ rmsMax: +mx.toFixed(4), pistasAudio: !!(v.audioTracks ? v.audioTracks.length : 1) }); };
+                tick();
+              } catch (e) { done({ err: String(e) }); }
+            };
+          })`);
+          log({ audio: aud });
         }
       } catch (e) { log({ error: String(e && e.message || e) }); }
       app.quit();

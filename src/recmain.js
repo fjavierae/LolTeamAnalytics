@@ -18,7 +18,7 @@ function init({ app, ipcMain, desktopCapturer, protocol, getWin, loadConfig, she
     const c = loadConfig();
     return {
       enabled: !!c.recEnabled, dir: c.recDir || defDir(), fps: [30, 60].includes(c.recFps) ? c.recFps : 30, height: [720, 1080, 1440].includes(c.recHeight) ? c.recHeight : 1080,
-      mbps: Math.min(20, Math.max(2, +c.recMbps || 4)), keepDays: Math.max(0, +c.recKeepDays || 0), source: c.recSource === 'screen' ? 'screen' : 'window', audio: ['off', 'system', 'mic'].includes(c.recAudio) ? c.recAudio : 'mic', // por defecto: sonido del ordenador + tu micrófono
+      mbps: Math.min(20, Math.max(2, +c.recMbps || 4)), keepDays: Math.max(0, +c.recKeepDays || 0), source: c.recSource === 'screen' ? 'screen' : 'window', micId: typeof c.recMicId === 'string' ? c.recMicId.slice(0, 200) : '', micGain: [1, 1.5, 2, 3].includes(+c.recMicGain) ? +c.recMicGain : 1.5, audio: ['off', 'system', 'mic'].includes(c.recAudio) ? c.recAudio : 'mic', // por defecto: sonido del ordenador + tu micrófono
     };
   };
   let list = R.loadIndex(idxFile());
@@ -46,7 +46,7 @@ function init({ app, ipcMain, desktopCapturer, protocol, getWin, loadConfig, she
     const file = path.join(c.dir, `${stamp}_${champ.replace(/[^A-Za-z0-9]/g, '')}_${id}.webm`);
     S = { id, file, stream: fs.createWriteStream(file), markers: [], seen: new Set(), startedAt: Date.now(), g0: gameTime || 0, roster: roster || null, test: !!test, endAt: 0, stopSent: false, miss: 0, src, cfg: c };
     state = { phase: 'recording', id, since: S.startedAt, test: !!test, source: src.name };
-    send('rec-cmd', { cmd: 'start', id, sourceId: src.id, height: c.height, fps: c.fps, bps: Math.round(c.mbps * 1e6), audio: c.audio });
+    send('rec-cmd', { cmd: 'start', id, sourceId: src.id, height: c.height, fps: c.fps, bps: Math.round(c.mbps * 1e6), audio: c.audio, micId: c.micId, micGain: c.micGain });
   }
 
   function stop() {
