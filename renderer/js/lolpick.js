@@ -64,7 +64,7 @@ export function classifyFor(i) {
       let comfort = null;
       if (tr === 'S' || tr === 'A') comfort = 'high'; else if (tr === 'B') comfort = 'mid'; else if (tr === 'C') comfort = 'low'; else if (tr === 'T') comfort = 'try';
       else if (x.P.g >= 5 && x.P.sm >= 0.54) comfort = 'high'; else if (x.P.g >= 3) comfort = 'mid'; else if (x.P.g >= 1) comfort = 'low';
-      const laneBit = x.lane && x.lane.g >= 3 ? (x.lane.wr - 0.5) * 20 : 0, v = (x.pro || 0) + 2 * (x.comp ? x.comp.pp : 0) + laneBit; // la composición rival cuenta doble
+      const laneBit = x.lane && x.lane.g >= 3 ? (x.lane.wr - 0.5) * 8 : 0, v = 0.4 * (x.pro || 0) + 5 * (x.comp ? x.comp.pp : 0) + laneBit; // la composición rival es lo que más cuenta
       map.set(x.id, { comfort, vs: v >= 1.2 ? 'good' : v <= -1.2 ? 'bad' : 'ok', tr, row: x, score: x.score3 != null ? x.score3 : v });
     }
   }

@@ -776,3 +776,30 @@ test('los campeones que quieres probar son una opción primordial: primero en la
   assert.ok(h.indexOf('Los que quieres probar') < h.indexOf('Tus mejores') || !h.includes('Tus mejores'), 'va antes que el resto');
   delete globalThis.window; S.draft.theirs = [null, null, null, null, null]; S.dui.sg = null; S.dui.phaseSel = null; localStorage.clear(); S.tm = { pi: 0, q: '', add: 'S', loaded: false, data: {} };
 });
+
+test('la composición pesa lo máximo: manda el orden de las sugerencias y cambia con el plan', async () => {
+  const P = await import('../renderer/js/promodel.js');
+  const names = Object.values(S.champs).map((c) => c.nameEn), per = 10;
+  let seed = 88; const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+  const team = () => [0, 1, 2, 3, 4].map((r) => names[r * per + Math.floor(rnd() * per)]);
+  const raw = [];
+  for (let i = 0; i < 700; i++) raw.push({ d: new Date(2026, 0, 1 + (i >> 2), i % 4).toISOString(), w: rnd() < 0.54 ? 1 : 2, p1: team(), p2: team() });
+  S.PM = P.buildModel(raw); S.prof = {};
+  const { advise } = await import('../renderer/js/advisor.js');
+  const PL = await import('../renderer/js/plans.js');
+  const D = await import('../renderer/js/draft.js'); D.ensureDraft(); S.me = 0; S.party = [0, 1, 2, 3, 4];
+  const id = (n) => Object.values(S.champs).find((c) => c.id === n).key;
+  S.draft.ours = [null, null, null, null, null]; S.draft.theirs = ['Ornn', 'Sejuani', 'Lux', 'Jinx', 'Leona'].map(id);
+  const a = advise(0, S.draft, { plan: 'engage', n: 3 }), b = advise(0, S.draft, { plan: 'poke', n: 3 });
+  assert.ok(a.ok && b.ok && a.all.length > 8);
+  // el orden depende sobre todo del plan: con otro plan cambian las primeras sugerencias
+  const topA = a.all.slice().sort((x, y) => y.score3 - x.score3).slice(0, 5).map((x) => x.id).join(), topB = b.all.slice().sort((x, y) => y.score3 - x.score3).slice(0, 5).map((x) => x.id).join();
+  assert.notEqual(topA, topB, 'el plan cambia las sugerencias');
+  // en el top, los que más aportan al plan van por delante del nivel o la línea
+  const top = a.all.slice().sort((x, y) => y.score3 - x.score3).slice(0, 5), rest = a.all.slice().sort((x, y) => y.score3 - x.score3).slice(5);
+  const avg = (l) => l.reduce((s, x) => s + x.planC, 0) / (l.length || 1);
+  assert.ok(avg(top) >= avg(rest), 'los mejor puestos son los que más encajan con la composición');
+  // «Sugerir draft» y bans también priorizan la composición
+  assert.ok(PL.planBonus([id('Ornn'), id('Sejuani'), null, null, id('Leona')], S.draft.theirs, 'engage') > 10, 'peso alto del plan en el draft completo');
+  S.draft.theirs = [null, null, null, null, null];
+});

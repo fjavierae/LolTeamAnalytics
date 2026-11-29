@@ -67,7 +67,9 @@ export function advise(pi, draft, { n = 4, plan = null } = {}) {
       x.laneS = lw != null ? clamp01((lw - 0.44) / 0.12) : clamp01((x.proWr - 0.44) / 0.12) * 0.7;
       const cf = comfortOf(pi, x.id); // lo que el propio jugador dice dominar cuenta aunque aún no tenga partidas
       if (cf != null) { x.lvl = Math.max(x.lvl, 0.9 * cf); x.declared = true; }
-      x.score3 = 3 * x.planC + 2 * x.lvl + 1 * x.laneS + (!foe && flexRoles(x.id).length >= 2 ? 0.2 : 0); // un flex esconde la línea mientras el rival no ha elegido la suya
+      // LA COMPOSICIÓN MANDA: encaje con el plan que queréis jugar (8) + cómo va contra la composición rival (5) frente a nivel (1.5) y línea (0.7)
+      const cn = x.comp ? Math.max(0, Math.min(1, (x.comp.pp + 1) / 2)) : 0.5;
+      x.score3 = 8 * x.planC + 5 * cn + 1.5 * x.lvl + 0.7 * x.laneS + (!foe && flexRoles(x.id).length >= 2 ? 0.2 : 0); // un flex esconde la línea mientras el rival no ha elegido la suya
     }
   }
   const knows = (x) => x.P.g >= 3 || (x.P.mas && x.P.mas.points >= 30000) || comfortOf(pi, x.id) != null && !wantsToTry(pi, x.id);

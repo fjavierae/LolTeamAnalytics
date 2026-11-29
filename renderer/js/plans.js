@@ -146,5 +146,5 @@ export function activePlan(ev) {
 export function planBonus(ours, theirs, plan) {
   if (!plan) return 0;
   const E = styleOf(theirs);
-  return 6 * planFit(plan, ours).fit + 2 * advantage(plan, E && E.key);
+  return 14 * planFit(plan, ours).fit + 4 * advantage(plan, E && E.key); // la composición pesa lo máximo en «Sugerir draft»
 }

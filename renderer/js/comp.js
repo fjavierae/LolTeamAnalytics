@@ -105,7 +105,7 @@ export function banSuggest(enemyIds, ourIds, nemesis = [], n = 3, plan = null) {
       if (E.n >= 3 && E.tanky === 0 && p.u >= 2) { s += 1; why.push('les falta frontline y este se la da'); }
       if (E.n >= 3 && E.engagers === 0 && p.c >= 2 && p.u >= 1) { s += 0.7; why.push('no tienen engage y este se lo da'); }
     }
-    if (counters.length) { const h = Math.max(...counters.map((x) => planContribution(x, id))); if (h >= 2) { s += 0.7 * Math.min(3, h); why.push('perjudica a vuestro plan'); } }
+    if (counters.length) { const h = Math.max(...counters.map((x) => planContribution(x, id))); if (h >= 2) { s += 1.8 * Math.min(3, h); why.push('perjudica a vuestro plan'); } }
     const nm = nem.get(id);
     if (nm) { s += 1.4; why.unshift(`solo ganáis el ${Math.round(nm.wr * 100)}% contra él (${nm.g} partidas)`); }
     out.push({ id, score: s, why, nem: !!nm });
