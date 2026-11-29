@@ -1,0 +1,40 @@
+name: Release
+
+# Al subir una etiqueta v* (por ejemplo v1.1.0) construye el instalador y el portable de Windows
+# y los publica en la página de Releases. También se puede lanzar a mano desde la pestaña Actions.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Pruebas
+        run: npm test
+        continue-on-error: true
+      - name: Construir la app
+        run: npx electron-builder --win --publish never
+      - name: Guardar los instaladores como artefacto
+        uses: actions/upload-artifact@v4
+        with:
+          name: premade-analytics-windows
+          path: |
+            dist/*.exe
+      - name: Publicar la release
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/*.exe --title "Premade Analytics $GITHUB_REF_NAME" --notes "Instalador (Setup) y versión portable para Windows. Cada uno necesita su propia API key de Riot (Ajustes). Windows puede avisar porque la app no está firmada: Más información → Ejecutar de todos modos."

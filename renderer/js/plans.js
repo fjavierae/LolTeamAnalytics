@@ -128,6 +128,9 @@ export function evaluatePlans(ours, theirs, members) {
   return { enemy: E, plans: rows, best: rows[0] };
 }
 
+// estilos que ganan a un plan según la matriz general: lo que perjudica a ese plan
+export const counterStyles = (plan) => Object.keys(MATRIX).filter((k) => MATRIX[k].gana.includes(plan));
+
 // Plan activo: el elegido o, en automático, el recomendado
 export function activePlan(ev) {
   const sel = S.dplan && S.dplan !== 'auto' ? S.dplan : null;

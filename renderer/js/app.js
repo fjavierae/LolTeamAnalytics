@@ -1,5 +1,5 @@
 import { S, esc, palette, ago } from './core.js';
-import { prepare, compute } from './analytics.js';
+import { prepare, compute, roleOf as roleOfSlot } from './analytics.js';
 import { makeDemo } from './demo.js';
 import * as V from './views.js';
 import { draft, ensureDraft, saveDraft, pickerShell, pickerGrid } from './draft.js';
@@ -12,9 +12,10 @@ import { coachImg, COACH_MOODS } from './core.js';
 import { plan as planView, goalModal, METRICS, habitRule, addGoal, removeGoal, reviewMessages, toggleFocus, rtToggle } from './plan.js';
 import { progressView, weeklyReport } from './progress.js';
 import { setNote, toggleDone } from './review.js';
-import { startLive } from './lcu.js';
+import { startLive, startSim, stopSim } from './lcu.js';
 import { teamView, teamAction } from './team.js';
 import { openCk, closeCk, cycleCk, ckForMe, CK_TABS } from './champdock.js';
+import { duiAction, speak } from './lolpick.js';
 import { evaluatePlans, activePlan } from './plans.js';
 import { patchesView, startPatches, selectPatch } from './patchview.js';
 import { learnView } from './learn.js';
@@ -87,6 +88,10 @@ function nav() {
 const FILTER_QUEUE = ['overview', 'progress', 'board', 'coach', 'players', 'synergy', 'champions', 'draft', 'matches', 'macro'];
 const FILTER_MIN = ['overview', 'coach', 'matches', 'macro'];
 function topbar() {
+  // en el draft y en el duelo la cabecera con filtros sobra: pantalla limpia, como el champ select del juego
+  const bare = S.view === 'draft' || S.view === 'duel';
+  $('#top').style.display = bare ? 'none' : '';
+  if (bare) { $('#top').innerHTML = ''; return; }
   const [t, s] = TITLES[S.view];
   const q = FILTER_QUEUE.includes(S.view), m = FILTER_MIN.includes(S.view);
   const queue = q ? `<div class="seg" title="Tipo de cola">${QF.map(([v, l]) => `<button class="${S.filters.queue === v ? 'on' : ''}" data-queue="${v}">${l}</button>`).join('')}</div>` : '';
@@ -289,7 +294,7 @@ function showSearch(q) {
 // ---------- eventos ----------
 document.addEventListener('click', async (e) => {
   if (e.target.id === 'modal') return closeModal();
-  const t = e.target.closest('[data-view],[data-go],[data-queue],[data-range],[data-min],[data-role],[data-act],[data-toggle],[data-pick],[data-set],[data-clear],[data-use],[data-dock],[data-ck],[data-stage],[data-plan],[data-prog],[data-dload],[data-ddel],[data-match],[data-ml],[data-duel],[data-section],[data-learn],[data-pt],[data-rc],[data-ce],[data-tm],[data-nt],[data-gs]');
+  const t = e.target.closest('[data-view],[data-go],[data-queue],[data-range],[data-min],[data-role],[data-act],[data-toggle],[data-pick],[data-set],[data-clear],[data-use],[data-dock],[data-ck],[data-dui],[data-stage],[data-plan],[data-prog],[data-dload],[data-ddel],[data-match],[data-ml],[data-duel],[data-section],[data-learn],[data-pt],[data-rc],[data-ce],[data-tm],[data-nt],[data-gs]');
   if (!t) return;
   const d = t.dataset;
   if (d.gs) { const [k, v] = d.gs.split(':'); if (k === 'view') S.view = v; else { S.view = 'encyc'; S.ce.sel = +v; S.ce.error = ''; } const g = document.getElementById('gs'); if (g) g.value = ''; showSearch(''); render(); }
@@ -321,7 +326,14 @@ document.addEventListener('click', async (e) => {
   else if (d.dload !== undefined) { loadSavedDraft(+d.dload); render(true); }
   else if (d.ddel !== undefined) { deleteSavedDraft(+d.ddel); render(true); }
   else if (d.dock) dockAction(d.dock);
-  else if (d.ck) { if (d.ck === 'close') closeCk(); else if (d.ck.startsWith('tab:')) S.ck.tab = d.ck.slice(4); else openCk(d.ck); render(true); }
+  else if (d.ck) {
+    if (d.ck === 'close') closeCk();
+    else if (d.ck.startsWith('tab:')) S.ck.tab = d.ck.slice(4);
+    else if (d.ck.startsWith('why:')) { const sgI = S.dui && S.dui.sg ? S.dui.sg.i : null; openCk(d.ck.slice(4), 'why'); S.ck.forRole = sgI != null ? roleOfSlot(sgI) : null; }
+    else { openCk(d.ck, 'tips'); S.ck.forRole = null; }
+    render(true);
+  }
+  else if (d.dui) { ensureDraft(); duiAction(d.dui, { save: saveDraft, closeCk }); render(true); }
   else if (d.stage) stageAction(d.stage);
   else if (d.plan) planAction(d.plan);
   else if (d.pick) { const [side, i] = d.pick.split(':'); openModal(side, +i); }
@@ -332,7 +344,7 @@ document.addEventListener('click', async (e) => {
   else if (d.act === 'session-ok') { closeModal(); render(true); if (!S.demo && !(S.sync && S.sync.running)) startExtras(); }
   else if (d.act && d.act.startsWith('swaprole:')) { ensureDraft(); const R = suggestRoleSwaps(S.draft), s = R.ok && R.list[+d.act.slice(9)]; if (s) { s.moves.forEach((m) => { S.draft.role[m.i] = m.to; }); saveDraft(); } render(true); }
   else if (d.act && d.act.startsWith('adv:')) { S.adv = { pi: +d.act.slice(4) }; render(true); }
-  else if (d.set) { const [side, i, id] = d.set.split(':'); ensureDraft(); S.draft[side][+i] = +id; saveDraft(); closeModal(); render(true); }
+  else if (d.set) { const [side, i, id] = d.set.split(':'); ensureDraft(); S.draft[side][+i] = +id; saveDraft(); closeModal(); if (S.dui) S.dui.sg = null; render(true); }
   else if (d.clear) { const [side, i] = d.clear.split(':'); ensureDraft(); S.draft[side][+i] = null; saveDraft(); render(true); }
   else if (d.act === 'close-modal') closeModal();
   else if (d.act === 'draft-clear') { ensureDraft(); S.draft.ours = [null, null, null, null, null]; saveDraft(); render(true); }
@@ -342,7 +354,7 @@ document.addEventListener('click', async (e) => {
   else if (d.act && d.act.startsWith('dplan:')) { S.dplan = d.act.slice(6); render(true); }
   else if (d.act === 'dplan-auto') { S.dplan = S.dplan && S.dplan !== 'auto' ? 'auto' : (S.dplanLast || 'engage'); render(true); }
   else if (d.act && d.act.startsWith('dtab:')) { S.dtab = d.act.slice(5); render(true); }
-  else if (d.act === 'draft-suggest') { ensureDraft(); S.dtab = 'now'; S.sugOn = true; S.sugKey = ''; render(true); }
+  else if (d.act === 'draft-suggest') { ensureDraft(); S.dtab = 'now'; S.sugOn = true; S.sugKey = ''; if (S.dui) { S.dui.coach = true; S.dui.ctab = 'now'; S.dui.sg = null; } closeCk(); render(true); }
   else if (d.act === 'sug-off') { S.sugOn = false; render(true); }
   else if (d.act === 'flex-toggle') { S.draftFlex = !S.draftFlex; S.sugKey = ''; try { localStorage.setItem('lta_flex', S.draftFlex ? '1' : ''); } catch { /* ignore */ } render(true); }
   else if (d.use !== undefined) { ensureDraft(); const s = ((S.sugRes && S.sugRes.list) || [])[+d.use]; if (s) { S.draft.ours = [...s.picks]; S.draft.role = [...s.roles]; saveDraft(); render(true); } }
@@ -358,6 +370,9 @@ document.addEventListener('click', async (e) => {
   else if (d.act === 'rebuild') { if (window.confirm('Se volverá a descargar todo el historial. Con una Development Key puede tardar más de media hora. ¿Continuar?')) { S.view = 'overview'; boot(true); } }
   else if (d.act === 'toggle-dock') { S.dockHidden = !S.dockHidden; try { localStorage.setItem('dockHidden', S.dockHidden ? '1' : ''); } catch { /* ignore */ } renderDock(); render(true); }
   else if (d.act === 'dismiss') { notice = null; banner(); }
+  else if (d.act === 'sim-start') { ensureDraft(); S.lcu.on = true; startSim(); S.view = 'draft'; }
+  else if (d.act === 'sim-stop') { stopSim(); }
+  else if (d.act === 'voice-test') { const ok = speak('Hola, soy tu coach. Para top te sugiero Ornn: encaja con vuestro plan de engage y lo dominas. Evita a Jax contra esta composición.'); if (!ok) notice = { kind: 'warn', text: 'Este equipo no tiene voces de texto a voz instaladas.' }; }
   else if (d.act === 'lcu-toggle') { S.lcu.on = !S.lcu.on; S.lcu.last = ''; S.lcu.state = 'off'; cfg.lcuEnabled = S.lcu.on; window.api.setConfig({ lcuEnabled: S.lcu.on }); }
   else if (d.act === 'devkey') window.api.open('https://developer.riotgames.com/');
   else if (d.act === 'demo') { S.demo = true; const dm = makeDemo(); S.profiles = dm.profiles; S.matches = dm.matches; prepare(); compute(); S.C = computeCoach(); S.tl = { done: 0, total: 0, running: false }; await accents(); notice = { kind: 'info', text: '<b>Modo DEMO.</b> Estás viendo datos sintéticos.' }; S.view = 'overview'; render(); }
@@ -399,9 +414,9 @@ document.addEventListener('keydown', (e) => {
   const tag = (e.target && e.target.tagName) || '';
   if (S.view !== 'draft' || pickCtx || e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(tag)) return;
   const k = e.key.toLowerCase();
-  if (k === 'escape' && S.ck.open) { closeCk(); render(true); }
+  if (k === 'escape' && (S.ck.open || (S.dui && (S.dui.sg || S.dui.coach)))) { closeCk(); if (S.dui) { S.dui.sg = null; S.dui.coach = false; } render(true); }
   else if (k === 'i') { const pi = S.me != null ? S.me : 0; if (S.ck.open && S.ck.id === S.draft.ours[pi]) closeCk(); else ckForMe(pi, activePlan(evaluatePlans(S.draft.ours, S.draft.theirs, S.party && S.party.length ? S.party : [pi])).cur.key); render(true); }
-  else if (S.ck.open && ['1', '2', '3', '4'].includes(k)) { S.ck.tab = CK_TABS[+k - 1][0]; render(true); }
+  else if (S.ck.open && ['1', '2', '3', '4', '5'].includes(k)) { S.ck.tab = CK_TABS[+k - 1][0]; render(true); }
   else if (S.ck.open && (k === 'arrowright' || k === 'arrowleft')) { e.preventDefault(); cycleCk(k === 'arrowright' ? 1 : -1); render(true); }
 });
 
@@ -438,6 +453,7 @@ document.addEventListener('input', (e) => {
   if (e.target.id === 'dl-q') { duelInput(e.target.value); return; }
   if (e.target.id === 'gs') { showSearch(e.target.value); return; }
   if (e.target.id === 'ceq') { S.ce.q = e.target.value; render(true); const i = $('#ceq'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } return; }
+  if (e.target.id === 'dq') { S.dui.q = e.target.value; render(true); const i = $('#dq'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } return; }
   if (e.target.id === 'tmq') { S.tm.q = e.target.value; render(true); const i = $('#tmq'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } return; }
   if (e.target.id === 'ntq') { S.nt.q = e.target.value; render(true); const i = $('#ntq'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } return; }
   if (e.target.id !== 'mlq') return;

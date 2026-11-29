@@ -11,6 +11,7 @@ import { compProfile, adviceAgainst, FLAGS } from './comp.js';
 import { ckPanel } from './champdock.js';
 import { recGameBox } from './recview.js';
 import { refreshFlex } from './flex.js';
+import { lolBoard, sgDrawer, coachDrawer, planNow } from './lolpick.js';
 import { evaluatePlans, activePlan, planName } from './plans.js';
 
 export function ensureDraft() {
@@ -202,41 +203,18 @@ export function draft() {
   const PLAN = livePlan();
   const sug = PLAN ? planPanel(PLAN) : '';
   const saved = savedPanel();
-  const clearBtn = `<button class="btn" data-act="draft-clear">Limpiar nuestro equipo</button><button class="btn" data-act="draft-clear-enemy">Limpiar rival</button>`;
-  const tab = ['now', 'team', 'analysis'].includes(S.dtab) ? S.dtab : 'now';
-  const tabs = `<div class="dtabs">${[['now', '1 · Qué hacer ahora', 'Banear, pickear y con qué jugarlo'], ['team', '2 · Montar el draft', 'Elige campeones y posiciones'], ['analysis', '3 · Análisis', 'Estimación, composición y sinergias']].map(([k, t, s]) => `<button class="${tab === k ? 'on' : ''}" data-act="dtab:${k}"><b>${t}</b><small>${s}</small></button>`).join('')}</div>`;
   const pi = S.me != null ? S.me : Math.min((S.adv && S.adv.pi) || 0, S.profiles.length - 1);
   const rr = () => { try { window.__lta.render(true); } catch { /* sin ventana */ } };
-  let body;
-  if (tab === 'now') {
-    const who = S.me == null ? sessionBar() : '';
-    const card = (side, i) => {
-      const id = side === 'ours' ? S.draft.ours[i] : S.draft.theirs[i], role = side === 'ours' ? roleOf(i) : ROLES[i];
-      const sub = side === 'ours' ? (inParty(i) ? S.profiles[i].gameName : 'Aleatorio') : ROLE_NAME[role];
-      const me = side === 'ours' && i === pi;
-      if (!id) return `<button class="cs-card empty ${me ? 'me' : ''}" data-pick="${side}:${i}" title="Elegir campeón"><span class="cs-r">${roleGlyph(role)}</span><span class="cs-q">?</span><span class="cs-n"><b>${ROLE_NAME[role]}</b><small>${esc(sub)}</small></span></button>`;
-      const c = champ(id);
-      return `<button class="cs-card ${me ? 'me' : ''}" data-ck="${id}" style="background-image:linear-gradient(180deg,rgba(1,10,19,0) 35%,rgba(1,10,19,.92)),url(https://ddragon.leagueoflegends.com/cdn/img/champion/loading/${esc(c.id)}_0.jpg)" title="Ver ficha de ${esc(c.name)} (clic) · cambiar con el botón"><span class="cs-r">${roleGlyph(role)}</span><span class="cs-n"><b>${esc(c.name)}</b><small>${esc(sub)}</small></span>${side === 'ours' && S.draft.flex && S.draft.flex[i] ? `<span class="cs-fx" title="Pick flex: línea por decidir">FLEX → ${ROLE_NAME[role]}</span>` : ''}<span class="cs-ch" data-pick="${side}:${i}" title="Cambiar campeón">⇄</span></button>`;
-    };
-    const ev = evaluatePlans(S.draft.ours, S.draft.theirs, S.party && S.party.length ? S.party : [pi]), ap = activePlan(ev);
-    const hero = `<div class="cs-hero"><div><small>Selección de campeón</small><h2>${esc(planName(ap.cur.key))}</h2></div><div class="cs-keys"><span><kbd>I</kbd> ficha de tu pick</span><span><kbd>←</kbd><kbd>→</kbd> campeones</span><span><kbd>1</kbd>-<kbd>4</kbd> pestañas</span><span><kbd>Esc</kbd> cerrar</span></div></div>`;
-    body = `${hero}${who}<div class="cs-layout"><aside class="cs-col"><h4>Tu equipo</h4>${S.profiles.map((_, i) => card('ours', i)).join('')}</aside>
-      <div class="cs-main">${nowPanel(A, advise(pi, S.draft), pi, rr)}${sug}<details class="dmore"><summary>Ver el asesor completo de cada jugador</summary>${advisorPanel()}</details></div>
-      <aside class="cs-col foe"><h4>Rival</h4>${ROLES.map((_, i) => card('theirs', i)).join('')}</aside></div>${ckPanel(rr)}`;
-  } else if (tab === 'team') {
-    body = `${sessionBar()}
-    <div class="grid g-dr">
-      ${panel('Nuestro equipo', `${A.filled}/5 campeones`, `<div class="slots">${slots}</div>`)}
-      ${panel('Equipo rival', 'Opcional · añade lo que conozcas del draft enemigo', `<div class="eslots">${enemy}</div>`)}
-    </div>
-    ${swapPanel()}${saved}`;
-  } else {
-    body = `<div class="grid g-dr">${panel('Estimación', 'Win rate esperado', pred)}${panel('Alertas', 'Riesgos y fortalezas del draft', warns)}</div>
-    <div class="grid g3">${panel('Composición', 'Tipos de daño y frontline', comp)}${panel('Sinergias del draft', 'Qué os ha funcionado juntos', syn)}${panel('Recomendaciones', 'Cambios y bans', recs)}</div>`;
-  }
-  return `<div class="dbar"><div><h2>Draft</h2><p>Elige los campeones en «Montar el draft» y mira «Qué hacer ahora» para saber qué banear, pickear y con qué runas.</p></div>
-      <div class="btns">${recGameBox()}${S.lcu && S.lcu.on ? liveBadge() : '<button class="btn" data-act="lcu-toggle" title="Lee tu champ select del cliente de League y te trae aquí solo">Detectar champ select automáticamente</button>'}<button class="btn primary" data-act="draft-suggest">Sugerir mejor draft</button>${clearBtn}</div></div>
-    ${tabs}${body}${tab === 'now' ? '' : ckPanel(rr)}`;
+  // contenido del panel del coach (se calcula solo si está abierto)
+  const bodies = {
+    now: () => `${S.me == null ? sessionBar() : ''}${nowPanel(A, advise(pi, S.draft), pi, rr)}${sug}<details class="dmore"><summary>Ver el asesor completo de cada jugador</summary>${advisorPanel()}</details>`,
+    team: () => `${sessionBar()}<div class="grid g-dr">${panel('Nuestro equipo', `${A.filled}/5 campeones`, `<div class="slots">${slots}</div>`)}${panel('Equipo rival', 'Opcional · añade lo que conozcas del draft enemigo', `<div class="eslots">${enemy}</div>`)}</div>${swapPanel()}${saved}`,
+    analysis: () => `<div class="grid g-dr">${panel('Estimación', 'Win rate esperado', pred)}${panel('Alertas', 'Riesgos y fortalezas del draft', warns)}</div><div class="grid g3">${panel('Composición', 'Tipos de daño y frontline', comp)}${panel('Sinergias del draft', 'Qué os ha funcionado juntos', syn)}${panel('Recomendaciones', 'Cambios y bans', recs)}</div>`,
+  };
+  const banner = `<div class="lp-banner"><div class="lp-t"><small>Selección de campeón</small><h2>${esc(planName(planNow()))}</h2></div>
+    <div class="lp-bt">${recGameBox()}${S.lcu && S.lcu.on ? liveBadge() : '<button class="btn" data-act="lcu-toggle" title="Lee tu champ select del cliente de League y te trae aquí solo">Detectar champ select</button>'}
+      <button class="btn" data-view="team" title="Tu tier list de comodidad: lo que dices que dominas pesa en las sugerencias">Mi tier list</button><button class="btn ${S.dui.coach ? 'primary' : ''}" data-dui="coach">Coach</button><button class="btn" data-act="draft-suggest" title="Propone un draft completo para vuestro premade">Sugerir draft</button><button class="btn" data-act="draft-clear" title="Limpia vuestro equipo">Limpiar</button><button class="btn" data-act="draft-clear-enemy" title="Limpia el rival">Limpiar rival</button></div></div>`;
+  return `${lolBoard(banner)}${sgDrawer()}${coachDrawer(bodies)}${ckPanel(rr)}`;
 }
 
 // ---------- selector ----------

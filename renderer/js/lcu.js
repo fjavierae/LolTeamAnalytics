@@ -51,28 +51,73 @@ export function assignRoles(ids, theirs) {
 }
 
 S.lcu = S.lcu || { on: false, state: 'off', last: '' };
-let timer = null;
+let timer = null, liveRerender = () => {}, liveGo = null, simTimer = null;
+// aplica una sesión de champ select (real o simulada) al draft
+function applyState(r) {
+  const was = S.lcu.state;
+  S.lcu.state = r.state;
+  if (r.state === 'select') {
+    ensureDraft();
+    if (was !== 'select') { // empieza un champ select nuevo: se limpia lo anterior y te lleva a la pantalla de draft
+      S.draft.ours = [null, null, null, null, null]; S.draft.theirs = [null, null, null, null, null]; S.draft.flex = [false, false, false, false, false]; S.draft.planChosen = false;
+      if (S.dui) { S.dui.sg = null; S.dui.coach = false; S.dui.side = null; S.dui.i = null; S.dui.dismiss = []; }
+      if (liveGo) liveGo();
+    }
+    const M = mapSession(r);
+    M.ours.forEach((id, i) => { if (id) S.draft.ours[i] = id; });
+    S.draft.theirs = M.theirs.slice(); // el rival se lee entero de cada sesión (así no quedan picks de una partida anterior)
+    S.draft.bans = M.bans;
+    if (M.mePi != null) S.adv = { pi: M.mePi };
+    saveDraft();
+  }
+  liveRerender();
+}
 export function startLive(rerender, goDraft) {
+  liveRerender = rerender; liveGo = goDraft;
   if (timer) return;
   timer = setInterval(async () => {
-    if (!S.lcu.on || document.hidden || !window.api.lcuSession) return; // se vigila desde cualquier pantalla
+    if (!S.lcu.on || document.hidden || !window.api.lcuSession || (S.lcu.sim && S.lcu.sim.on)) return; // se vigila desde cualquier pantalla
     const r = await window.api.lcuSession().catch(() => ({ state: 'noclient' }));
     const key = JSON.stringify(r);
     if (key === S.lcu.last) return;
-    const was = S.lcu.state;
-    S.lcu.last = key; S.lcu.state = r.state;
-    if (r.state === 'select') {
-      ensureDraft();
-      if (was !== 'select' && goDraft) goDraft(); // empieza un champ select: te lleva a la pantalla de draft
-      const M = mapSession(r);
-      M.ours.forEach((id, i) => { if (id) S.draft.ours[i] = id; });
-      S.draft.theirs = M.theirs.slice(); // el rival se lee entero de cada sesión (así no quedan picks de una partida anterior)
-      S.draft.bans = M.bans;
-      if (M.mePi != null) S.adv = { pi: M.mePi };
-      saveDraft();
-    }
-    rerender();
+    S.lcu.last = key;
+    applyState(r);
   }, 2500);
+}
+
+// ---------- probador: simula un champ select para ver cómo se comporta el draft sin estar en partida ----------
+const POS = ['top', 'jungle', 'middle', 'bottom', 'utility'];
+export function simSteps(seedIn) {
+  let seed = seedIn >>> 0; const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+  const keys = Object.values(S.champs).map((c) => c.key), used = new Set();
+  const pickFor = (r) => {
+    let pool = [];
+    if (S.PM) for (const [k, o] of S.PM.st.cr.entries()) { const [rr, id] = k.split(':'); if (+rr === r && o.g >= 15 && !used.has(+id) && S.champs[id]) pool.push(+id); }
+    if (!pool.length) pool = keys.filter((x) => !used.has(x));
+    const id = pool[Math.floor(rnd() * pool.length)]; used.add(id); return id;
+  };
+  const ours = ROLES.map((_, r) => pickFor(r)), theirs = ROLES.map((_, r) => pickFor(r));
+  const bans = Array.from({ length: 6 }, () => pickFor(Math.floor(rnd() * 5)));
+  const meRole = ROLES.indexOf(S.profiles[S.me != null ? S.me : 0].role);
+  const order = [['t', 0], ['o', 0], ['o', 1], ['t', 1], ['t', 2], ['o', 2], ['o', 3], ['t', 3], ['t', 4], ['o', 4]];
+  const steps = [];
+  const o = [0, 0, 0, 0, 0], t = [0, 0, 0, 0, 0];
+  const snap = (nb) => ({ state: 'select', me: meRole, phase: 'BAN_PICK', bans: bans.slice(0, nb), myTeam: ROLES.map((_, r) => ({ cell: r, champ: o[r], intent: 0, pos: POS[r] })), theirTeam: ROLES.map((_, r) => ({ cell: 5 + r, champ: t[r], intent: 0, pos: '' })) });
+  steps.push(snap(0)); steps.push(snap(2)); steps.push(snap(4)); steps.push(snap(6));
+  for (const [side, r] of order) { if (side === 'o') o[r] = ours[r]; else t[r] = theirs[r]; steps.push(snap(6)); }
+  return steps;
+}
+export function startSim() {
+  stopSim();
+  const steps = simSteps((Date.now() ^ 0x5bd1e995) >>> 0);
+  S.lcu.sim = { on: true, k: 0, n: steps.length }; S.lcu.state = 'off';
+  const tick = () => { const s = S.lcu.sim; if (!s || !s.on) return; applyState(steps[s.k]); s.k++; if (s.k >= steps.length) { clearInterval(simTimer); simTimer = null; s.done = true; liveRerender(); } };
+  tick(); simTimer = setInterval(tick, 2400);
+}
+export function stopSim() {
+  if (simTimer) clearInterval(simTimer); simTimer = null;
+  if (S.lcu.sim) S.lcu.sim.on = false;
+  S.lcu.last = '';
 }
 export const liveBadge = () => {
   if (!S.lcu.on) return '';

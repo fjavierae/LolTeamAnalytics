@@ -27,6 +27,18 @@ export function setTier(pi, id, tier) {
   if (!tier || p.tier[id] === tier) delete p.tier[id]; else p.tier[id] = tier;
   save();
 }
+// punto de partida: rellena la tier list con lo que ya has jugado (solo lo que aún no tiene tier); luego tú lo corriges a mano
+export function autoFillTiers(pi) {
+  const champs = (S.T && S.T.players[pi] ? S.T.players[pi].champs : []).filter((c) => c.g >= 3).sort((a, b) => b.g - a.g);
+  let s = 0, n = 0;
+  for (const c of champs) {
+    if (tierOf(pi, c.id)) continue;
+    const t = c.g >= 8 && c.wr >= 0.56 && s < 3 ? 'S' : c.g >= 5 && c.wr >= 0.5 ? 'A' : 'B';
+    if (t === 'S') s++;
+    setTier(pi, c.id, t); n++;
+  }
+  return n;
+}
 export const flexDeclared = (pi, id) => P(pi).flex[id] || [];
 export function toggleFlexRole(pi, id, role) {
   const p = P(pi), cur = new Set(p.flex[id] || []);
@@ -134,7 +146,7 @@ export function teamView() {
   const tabs = `<div class="seg">${S.profiles.map((p, i) => `<button class="${i === pi ? 'on' : ''}" data-tm="who:${i}">${roleGlyph(p.role)} ${esc(p.gameName)}</button>`).join('')}</div>`;
   const tl = TIERS.map(([t, l, c]) => tierRow(pi, t, l, c)).join('');
   const search = `<div class="tm-search"><input id="tmq" type="search" placeholder="Busca un campeón y se añade al tier ${S.tm.add}…" value="${esc(S.tm.q)}" autocomplete="off"><span class="hint">Se añade a: <b>${S.tm.add}</b> (${esc((TIERS.find((x) => x[0] === S.tm.add) || [])[1] || '')})</span></div>${searchBox()}`;
-  return `${panel('Tu equipo', 'Cuéntale al coach con qué os sentís cómodos', `${tabs}<p class="hint">Cada uno ordena sus campeones por comodidad (como una tier list) y marca en cuáles puede jugar otra posición (flex). El coach lo usa en el draft para dar más peso a lo que domináis y proponeros qué practicar.</p>`)}
+  return `${panel('Tu equipo', 'Cuéntale al coach con qué os sentís cómodos', `${tabs}<div class="btns"><button class="btn" data-tm="autofill" title="Pone en S/A/B lo que más has jugado y mejor te ha ido, solo en lo que aún no tiene tier">Rellenar con mis partidas</button></div><p class="hint">Cada uno ordena sus campeones por comodidad (como una tier list) y marca en cuáles puede jugar otra posición (flex). El coach lo usa en el draft para dar más peso a lo que domináis y proponeros qué practicar.</p>`)}
     ${panel(`${esc(pr.gameName)} · ${ROLE_NAME[pr.role]}`, 'Tier list personal de comodidad', `${search}<div class="tm-tiers">${tl}</div>`)}
     ${panel('Cómo ampliar la champion pool', `${ROLE_NAME[pr.role]} · el coach te recomienda`, adviceHtml(pi))}`;
 }
@@ -146,6 +158,7 @@ export function teamAction(a) {
   else if (k === 'addto') S.tm.add = v;
   else if (k === 'add') { setTier(pi, +v, S.tm.add); S.tm.q = ''; }
   else if (k === 'addT') setTier(pi, +v, 'T');
+  else if (k === 'autofill') autoFillTiers(pi);
   else if (k === 'del') setTier(pi, +v, null);
   else if (k === 'fx') { const [id, role] = v.split(':'); toggleFlexRole(pi, +id, role); }
 }

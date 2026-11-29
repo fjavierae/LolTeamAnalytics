@@ -6,11 +6,31 @@ Aplicación de escritorio para Windows (Electron) para un **premade de 5 de Leag
 
 ## Descargar e instalar (para los chicos)
 
-1. Entra en **[Releases](https://github.com/fjavierae/LolTeamAnalytics/releases)** y descarga el último:
-   - `Premade Analytics Setup x.y.z.exe`: instalador normal (recomendado).
-   - `PremadeAnalytics-portable.exe`: no instala nada, se ejecuta tal cual.
-2. Windows puede avisar con *«Windows protegió su PC»* porque la app no está firmada. Pulsa **Más información → Ejecutar de todos modos**.
-3. Consigue **tu propia API key de Riot** (ver abajo) y pégala en **Ajustes**. Al guardar, la app descarga vuestro historial en segundo plano.
+**Lo más fácil: bajar el instalador ya hecho.** No está dentro del código ni hay que construir nada: está en la página de **[Releases](https://github.com/fjavierae/LolTeamAnalytics/releases)** (en GitHub, columna derecha del repositorio → *Releases*). Descarga el último:
+
+- `Premade Analytics Setup x.y.z.exe`: instalador normal (recomendado).
+- `PremadeAnalytics-portable.exe`: no instala nada, se ejecuta tal cual.
+
+Windows puede avisar con *«Windows protegió su PC»* porque la app no está firmada: **Más información → Ejecutar de todos modos**.
+
+Después, consigue **tu propia API key de Riot** (ver abajo) y pégala en **Ajustes**. Al guardar, la app descarga vuestro historial en segundo plano.
+
+### Si prefieres ejecutarla desde el código (sin instalador)
+
+1. Instala **Node.js LTS** desde <https://nodejs.org>.
+2. Descarga o clona este repositorio y haz doble clic en **`iniciar.bat`** (la primera vez instala lo necesario y abre la app). Es lo mismo que `npm install` y `npm start`.
+
+### Construir el instalador tú mismo
+
+```bash
+npm install
+npm run dist          # instalador + portable en la carpeta dist/
+npm run dist:simple   # igual, pero sin tocar iconos ni firmas
+```
+
+Si `npm run dist` falla con *«Cannot create symbolic link»* (o un error de `winCodeSign`), es un permiso de Windows: usa `npm run dist:simple`, o activa el **Modo desarrollador** de Windows (Configuración → Privacidad y seguridad → Para desarrolladores), o ejecuta la terminal como administrador.
+
+> Los instaladores **no se guardan en el repositorio** (pesan más de 100 MB y GitHub no los admite como archivos normales): se publican en *Releases*. Cuando se sube una etiqueta `v*` (por ejemplo `v1.1.0`), una acción automática de GitHub los construye y los publica sola.
 
 Sin key válida la app arranca en **modo DEMO** con datos inventados, para que veas cómo es.
 

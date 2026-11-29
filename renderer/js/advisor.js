@@ -77,5 +77,5 @@ export function advise(pi, draft, { n = 4, plan = null } = {}) {
   const practice = rows.filter((x) => ((x.P.g <= 2 && x.proN >= 20 && x.pro >= 0.5) || wantsToTry(pi, x.id)) && !bestIds.has(x.id))
     .map((x) => ({ ...x, aff: tagShare[(champ(x.id).tags || [])[0]] || 0 })).map((x) => ({ ...x, score: x.pro + x.comp.pp + 1.5 * x.aff })).sort((p, q) => q.score - p.score).slice(0, n);
   const ranked = plan ? rows.filter((x) => knows(x) && x.P.verdict !== 'risk').sort((p, q) => q.score3 - p.score3).slice(0, 5) : [];
-  return { ok: true, ranked, plan, role, offRole: !fixed, roleG: pl.g ?? pl.a.g, r, foe, allies: a.filter(Boolean).length, enemies: b.filter(Boolean).length, best, practice, EC, rep: PM.report };
+  return { ok: true, all: rows, ranked, plan, role, offRole: !fixed, roleG: pl.g ?? pl.a.g, r, foe, allies: a.filter(Boolean).length, enemies: b.filter(Boolean).length, best, practice, EC, rep: PM.report };
 }

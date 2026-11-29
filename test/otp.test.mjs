@@ -99,13 +99,18 @@ test('draft: pestañas y «Qué hacer ahora» con banear, pickear y runas/build'
   S.runes = { 8010: { name: 'Conquistador', icon: 'a.png', desc: 'Cargas' } }; S.items = { 3: { name: 'Hacha' } };
   S.otp = { state: 'ok', idx: OB.otpIndex(Array.from({ length: 8 }, (_, i) => row(i))), rows: 8, prog: null };
   globalThis.window = { api: { buildsLoad: async () => ({ ok: false }) }, __lta: { render() {} } }; S.pb = { state: 'ok', idx: null, games: 0, error: '' };
+  S.dui.coach = false; S.dui.sg = null;
   let h = D.draft();
-  for (const t of ['1 · Qué hacer ahora', '2 · Montar el draft', '3 · Análisis', 'Plan de composición', 'Nivel con los campeones', 'Fase de líneas y build', 'Bans sugeridos', 'Conquistador', 'Destello + Teletransporte', 'OTP de Master+']) assert.ok(h.includes(t), 'falta: ' + t + (hasPM ? '' : ' (sin modelo pro)'));
+  for (const t of ['Tu equipo', 'Rival', 'Elige campeón para', 'Sugerir', 'Por qué', 'Ficha', 'Buscar campeón']) assert.ok(h.includes(t), 'pantalla limpia, falta: ' + t);
+  assert.ok(!h.includes('Plan de composición') && !h.includes('Nivel con los campeones'), 'el centro no lleva el análisis: está en el panel del coach');
+  S.dui.coach = true; S.dui.ctab = 'now'; h = D.draft();
+  for (const t of ['Plan y bans', 'Equipo y líneas', 'Análisis', 'Plan de composición', 'Nivel con los campeones', 'Fase de líneas y build', 'Bans sugeridos', 'Conquistador', 'Destello + Teletransporte', 'OTP de Master+']) assert.ok(h.includes(t), 'falta: ' + t + (hasPM ? '' : ' (sin modelo pro)'));
   S.draft.theirs = ['Draven', 'Vayne', 'Jhin', 'Lucian', 'Ashe'].map((n) => Object.values(S.champs).find((c) => c.id === n).key);
   h = D.draft(); for (const x of ['Su composición', '% físico', 'No tienen frontline', 'armadura']) assert.ok(h.includes(x), 'falta: ' + x);
   S.draft.theirs = [null, null, null, null, null]; h = D.draft(); assert.ok(h.includes('Añade al menos 2 campeones rivales'));
-  S.dtab = 'team'; h = D.draft(); assert.ok(h.includes('Nuestro equipo') && h.includes('Equipo rival') && !h.includes('Runas y build'));
-  S.dtab = 'analysis'; h = D.draft(); assert.ok(h.includes('Estimación') && h.includes('Sinergias del draft') && !h.includes('Nuestro equipo'));
+  S.dui.ctab = 'team'; h = D.draft(); assert.ok(h.includes('Nuestro equipo') && h.includes('Equipo rival') && !h.includes('Fase de líneas y build'));
+  S.dui.ctab = 'analysis'; h = D.draft(); assert.ok(h.includes('Estimación') && h.includes('Sinergias del draft') && !h.includes('Nuestro equipo'));
+  S.dui.coach = false; S.dui.ctab = 'now';
   S.dtab = undefined; S.draft.ours[0] = null; delete globalThis.window;
 });
 
@@ -173,7 +178,8 @@ test('draft con modelo pro: ranking por compo/nivel/línea, flex y los tres paso
   for (const x of R.ranked) { assert.ok(x.planC >= 0 && x.planC <= 1 && x.lvl >= 0 && x.lvl <= 1 && x.laneS >= 0 && x.laneS <= 1); }
   for (let k = 1; k < R.ranked.length; k++) assert.ok(R.ranked[k - 1].score3 >= R.ranked[k].score3, 'ordenados por 3·compo + 2·nivel + 1·línea');
   globalThis.window = { api: { buildsLoad: async () => ({ ok: false }) }, __lta: { render() {} } }; S.pb = { state: 'ok', idx: null, games: 0, error: '' }; S.otp = { state: 'ok', idx: null, rows: 0, prog: null };
-  const h = D.draft();
+  S.dui.coach = true; S.dui.ctab = 'now';
+  const h = D.draft(); S.dui.coach = false;
   for (const t of ['Plan de composición', 'Estilo: ', 'Elegir el plan automáticamente', 'recomendado', 'Nivel con los campeones', 'Fase de líneas y build', 'Bans sugeridos', 'flex']) { if (t !== 'flex') assert.ok(h.includes(t), 'falta: ' + t); }
   assert.ok(h.includes('1 Compo') || h.includes('Ningún campeón que domine'), 'muestra los medidores o explica que no hay candidatos');
   delete globalThis.window; S.draft.theirs = [null, null, null, null, null];
@@ -235,7 +241,7 @@ test('ficha rápida del campeón en el draft: abre, cambia de pestaña, recorre 
   assert.equal(CK.ckPanel(() => {}), '', 'cerrada no pinta nada');
   CK.openCk(id('Ornn'));
   let h = CK.ckPanel(() => {});
-  for (const t of ['Ornn', 'Consejos', 'Habilidades', 'Runas y build', 'Duelo', 'Mejora tu equipo.', 'Rompe su escudo.', 'En tu plan', 'Tu equipo']) assert.ok(h.includes(t), 'falta: ' + t);
+  for (const t of ['Ornn', 'Por qué', 'Consejos', 'Habilidades', 'Build', 'Duelo', 'Mejora tu equipo.', 'Rompe su escudo.', 'En tu plan', 'Tu equipo']) assert.ok(h.includes(t), 'falta: ' + t);
   CK.cycleCk(1); assert.equal(S.ck.id, id('Lux'));
   CK.cycleCk(-1); CK.cycleCk(-1); assert.equal(S.ck.id, id('Leona'), 'da la vuelta por el final');
   CK.openCk(id('Jax')); h = CK.ckPanel(() => {}); assert.ok(h.includes('Rival') && h.indexOf('Cómo se le gana') < h.indexOf('Cómo se juega'), 'de un rival, primero cómo ganarle');

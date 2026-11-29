@@ -3,6 +3,7 @@
 // si faltan, se estiman con las etiquetas de Data Dragon. Las reglas de abajo son reglas generales del juego, NO estadísticas ajustadas:
 // por eso su peso en las recomendaciones es pequeño y siempre se muestra el motivo.
 import { S, champ } from './core.js';
+import { counterStyles, planContribution } from './plans.js';
 
 const TAGW = { Tank: { d: 1, u: 3, c: 2, m: 1, ut: 1 }, Fighter: { d: 2, u: 2, c: 1, m: 2, ut: 0 }, Assassin: { d: 3, u: 0, c: 0, m: 3, ut: 0 }, Mage: { d: 3, u: 0, c: 1, m: 1, ut: 1 }, Marksman: { d: 3, u: 0, c: 0, m: 1, ut: 0 }, Support: { d: 1, u: 1, c: 2, m: 1, ut: 3 } };
 
@@ -84,9 +85,10 @@ function proPresence() {
   for (const [k, v] of PM.st.cr.entries()) { const id = +k.split(':')[1]; presence.set(id, (presence.get(id) || 0) + v.g); }
   return presence;
 }
-export function banSuggest(enemyIds, ourIds, nemesis = [], n = 3) {
+export function banSuggest(enemyIds, ourIds, nemesis = [], n = 3, plan = null) {
   const taken = new Set([...enemyIds, ...ourIds, ...((S.draft && S.draft.bans) || [])].filter(Boolean));
   const E = compProfile(enemyIds), pres = proPresence(), mx = Math.max(1, ...pres.values());
+  const counters = plan ? counterStyles(plan) : []; // lo que perjudica al plan que queremos jugar
   const nem = new Map(nemesis.map((x) => [x.id, x]));
   const cands = new Set([...pres.keys()].filter((id) => pres.get(id) >= 15 && S.champs[id]));
   nemesis.forEach((x) => { if (S.champs[x.id]) cands.add(x.id); });
@@ -103,6 +105,7 @@ export function banSuggest(enemyIds, ourIds, nemesis = [], n = 3) {
       if (E.n >= 3 && E.tanky === 0 && p.u >= 2) { s += 1; why.push('les falta frontline y este se la da'); }
       if (E.n >= 3 && E.engagers === 0 && p.c >= 2 && p.u >= 1) { s += 0.7; why.push('no tienen engage y este se lo da'); }
     }
+    if (counters.length) { const h = Math.max(...counters.map((x) => planContribution(x, id))); if (h >= 2) { s += 0.7 * Math.min(3, h); why.push('perjudica a vuestro plan'); } }
     const nm = nem.get(id);
     if (nm) { s += 1.4; why.unshift(`solo ganáis el ${Math.round(nm.wr * 100)}% contra él (${nm.g} partidas)`); }
     out.push({ id, score: s, why, nem: !!nm });

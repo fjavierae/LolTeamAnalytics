@@ -126,7 +126,7 @@ function levelBlock(plan, pi) {
 }
 
 function banBlock(A) {
-  const bans = banSuggest(S.draft.theirs, S.draft.ours, (A && A.bans) || [], 3);
+  const bans = banSuggest(S.draft.theirs, S.draft.ours, (A && A.bans) || [], 3, activePlan(evaluatePlans(S.draft.ours, S.draft.theirs, S.party && S.party.length ? S.party : [0])).cur.key);
   const body = bans.length ? bans.map((b) => `<span class="nw-ban">${cimg(b.id, 'sm')}<span><b>${esc(champ(b.id).name)}</b><small>${esc(b.why.join(' · ') || 'popular en el meta')}</small></span></span>`).join('') : '<span class="hint">Sin datos para recomendar bans todavía.</span>';
   return `<div class="nw-bans"><b>Bans sugeridos</b><div>${body}</div></div>`;
 }
@@ -138,7 +138,7 @@ export function nowPanel(A, R0, pi, rerender) {
   const mine = S.draft.ours[pi] || null;
   const R = advise(pi, S.draft, { plan: ap.cur.key });
   // resumen de arriba: lo que hay que hacer, visible sin bajar
-  const bans = banSuggest(S.draft.theirs, S.draft.ours, (A && A.bans) || [], 3);
+  const bans = banSuggest(S.draft.theirs, S.draft.ours, (A && A.bans) || [], 3, activePlan(evaluatePlans(S.draft.ours, S.draft.theirs, S.party && S.party.length ? S.party : [0])).cur.key);
   const picks = (R.ok ? (R.ranked.length ? R.ranked : R.best) : []).slice(0, 3);
   const strip = `<div class="nw-quick">
     <div class="qk"><h5>Banea</h5><div class="qk-r">${bans.map((b) => `<span class="qk-i" data-ck="${b.id}" title="${esc(champ(b.id).name)}: ${esc(b.why.join(' · '))}">${cimg(b.id, 'md')}<b>${esc(champ(b.id).name)}</b></span>`).join('') || '<small>Sin datos</small>'}</div></div>

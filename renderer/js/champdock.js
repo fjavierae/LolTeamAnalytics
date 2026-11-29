@@ -3,12 +3,14 @@
 import { S, ROLES, ROLE_NAME, esc, champ, cimg, roleGlyph } from './core.js';
 import { buildBlock } from './draftnow.js';
 import { advise } from './advisor.js';
-import { counterPicks } from './analytics.js';
+import { counterPicks, roleOf } from './analytics.js';
 import { flexRoles } from './draftplan.js';
 import { contributes, planName, evaluatePlans, activePlan } from './plans.js';
-import { profOf } from './comp.js';
+import { profOf, compProfile, fitAgainst, adviceAgainst } from './comp.js';
+import { PAIRS, PAIR_NAME } from './promodel.js';
+import { styleOf } from './plans.js';
 
-export const CK_TABS = [['tips', 'Consejos'], ['abil', 'Habilidades'], ['build', 'Runas y build'], ['duel', 'Duelo']];
+export const CK_TABS = [['why', 'Por qué'], ['tips', 'Consejos'], ['abil', 'Habilidades'], ['build', 'Build'], ['duel', 'Duelo']];
 S.ck = S.ck || { open: false, id: null, tab: 'tips', data: {}, loading: false, error: '' };
 const TAG_ES = { Tank: 'Tanque', Fighter: 'Luchador', Mage: 'Mago', Assassin: 'Asesino', Marksman: 'Tirador', Support: 'Soporte' };
 const pc = (v) => Math.round(v * 100) + '%';
@@ -23,6 +25,7 @@ export function ckList() {
 const whereIs = (id) => ckList().find((x) => x.id === id) || null;
 
 export function openCk(id, tab) {
+  if (S.dui) { S.dui.sg = null; S.dui.coach = false; }
   S.ck.open = true; S.ck.id = +id; if (tab) S.ck.tab = tab; S.ck.error = '';
 }
 export function closeCk() { S.ck.open = false; }
@@ -48,6 +51,52 @@ function load(rerender) {
   window.api.champGet(c.id).then((r) => { S.ck.loading = false; if (r.ok) S.ck.data[S.ck.id] = r.data; else S.ck.error = r.message || 'No se pudo cargar la ficha.'; rerender(); }).catch((e) => { S.ck.loading = false; S.ck.error = String(e); rerender(); });
 }
 
+// Por qué es buena (o no) opción: con tu equipo y contra el rival
+function whyTab(ctx, plan) {
+  const id = S.ck.id, c = champ(id), pm = S.PM;
+  const allies = [null, null, null, null, null];
+  S.profiles.forEach((_, i) => { if (S.draft.ours[i]) allies[ROLES.indexOf(roleOf(i))] = S.draft.ours[i]; });
+  const foes = S.draft.theirs;
+  const role = ctx.side === 'theirs' ? ROLES[ctx.slot] : ctx.side === 'ours' ? ((S.draft.role && S.draft.role[ctx.slot]) || S.profiles[ctx.slot].role) : (S.ck.forRole || S.profiles[S.me != null ? S.me : 0].role);
+  const r = ROLES.indexOf(role);
+  const li = (t) => `<li>${t}</li>`;
+  const smv = (o, K) => (o ? (o.w + K * 0.5) / (o.g + K) : 0.5);
+  if (ctx.side === 'theirs') {
+    const st = styleOf(foes), ap = st ? contributes(st.key, id) : [];
+    const mine = allies[r];
+    const lane = mine && pm ? pm.st.mu.get(`${r}:${mine}|${id}`) : null;
+    const out = [];
+    out.push(li(`<b>Qué aporta a su equipo:</b> ${ap.length ? esc(ap.join(', ')) : 'nada claro a su estilo'}${st ? ` (su estilo parece ${esc(planName(st.key))})` : ''}.`));
+    if (mine) out.push(li(`<b>Tu línea:</b> ${esc(champ(mine).name)} contra ${esc(c.name)}: ${lane && lane.g >= 3 ? `${pct(smv(lane, 12))} en ${lane.g} partidas pro` : 'sin muestra pro suficiente'}.`));
+    const P = profOf(id);
+    out.push(li(`<b>Cómo es:</b> daño ${P.ad >= 0.6 ? 'sobre todo físico' : P.ap >= 0.6 ? 'sobre todo mágico' : 'mixto'}, aguante ${P.u >= 2 ? 'alto' : 'bajo'}, control ${P.c >= 2 ? 'alto' : 'bajo'}, movilidad ${P.m >= 2 ? 'alta' : 'baja'}.`));
+    return `<h4 class="sub-h">Por qué importa este rival</h4><ul class="ck-why">${out.join('')}</ul>`;
+  }
+  const team = [...allies]; if (ctx.side !== 'ours') team[r] = id; else team[r] = id;
+  const out1 = [], out2 = [];
+  const ap = contributes(plan, id);
+  out1.push(li(`<b>Plan ${esc(planName(plan))}:</b> ${ap.length ? `aporta ${esc(ap.join(', '))}` : 'no aporta nada claro a este plan'}.`));
+  if (pm) {
+    PAIRS.forEach(([x, y], pj) => {
+      const partner = x === r ? y : y === r ? x : -1;
+      if (partner < 0 || !allies[partner]) return;
+      const o = pm.st.sy.get(x === r ? `${pj}:${id}|${allies[partner]}` : `${pj}:${allies[partner]}|${id}`);
+      if (o && o.g >= 3) out1.push(li(`<b>Con ${esc(champ(allies[partner]).name)}</b> (${esc(PAIR_NAME[pj])}): ${pct(smv(o, 12))} en ${o.g} partidas pro.`));
+    });
+  }
+  const T = compProfile(team.filter(Boolean));
+  if (T.n >= 2) out1.push(li(`<b>Vuestro daño con él:</b> ${Math.round(T.ad * 100)}% físico, ${Math.round(T.ap * 100)}% mágico${T.tanky ? '' : ' · sin frontline'}.`));
+  const foe = foes[r];
+  if (foe && pm) {
+    const lane = pm.st.mu.get(`${r}:${id}|${foe}`);
+    out2.push(li(`<b>Tu línea contra ${esc(champ(foe).name)}:</b> ${lane && lane.g >= 3 ? `${pct(smv(lane, 12))} en ${lane.g} partidas pro` : 'sin muestra pro suficiente'}.`));
+  } else out2.push(li('<b>Tu línea:</b> el rival de esa línea aún no ha elegido.'));
+  const E = compProfile(foes);
+  const f = fitAgainst(id, E);
+  if (E.n >= 2) { out2.push(li(`<b>Su composición</b> (${Math.round(E.ad * 100)}% físico): ${f.notes.length ? esc(f.notes.join('; ')) : 'este campeón no destaca contra ella'}.`)); adviceAgainst(E).slice(0, 2).forEach((a) => out2.push(li(esc(a.text)))); }
+  else out2.push(li('Faltan rivales para valorar su composición.'));
+  return `<h4 class="sub-h">Con tu equipo</h4><ul class="ck-why">${out1.join('')}</ul><h4 class="sub-h">Contra el enemigo</h4><ul class="ck-why">${out2.join('')}</ul><p class="hint">Mezcla de partidas profesionales y reglas generales del juego: sirve para entender la sugerencia, no es una garantía.</p>`;
+}
 function tipsTab(d, ctx, plan) {
   const mine = ctx.side === 'ours', ally = (d.allytips || []).map((t) => `<li>${esc(t)}</li>`).join(''), enemy = (d.enemytips || []).map((t) => `<li>${esc(t)}</li>`).join('');
   const box = (t, l, k) => `<div class="ck-box ${k}"><h4>${t}</h4><ul class="ln-ul">${l || '<li>Sin consejos oficiales.</li>'}</ul></div>`;
@@ -86,7 +135,8 @@ export function ckPanel(rerender) {
   const P = profOf(O.id), fl = flexRoles(O.id);
   const meter = (l, v) => `<span class="ck-m"><small>${l}</small><b><i style="width:${Math.round(v / 3 * 100)}%"></i></b></span>`;
   let body;
-  if (!d && !O.error) body = '<div class="empty sm">Cargando la ficha…</div>';
+  if (O.tab === 'why') body = whyTab(ctx, plan);
+  else if (!d && !O.error) body = '<div class="empty sm">Cargando la ficha…</div>';
   else if (O.error) body = `<div class="empty sm">${esc(O.error)}</div>`;
   else if (O.tab === 'abil') body = abilTab(d);
   else if (O.tab === 'build') {
