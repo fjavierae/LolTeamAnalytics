@@ -237,13 +237,21 @@ function resultView() {
   // línea a línea
   const dt = ev.det;
   const smTxt = (sm, c) => (c && c.g >= 3 ? `${Math.round(sm * 100)}% <small>(${c.g} pro)</small>` : '<span class="dim">sin datos</span>');
-  const lanes = dt.roles.map((q) => {
+  const fside = me === 'blue' ? 'red' : 'blue', mp = st.picks[me], fp = st.picks[fside];
+  const botRow = () => { // línea de bot: dúo contra dúo, nunca ADC con ADC ni support con support
+    const q3 = dt.roles[3], q4 = dt.roles[4];
+    const cell = (q, side) => { const x = side === me ? (me === 'blue' ? [q.a, q.ca, q.smA] : [q.b, q.cb, q.smB]) : (me === 'blue' ? [q.b, q.cb, q.smB] : [q.a, q.ca, q.smA]); return `<div class="ch">${cimg(x[0], 'sm')}<div><b>${esc(champ(x[0]).name)}</b><small>${smTxt(x[2], x[1])}</small></div></div>`; };
+    const full = mp[3] && mp[4] && fp[3] && fp[4], l = full ? S.PM.st.du.get(`${mp[3]}+${mp[4]}|${fp[3]}+${fp[4]}`) : null, wr = l ? (l.w + 6 * 0.5) / (l.g + 6) : null;
+    return `<tr><td>${roleGlyph(ROLES[3])} ADC + Support</td><td>${cell(q3, me)}${cell(q4, me)}</td><td>${cell(q3, fside)}${cell(q4, fside)}</td>
+      <td>${l && l.g >= 3 ? `<b style="color:${wrColor(wr)}">${Math.round(wr * 100)}%</b> <small>(${l.g} duelos pro de dúo contra dúo)</small>` : '<span class="dim">sin duelos de dúo suficientes</span>'}</td></tr>`;
+  };
+  const lanes = dt.roles.slice(0, 3).map((q) => {
     const mine = me === 'blue' ? [q.a, q.ca, q.smA, q.b, q.cb, q.smB] : [q.b, q.cb, q.smB, q.a, q.ca, q.smA];
     const mid = me === 'blue' ? q.smL : q.smL == null ? null : 1 - q.smL;
     const l = me === 'blue' ? q.lane : q.lane ? { g: q.lane.g, w: q.lane.g - q.lane.w } : null;
     return `<tr><td>${roleGlyph(ROLES[q.r])} ${ROLE_NAME[ROLES[q.r]]}</td><td class="ch">${cimg(mine[0], 'sm')}<div><b>${esc(champ(mine[0]).name)}</b><small>${smTxt(mine[2], mine[1])}</small></div></td><td class="ch">${cimg(mine[3], 'sm')}<div><b>${esc(champ(mine[3]).name)}</b><small>${smTxt(mine[5], mine[4])}</small></div></td>
       <td>${l && l.g >= 3 ? `<b style="color:${wrColor(mid)}">${Math.round(mid * 100)}%</b> <small>(${l.g} duelos pro)</small>` : '<span class="dim">sin duelos suficientes</span>'}</td></tr>`;
-  }).join('');
+  }).join('') + botRow();
   const laneTbl = `<table class="tbl dense"><thead><tr><th>Línea</th><th>Tu pick (% pro)</th><th>Pick de la IA (% pro)</th><th>Tu resultado en ese duelo</th></tr></thead><tbody>${lanes}</tbody></table><p class="hint">Porcentajes suavizados hacia el 50% cuando hay pocas partidas. «Sin datos» = menos de 3 partidas pro: ese campeón no suma ni resta.</p>`;
   // sinergias
   const syn = dt.pairs.map((p) => { const A = me === 'blue' ? p.a : p.b, B = me === 'blue' ? p.b : p.a; const cell = (X) => (X && X.g >= 4 ? `${esc(champ(X.x).name)} + ${esc(champ(X.y).name)}: <b style="color:${wrColor(X.w / X.g)}">${Math.round((100 * X.w) / X.g)}%</b> <small>(${X.g})</small>` : '<span class="dim">sin datos suficientes</span>'); return `<tr><td>${p.name}</td><td>${cell(A)}</td><td>${cell(B)}</td></tr>`; }).join('');
