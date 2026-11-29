@@ -58,6 +58,8 @@ function createWindow() {
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false },
   });
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
+  // el zoom se guarda por ruta en el perfil de Chromium: si alguna vez quedó pequeño (pruebas, Ctrl+rueda), vuelve a 100 % al abrir
+  if (!process.env.LTA_ZOOM) win.webContents.on('did-finish-load', () => { try { if (win.webContents.getZoomFactor() !== 1) win.webContents.setZoomFactor(1); } catch { /* sin ventana */ } });
   win.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' }; });
 }
 
