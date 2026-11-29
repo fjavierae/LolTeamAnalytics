@@ -221,7 +221,7 @@ export function draft() {
     const ev = evaluatePlans(S.draft.ours, S.draft.theirs, S.party && S.party.length ? S.party : [pi]), ap = activePlan(ev);
     const hero = `<div class="cs-hero"><div><small>Selección de campeón</small><h2>${esc(planName(ap.cur.key))}</h2></div><div class="cs-keys"><span><kbd>I</kbd> ficha de tu pick</span><span><kbd>←</kbd><kbd>→</kbd> campeones</span><span><kbd>1</kbd>-<kbd>4</kbd> pestañas</span><span><kbd>Esc</kbd> cerrar</span></div></div>`;
     body = `${hero}${who}<div class="cs-layout"><aside class="cs-col"><h4>Tu equipo</h4>${S.profiles.map((_, i) => card('ours', i)).join('')}</aside>
-      <main class="cs-main">${nowPanel(A, advise(pi, S.draft), pi, rr)}${sug}<details class="dmore"><summary>Ver el asesor completo de cada jugador</summary>${advisorPanel()}</details></main>
+      <div class="cs-main">${nowPanel(A, advise(pi, S.draft), pi, rr)}${sug}<details class="dmore"><summary>Ver el asesor completo de cada jugador</summary>${advisorPanel()}</details></div>
       <aside class="cs-col foe"><h4>Rival</h4>${ROLES.map((_, i) => card('theirs', i)).join('')}</aside></div>${ckPanel(rr)}`;
   } else if (tab === 'team') {
     body = `${sessionBar()}

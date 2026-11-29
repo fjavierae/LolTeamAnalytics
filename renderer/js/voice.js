@@ -108,6 +108,8 @@ export function renderDock() {
   if (S.dockHidden) { el.innerHTML = ''; lastDockHtml = ''; el.classList.add('off'); return; }
   el.classList.remove('off');
   if (S.dock.view !== S.view) { S.dock.view = S.view; S.dock.i = 0; S.dock.open = true; if (!(S.say && S.say.keep)) S.say = null; }
+  // el globo no tapa la pantalla para siempre: se esconde solo a los 12 s (se vuelve a abrir pulsando al entrenador)
+  if (S.dock.open && S.dock.autoView !== S.view + '|' + (S.say ? 'say' : 'tip')) { S.dock.autoView = S.view + '|' + (S.say ? 'say' : 'tip'); clearTimeout(S.dock.timer); S.dock.timer = setTimeout(() => { S.dock.open = false; renderDock(); }, 12000); }
   const q = queue();
   const idx = Math.min(S.dock.i, Math.max(0, q.length - 1));
   const cur = q[idx];

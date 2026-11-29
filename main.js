@@ -49,7 +49,7 @@ function saveConfig(c) {
 function createWindow() {
   Menu.setApplicationMenu(null);
   win = new BrowserWindow({
-    width: 1520, height: 950, minWidth: 1180, minHeight: 740,
+    width: +(process.env.LTA_W || 1520), height: +(process.env.LTA_H || 950), minWidth: 1180, minHeight: 740,
     backgroundColor: '#05080f',
     title: 'Premade Analytics',
     titleBarStyle: 'hidden',
@@ -523,6 +523,7 @@ if (process.env.LTA_SHOT) {
       }
       if (process.env.LTA_FULL) { const t2 = Date.now(); while (Date.now() - t2 < 2400000 && await wc().executeJavaScript(`!!(window.__lta && (window.__lta.S.sync.running || (window.__lta.S.tl && window.__lta.S.tl.running)))`).catch(() => true)) await sleep(5000); }
       await sleep(1800);
+      if (process.env.LTA_ZOOM) { wc().setZoomFactor(+process.env.LTA_ZOOM); await sleep(600); } // simula una ventana más pequeña (viewport = tamaño / zoom)
       if (process.env.LTA_CLICKTEST) { // clic REAL con el ratón sobre los botones del entrenador
         await wc().executeJavaScript(`(() => { const m = document.querySelector('#modal'); m.className = ''; m.innerHTML = ''; window.__lta.render(true); if (${process.env.LTA_CLICKTEST === '2'}) setInterval(() => window.__lta.render(true), 120); })()`); await sleep(600);
         const probe = () => wc().executeJavaScript(`(() => { const t = document.querySelector('.bub-t'); const b = document.querySelector('[data-dock=next]'); const x = document.querySelector('[data-dock=close]'); const r = (e) => { if (!e) return null; const q = e.getBoundingClientRect(); return [Math.round(q.left + q.width / 2), Math.round(q.top + q.height / 2)]; }; return { txt: t ? t.textContent.slice(0, 40) : null, next: r(b), close: r(x), open: !!document.querySelector('.dk-bub') }; })()`);

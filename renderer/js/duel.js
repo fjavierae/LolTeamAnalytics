@@ -197,7 +197,7 @@ function draftView() {
   return `<div class="cs-hero"><div><small>${phase} · turno ${n}/${SEQ.length}</small><h2 class="${humanTurn() ? 'me' : 'ai'}">${banner}</h2>${humanTurn() && a[0] === 'pick' && D.slot == null ? '<p class="cs-sub">Opcional: marca antes una línea libre en tu columna; podrás cambiarla al final.</p>' : ''}</div><div class="btns"><button class="btn" data-duel="hint" ${humanTurn() ? '' : 'disabled'}>${D.hints ? 'Ocultar pista' : 'Pista del coach'}</button><button class="btn" data-duel="reset">Abandonar</button></div></div>
     ${banStrip()}${styleSel()}
     ${D.hints ? hintHtml() : ''}
-    <div class="cs-layout dl-board2">${teamColumn(st.humanSide)}<main class="cs-main"><div class="seg wrap">${tabs}</div><input class="sel" id="dl-q" type="search" placeholder="Buscar campeón…" value="${esc(D.q)}" style="width:100%;margin:8px 0"><div class="pk-grid dl-grid">${gridHtml()}</div></main>${teamColumn(aiSide())}</div>
+    <div class="cs-layout dl-board2">${teamColumn(st.humanSide)}<div class="cs-main"><div class="seg wrap">${tabs}</div><input class="sel" id="dl-q" type="search" placeholder="Buscar campeón…" value="${esc(D.q)}" style="width:100%;margin:8px 0"><div class="pk-grid dl-grid">${gridHtml()}</div></div>${teamColumn(aiSide())}</div>
     <section class="panel"><header><h3>Registro del draft</h3><span>Lo último primero</span></header><div class="dl-log">${log}</div></section>`;
 }
 

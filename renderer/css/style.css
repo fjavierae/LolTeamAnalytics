@@ -1030,3 +1030,4 @@ kbd{display:inline-block;min-width:20px;padding:1px 6px;margin:0 2px;border:1px 
 .bn-strip.blue{background:linear-gradient(90deg,rgba(91,156,246,.12),rgba(5,12,24,.7) 45%,rgba(5,12,24,.7) 55%,rgba(232,64,87,.1))}
 .bn-strip.red{background:linear-gradient(90deg,rgba(232,64,87,.12),rgba(5,12,24,.7) 45%,rgba(5,12,24,.7) 55%,rgba(91,156,246,.1))}
 .bn-side.foe{text-align:right}.bn-side.foe>div{justify-content:flex-end}
+.dk-bub{width:min(300px,calc(100vw - 480px))}.dk-bub .bubble{font-size:13px;padding:12px 14px}
