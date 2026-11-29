@@ -144,7 +144,7 @@ export function compute() {
 
   T.comboMap = new Map(T.combos.map((c) => [`${c.a.pi}:${c.a.id}|${c.b.pi}:${c.b.id}`, c]));
   const mu = new Map();
-  for (const m of multi) for (const x of m.members) if (x.opp) { const k = `${x.pi}:${x.p.championId}|${x.opp.championId}`; const c = mu.get(k) || { g: 0, w: 0 }; c.g++; if (m.win) c.w++; mu.set(k, c); }
+  for (const m of multi) for (const x of m.members) if (x.opp && x.pi < 3) { const k = `${x.pi}:${x.p.championId}|${x.opp.championId}`; const c = mu.get(k) || { g: 0, w: 0 }; c.g++; if (m.win) c.w++; mu.set(k, c); }
   T.matchups = mu;
 
   // --- tamaño del premade
@@ -343,7 +343,7 @@ export function analyzeDraft(ours, theirs = [], light = false) {
     if (!id) return;
     const e = T.enemy.find((x) => x.id === id);
     const mine = ours.findIndex((c, j) => c && roleOf(j) === ROLES[i] && roleOf(j) === S.profiles[j].role && inParty(j));
-    const lane = mine >= 0 ? T.matchups.get(`${mine}:${ours[mine]}|${id}`) : null;
+    const lane = mine >= 0 && i < 3 ? T.matchups.get(`${mine}:${ours[mine]}|${id}`) : null;
     out.enemy.push({ slot: i, id, g: e ? e.g : 0, wr: e ? e.wr : NaN, sm: e ? e.sm : 0.5, lane: lane ? { ...lane, wr: lane.w / lane.g } : null });
   });
   out.enemyAdj = out.enemy.length ? out.enemy.reduce((s, x) => s + (x.sm - 0.5), 0) / out.enemy.length : 0;

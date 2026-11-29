@@ -107,7 +107,7 @@ export function suggestPlan(draft = S.draft, { max = 3, allowRoles = false } = {
       if (changed) reasons.push(`Cambia de ${ROLE_NAME[roleCur(i)]} a ${ROLE_NAME[r.roles[k]]}: ${c.P.roleG} partidas suyas en esa posición`);
       if (c.pr.g) reasons.push(`En pro como ${ROLE_NAME[r.roles[k]]}: ${Math.round(c.pr.wr * 100)}% en ${c.pr.g} partidas`);
       const foe = b[ri];
-      if (foe) { const o = PM.st.mu.get(`${ri}:${c.id}|${foe}`); if (o && o.g >= 3) reasons.push(`Contra ${champ(foe).name} (pro): ${Math.round(sm(o, K_LANE) * 100)}% en ${o.g}`); }
+      if (foe && ri < 3) { const o = PM.st.mu.get(`${ri}:${c.id}|${foe}`); if (o && o.g >= 3) reasons.push(`Contra ${champ(foe).name} (pro): ${Math.round(sm(o, K_LANE) * 100)}% en ${o.g}`); }
       reasons.push(...fitAgainst(c.id, EC).notes.map((t) => 'Contra su composición: ' + t));
       const fl = flexRoles(c.id);
       if (fl.length >= 2) reasons.push(`Flex: en pro también se juega en ${fl.filter((x) => x !== r.roles[k]).map((x) => ROLE_NAME[x]).join(' y ')}`);

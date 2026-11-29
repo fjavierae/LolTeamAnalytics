@@ -171,7 +171,7 @@ export function explainPick(st, side, o) {
   const c = m.cr.get(`${r}:${o.id}`);
   if (c && c.g >= 5) why.push(`${Math.round((100 * c.w) / c.g)}% de victorias como ${nm} en ${c.g} partidas pro`);
   const rival = foe[r];
-  if (rival) { const l = m.mu.get(`${r}:${o.id}|${rival}`); if (l && l.g >= 3) why.push(`${Math.round((100 * l.w) / l.g)}% contra ${champ(rival).name} en línea (${l.g} partidas)`); }
+  if (rival && r < 3) { const l = m.mu.get(`${r}:${o.id}|${rival}`); if (l && l.g >= 3) why.push(`${Math.round((100 * l.w) / l.g)}% contra ${champ(rival).name} en línea (${l.g} partidas)`); }
   PAIRS.forEach(([x, y], pi) => {
     const partner = x === r ? me[y] : y === r ? me[x] : null; if (!partner) return;
     const key = x === r ? `${pi}:${o.id}|${partner}` : `${pi}:${partner}|${o.id}`, s = m.sy.get(key);

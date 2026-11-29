@@ -36,7 +36,7 @@ export function buildFor(key, role, foe) {
     const rnIds = [...(d.runes.primary_rune_ids || []), ...(d.runes.secondary_rune_ids || [])];
     const items = [...d.core_items.ids.map((id) => ({ id, name: itemName(id), share: d.core_items.pick_rate })), ...((d.boots && d.boots.ids) || []).map((id) => ({ id, name: itemName(id), share: d.boots.pick_rate }))].filter((x) => S.items[x.id]);
     let vs = null;
-    if (foe) {
+    if (foe && !['BOTTOM', 'UTILITY'].includes(role)) {
       const mu = ogMatchupCached(key, foe, role), ol = ogLane(key, role, foe);
       if (mu === undefined) ogEnsureMatchup(key, foe, role, () => { try { window.__lta.render(true); } catch { /* sin ventana */ } });
       if (mu && mu.spells && mu.spells[0]) vs = { n: mu.spells[0].play || 0, wr: mu.spells[0].play ? (mu.spells[0].win || 0) / mu.spells[0].play : (ol ? ol.wr : 0.5), keystone: mu.runes && mu.runes[0] && mu.runes[0].primary_rune_ids ? runeName(mu.runes[0].primary_rune_ids[0]) : '', spells: ogSpellNames(mu.spells[0].ids) };

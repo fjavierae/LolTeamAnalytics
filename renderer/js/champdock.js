@@ -64,10 +64,10 @@ function whyTab(ctx, plan) {
   if (ctx.side === 'theirs') {
     const st = styleOf(foes), ap = st ? contributes(st.key, id) : [];
     const mine = allies[r];
-    const lane = mine && pm ? pm.st.mu.get(`${r}:${mine}|${id}`) : null;
+    const lane = mine && pm && r < 3 ? pm.st.mu.get(`${r}:${mine}|${id}`) : null;
     const out = [];
     out.push(li(`<b>Qué aporta a su equipo:</b> ${ap.length ? esc(ap.join(', ')) : 'nada claro a su estilo'}${st ? ` (su estilo parece ${esc(planName(st.key))})` : ''}.`));
-    if (mine) out.push(li(`<b>Tu línea:</b> ${esc(champ(mine).name)} contra ${esc(c.name)}: ${lane && lane.g >= 3 ? `${pct(smv(lane, 12))} en ${lane.g} partidas pro` : 'sin muestra pro suficiente'}.`));
+    if (mine && r < 3) out.push(li(`<b>Tu línea:</b> ${esc(champ(mine).name)} contra ${esc(c.name)}: ${lane && lane.g >= 3 ? `${pct(smv(lane, 12))} en ${lane.g} partidas pro` : 'sin muestra pro suficiente'}.`));
     const P = profOf(id);
     out.push(li(`<b>Cómo es:</b> daño ${P.ad >= 0.6 ? 'sobre todo físico' : P.ap >= 0.6 ? 'sobre todo mágico' : 'mixto'}, aguante ${P.u >= 2 ? 'alto' : 'bajo'}, control ${P.c >= 2 ? 'alto' : 'bajo'}, movilidad ${P.m >= 2 ? 'alta' : 'baja'}.`));
     return `<h4 class="sub-h">Por qué importa este rival</h4><ul class="ck-why">${out.join('')}</ul>`;
@@ -87,7 +87,8 @@ function whyTab(ctx, plan) {
   const T = compProfile(team.filter(Boolean));
   if (T.n >= 2) out1.push(li(`<b>Vuestro daño con él:</b> ${Math.round(T.ad * 100)}% físico, ${Math.round(T.ap * 100)}% mágico${T.tanky ? '' : ' · sin frontline'}.`));
   const foe = foes[r];
-  if (foe && pm) {
+  if (r >= 3) out2.push(li('<b>Línea de bot:</b> se compara dúo contra dúo (ADC + support), nunca ADC con ADC ni support con support; mira las sugerencias del draft cuando estén los cuatro.'));
+  else if (foe && pm) {
     const lane = pm.st.mu.get(`${r}:${id}|${foe}`);
     out2.push(li(`<b>Tu línea contra ${esc(champ(foe).name)}:</b> ${lane && lane.g >= 3 ? `${pct(smv(lane, 12))} en ${lane.g} partidas pro` : 'sin muestra pro suficiente'}.`));
   } else out2.push(li('<b>Tu línea:</b> el rival de esa línea aún no ha elegido.'));
@@ -117,6 +118,7 @@ function duelTab(ctx, pi) {
   }
   const R = advise(ctx.slot ?? pi, S.draft, {});
   const foe = R.ok ? R.foe : null;
+  if (R.ok && R.r >= 3) return '<div class="empty sm">En la línea de bot el duelo es dúo contra dúo (ADC + support): se ve en las sugerencias del draft cuando están los cuatro.</div>';
   if (!foe) return '<div class="empty sm">Aún no hay rival en tu línea: añádelo para ver el duelo.</div>';
   const mu = S.T && S.T.matchups.get(`${ctx.slot}:${S.ck.id}|${foe}`), mp = S.PM && S.PM.st.mu.get(`${ROLES.indexOf(R.role)}:${S.ck.id}|${foe}`);
   return `<h4 class="sub-h">Tu línea: ${esc(champ(S.ck.id).name)} contra ${esc(champ(foe).name)}</h4>

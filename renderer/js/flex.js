@@ -19,7 +19,7 @@ export function roleScore(i, id, r, theirs) {
     else { s -= 6; why.push(`casi no se juega en pro como ${ROLE_NAME[role]}`); }
     if (tot && cr.g / tot >= 0.2) s += 2;
     const foe = theirs[r];
-    if (foe) { const mu = PM.st.mu.get(`${r}:${id}|${foe}`); if (mu && mu.g >= 3) { s += 50 * (sm(mu) - 0.5); why.push(`contra ${champ(foe).name}: ${Math.round(sm(mu) * 100)}% en pro (${mu.g})`); } }
+    if (foe && r < 3) { const mu = PM.st.mu.get(`${r}:${id}|${foe}`); if (mu && mu.g >= 3) { s += 50 * (sm(mu) - 0.5); why.push(`contra ${champ(foe).name}: ${Math.round(sm(mu) * 100)}% en pro (${mu.g})`); } }
   }
   const rd = roleData(i, role);
   if (rd.g >= 10) { s += 1; why.push(`${rd.g} partidas tuyas en ${ROLE_NAME[role]}`); } else if (rd.g < 5) { s -= 4; why.push(`pocas partidas tuyas en ${ROLE_NAME[role]} (${rd.g})`); }
