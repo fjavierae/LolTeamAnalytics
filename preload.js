@@ -5,6 +5,7 @@ contextBridge.exposeInMainWorld('api', {
   ddragon: () => ipcRenderer.invoke('ddragon'),
   loadTeam: (o) => ipcRenderer.invoke('team:load', o),
   loadTimelines: (ids) => ipcRenderer.invoke('timelines:load', { ids }),
+  timelinePos: (id) => ipcRenderer.invoke('timeline:pos', { id }),
   loadMeta: () => ipcRenderer.invoke('meta:load'),
   onTlChunk: (cb) => ipcRenderer.on('tl-chunk', (_e, p) => cb(p)),
   onTlProgress: (cb) => ipcRenderer.on('tl-progress', (_e, p) => cb(p)),

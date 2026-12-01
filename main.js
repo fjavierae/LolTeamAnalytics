@@ -225,6 +225,22 @@ ipcMain.handle('team:load', async (_e, opts) => {
   try { return { ok: true, data: await loadTeam(opts) }; }
   catch (e) { return { ok: false, code: e.code || 'ERR', message: e.message }; }
 });
+// Posiciones de los 10 jugadores cada minuto de UNA partida (para repasarla en el mapa); se guarda en disco
+ipcMain.handle('timeline:pos', async (_e, { id }) => {
+  if (!lastNs || !/^[A-Z0-9_]+$/i.test(String(id))) return { ok: false, message: 'sin datos' };
+  const f = path.join(udata(), 'cache', lastNs, id + '.pos.json');
+  const c = readJSON(f, null);
+  if (c && c.frames) return { ok: true, data: c };
+  try {
+    const raw = await new RiotClient(loadConfig()).timeline(id);
+    const fr = raw && raw.info && raw.info.frames;
+    if (!fr || !fr.length) return { ok: false, message: 'Esta partida no tiene línea de tiempo.' };
+    const frames = fr.map((x) => { const pf = x.participantFrames || {}; const pos = []; for (let i = 1; i <= 10; i++) { const p = (pf[i] || pf[String(i)] || {}).position; pos.push(p ? [Math.round(p.x), Math.round(p.y)] : null); } return [Math.round(x.timestamp / 1000), pos]; });
+    const data = { frames };
+    fs.writeFileSync(f, JSON.stringify(data));
+    return { ok: true, data };
+  } catch (e) { return { ok: false, message: e.message || 'No se pudo descargar la partida.' }; }
+});
 // Timelines (throws, fase de líneas, muertes...) — en segundo plano, con caché en disco
 ipcMain.handle('timelines:load', async (_e, { ids }) => {
   if (!lastNs) return { ok: false, message: 'sin datos' };
