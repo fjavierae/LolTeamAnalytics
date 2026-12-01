@@ -1205,3 +1205,11 @@ kbd{display:inline-block;min-width:20px;padding:1px 6px;margin:0 2px;border:1px 
 .og-foe .cimg,.og-noimg{width:28px;height:28px;border-radius:50%}.og-fn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .og-bar{height:6px;background:rgba(255,255,255,.07);border-radius:3px;overflow:hidden}.og-bar i{display:block;height:100%}.og-bar i.up{background:var(--win)}.og-bar i.dn{background:var(--loss)}
 .og-foe b{font:700 13px var(--num);text-align:right}.og-foe small{color:var(--mut);font-size:10.5px;text-align:right}
+
+/* Coach de macro */
+.mc .seg{margin-bottom:14px}.mc-cards{display:grid;gap:14px}
+.mc-c{display:flex;gap:14px;padding:14px 16px;background:var(--panel2);border:1px solid var(--line2);border-left:3px solid var(--gold)}
+.mc-n{font:800 28px var(--disp);color:var(--gold);line-height:1;min-width:26px}.mc-b{flex:1;min-width:0}
+.mc-b h4{margin:0 0 6px;font:700 14px var(--disp);letter-spacing:.1em;text-transform:uppercase;color:var(--gold2)}.mc-b p{margin:0 0 8px;font-size:13px;line-height:1.5}
+.mc-fix{padding:8px 10px;background:rgba(10,200,185,.07);border-left:2px solid var(--teal)}.mc-fix b{color:var(--teal)}
+.mc-ex{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px;font-size:12.5px;color:var(--mut)}.mc-ex li{display:flex;flex-wrap:wrap;gap:6px;align-items:center}

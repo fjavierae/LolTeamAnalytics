@@ -296,7 +296,7 @@ function showSearch(q) {
 // ---------- eventos ----------
 document.addEventListener('click', async (e) => {
   if (e.target.id === 'modal') return closeModal();
-  const t = e.target.closest('[data-view],[data-go],[data-queue],[data-range],[data-min],[data-role],[data-act],[data-toggle],[data-pick],[data-set],[data-clear],[data-use],[data-dock],[data-ck],[data-dui],[data-stage],[data-plan],[data-prog],[data-dload],[data-ddel],[data-match],[data-ml],[data-duel],[data-section],[data-learn],[data-pt],[data-rc],[data-ce],[data-tm],[data-nt],[data-gs]');
+  const t = e.target.closest('[data-view],[data-go],[data-queue],[data-range],[data-min],[data-role],[data-act],[data-toggle],[data-pick],[data-set],[data-clear],[data-use],[data-dock],[data-ck],[data-dui],[data-stage],[data-plan],[data-prog],[data-dload],[data-ddel],[data-match],[data-ml],[data-duel],[data-section],[data-learn],[data-pt],[data-rc],[data-ce],[data-mcp],[data-tm],[data-nt],[data-gs]');
   if (!t) return;
   const d = t.dataset;
   if (d.gs) { const [k, v] = d.gs.split(':'); if (k === 'view') S.view = v; else { S.view = 'encyc'; S.ce.sel = +v; S.ce.error = ''; } const g = document.getElementById('gs'); if (g) g.value = ''; showSearch(''); render(); }
@@ -316,6 +316,7 @@ document.addEventListener('click', async (e) => {
   else if (d.learn) { S.learn = { id: d.learn }; render(true); }
   else if (d.pt) { const [k, v] = d.pt.split(':'); if (k === 'retry') { S.pt.started = false; S.pt.error = ''; } else S.pt[k] = v; render(true); }
   else if (d.view) { S.view = d.view; render(); }
+  else if (d.mcp !== undefined) { S.mcPlayer = +d.mcp; render(true); }
   else if (d.go) { const [v, i] = d.go.split(':'); if (v === 'player') { S.view = 'players'; S.player = +i; render(); } }
   else if (d.range) { S.filters.range = d.range; recompute(); }
   else if (d.queue) { S.filters.queue = d.queue; recompute(); }
