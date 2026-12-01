@@ -167,6 +167,7 @@ async function recompute() { compute(); S.C = computeCoach(); await accents(); r
 async function boot(force) {
   setLoading(true, 'Conectando con Riot…', 3);
   cfg = await window.api.getConfig();
+  S.sugLog = cfg.sugLog || [];
   S.lcu.on = !!cfg.lcuEnabled; startLive(() => { if (S.view === 'draft') render(true); }, () => { S.view = 'draft'; S.dtab = 'now'; render(); });
   startRecorder(() => { if (S.view === 'rec') render(true); render(true); });
   refreshRec().then(() => nav()).catch(() => {}); // estado de la grabación para el interruptor del menú

@@ -113,3 +113,24 @@ export function macroCoachHtml() {
     ${bcT ? `<h4 class="sub-h" style="margin-top:14px">Por campeón: ¿la debilidad es tuya o del campeón?</h4>${bcT}` : ''}
     <p class="hint">Se buscan ${WEAK.length} errores en ${R.n} partidas con línea de tiempo y se ordenan por las derrotas asociadas (partidas × diferencia de win rate, descontando la incertidumbre). Es correlación, no causa: perder también te hace morir más, así que lee los ejemplos antes de fiarte del número.${skipped ? ` ${skipped} no se evalúan aún por tener menos de 5 casos o 5 partidas sin él.` : ''}</p>`);
 }
+
+// ---------- ¿te sirve el consejo del draft? ----------
+// Cada champ select real anota qué sugería la app y qué elegiste; aquí se une con el resultado de esa partida
+export function sugTrackHtml() {
+  const log = S.sugLog || [];
+  const rows = log.map((e) => {
+    const m = S.matches.find((q) => q.start && q.start >= e.ts - 600000 && q.start <= e.ts + 5400000 && q.members.some((x) => x.pi === e.pi && x.p.championId === e.picked));
+    return { ...e, m, win: m ? m.win : null, followed: e.rank >= 0 && e.rank < 3 };
+  }).sort((a, b) => b.ts - a.ts);
+  const done = rows.filter((r) => r.win != null), pend = rows.length - done.length;
+  const grp = (f) => { const g = done.filter(f); return { n: g.length, w: g.filter((r) => r.win).length }; };
+  const A = grp((r) => r.followed), B = grp((r) => !r.followed);
+  const cell = (g) => (g.n ? `<b style="color:${g.w / g.n >= 0.5 ? 'var(--win)' : 'var(--loss)'}">${pct(g.w / g.n)}</b> <small class="sub">${g.n} partidas</small>` : '<span class="dim">–</span>');
+  const list = rows.slice(0, 8).map((r) => `<tr><td>${esc(pname(r.pi))}</td><td class="ch">${cimg(r.picked, 'xs')}<b>${esc(champ(r.picked).name)}</b></td><td>${r.top.slice(0, 3).map((id) => cimg(id, 'xs')).join(' ')}</td><td>${r.rank >= 0 ? '#' + (r.rank + 1) : '<span class="dim">fuera del top 5</span>'}</td><td>${r.win == null ? '<span class="dim">sin partida aún</span>' : `<b style="color:${r.win ? 'var(--win)' : 'var(--loss)'}">${r.win ? 'Victoria' : 'Derrota'}</b>`}</td></tr>`).join('');
+  const enough = A.n >= 10 && B.n >= 10;
+  const verdict = enough ? `<p class="hint"><b>Lectura:</b> ${A.w / A.n - B.w / B.n >= 0.08 ? 'cuando sigues las tres primeras sugerencias ganas claramente más.' : A.w / A.n - B.w / B.n <= -0.08 ? 'cuando las ignoras te va mejor: el consejo no está aportando.' : 'no hay diferencia clara entre seguirlas o no.'}</p>` : `<p class="hint">Faltan datos: hacen falta al menos 10 partidas siguiendo el consejo y 10 sin seguirlo (${A.n} y ${B.n} ahora).${pend ? ` ${pend} champ select${pend > 1 ? 's' : ''} esperan su partida.` : ''}</p>`;
+  return `<section class="panel"><header><h3>¿Te sirve el consejo del draft?</h3><span>Mide a la propia app</span></header>
+    ${rows.length ? `<div class="tiles2"><div class="tile"><small>Sigues una de las 3 primeras</small>${cell(A)}</div><div class="tile"><small>Eliges otra cosa</small>${cell(B)}</div></div>${verdict}<table class="tbl dense"><thead><tr><th>Jugador</th><th>Elegiste</th><th>Te sugería</th><th>Puesto</th><th>Resultado</th></tr></thead><tbody>${list}</tbody></table>`
+      : '<div class="empty sm">Todavía no hay datos. Con el champ select en vivo activado, la app anota qué te sugería antes de cada pick y qué elegiste, y lo cruza con el resultado de la partida.</div>'}
+    <p class="hint">Quien sigue el consejo suele ser quien tiene más claro el draft, así que esto no prueba que el consejo cause la victoria; sí enseña si merece la pena fiarse de él.</p></section>`;
+}

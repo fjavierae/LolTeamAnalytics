@@ -1,5 +1,7 @@
 // Motor de estadísticas del premade
-import { S, ROLES, ROLE_NAME, champ, clamp, pct, f1, pname } from './core.js';
+import { S, ROLES, ROLE_NAME, champ, clamp, pct, f1, pname, wilson } from './core.js';
+// muestra a la vista: cuántas partidas y entre qué valores puede estar el win rate real (un 40 % en 10 partidas no significa nada)
+const ciTxt = (wr, g) => { const [lo, hi] = wilson(Math.round(wr * g), g); return `${g} partidas, el real podría estar entre ${Math.round(lo * 100)}% y ${Math.round(hi * 100)}%`; };
 import { archetype, ARCH } from './meta.js';
 
 // Referencias típicas por rol (para puntuar sin depender de nada externo)
@@ -195,9 +197,9 @@ function insights(T) {
   const duos = T.duoList.filter((d) => d.g >= 4);
   if (duos.length) {
     const b = duos[0];
-    add('good', 'link', 'Vuestro mejor dúo', `<b>${nm(b.i)}</b> + <b>${nm(b.j)}</b> ganan el <b>${pct(b.wr)}</b> de las partidas juntos (${b.g} partidas). Buscad fases de línea que los conecten.`);
+    add('good', 'link', 'Vuestro mejor dúo', `<b>${nm(b.i)}</b> + <b>${nm(b.j)}</b> ganan el <b>${pct(b.wr)}</b> de las partidas juntos (${ciTxt(b.wr, b.g)}).${b.g < 12 ? ' <i>Muestra corta: tómalo como indicio.</i>' : ''} Buscad fases de línea que los conecten.`);
     const w = duos[duos.length - 1];
-    if (w !== b && w.wr < 0.47) add('warn', 'alert', 'Sinergia por pulir', `<b>${nm(w.i)}</b> + <b>${nm(w.j)}</b> solo ganan el <b>${pct(w.wr)}</b> (${w.g} partidas). Revisad qué campeones juegan en esas partidas o coordinad mejor el roaming.`);
+    if (w !== b && w.wr < 0.47 && w.g >= 12 && wilson(Math.round(w.wr * w.g), w.g)[1] < 0.58) add('warn', 'alert', 'Sinergia por pulir', `<b>${nm(w.i)}</b> + <b>${nm(w.j)}</b> solo ganan el <b>${pct(w.wr)}</b> (${ciTxt(w.wr, w.g)}). Revisad qué campeones juegan en esas partidas o coordinad mejor el roaming.`);
   }
 
   const s5 = T.sizes.find((s) => s.n === 5), s3 = T.sizes.find((s) => s.n === 3);
@@ -237,9 +239,9 @@ function insights(T) {
 
   // campeones
   const bestChamp = T.players.flatMap((p) => p.champs.filter((c) => c.g >= 4).map((c) => ({ ...c, pi: p.pi }))).sort((a, b) => b.sm - a.sm)[0];
-  if (bestChamp) add('good', 'swords', 'Pick de confianza', `<b>${nm(bestChamp.pi)}</b> con <b>${champ(bestChamp.id).name}</b>: ${pct(bestChamp.wr)} en ${bestChamp.g} partidas. Priorizadlo en draft.`);
+  if (bestChamp) add('good', 'swords', 'Pick de confianza', `<b>${nm(bestChamp.pi)}</b> con <b>${champ(bestChamp.id).name}</b>: ${pct(bestChamp.wr)} (${ciTxt(bestChamp.wr, bestChamp.g)}).${bestChamp.g < 10 ? ' <i>Muestra corta.</i>' : ' Priorizadlo en draft.'}`);
   const badChamp = T.players.flatMap((p) => p.champs.filter((c) => c.g >= 4 && c.wr < 0.4).map((c) => ({ ...c, pi: p.pi }))).sort((a, b) => a.sm - b.sm)[0];
-  if (badChamp) add('warn', 'ban', 'Pick a evitar', `<b>${nm(badChamp.pi)}</b> con <b>${champ(badChamp.id).name}</b> gana solo ${pct(badChamp.wr)} en ${badChamp.g} partidas. Cambiad de pool o practicadlo en normales.`);
+  if (badChamp && badChamp.g >= 8) add('warn', 'ban', 'Pick a evitar', `<b>${nm(badChamp.pi)}</b> con <b>${champ(badChamp.id).name}</b> gana solo ${pct(badChamp.wr)} (${ciTxt(badChamp.wr, badChamp.g)}). Cambiad de pool o practicadlo en normales.`);
 
   const bc = T.bestCombos.find((c) => c.g >= 3);
   if (bc) add('good', 'combo', 'Combo estrella', `<b>${champ(bc.a.id).name}</b> (${nm(bc.a.pi)}) + <b>${champ(bc.b.id).name}</b> (${nm(bc.b.pi)}): ${pct(bc.wr)} en ${bc.g} partidas.`);

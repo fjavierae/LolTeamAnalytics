@@ -2,6 +2,26 @@
 import { S, ROLES } from './core.js';
 import { ensureDraft, saveDraft } from './draft.js';
 import { champ } from './core.js';
+import { advise } from './advisor.js';
+
+// Seguimiento del consejo: se anota qué se sugería antes de elegir y qué se eligió; el resultado se une después con la partida jugada
+let snap = null;
+function watchSuggestions(mePi) {
+  try {
+    if (mePi == null || S.draft.ours[mePi]) return;
+    const R = advise(mePi, S.draft, {});
+    if (R && R.ok && R.ranked && R.ranked.length) snap = { pi: mePi, ids: R.ranked.map((x) => x.id), plan: R.plan ? R.plan.key || R.plan.id || '' : '', at: Date.now() };
+  } catch { /* sin consejo */ }
+}
+function logPick(pi) {
+  try {
+    const picked = S.draft.ours[pi];
+    if (!snap || snap.pi !== pi || !picked) return;
+    const e = { ts: snap.at, pi, picked, top: snap.ids, rank: snap.ids.indexOf(picked), plan: snap.plan };
+    S.sugLog = [...(S.sugLog || []), e].slice(-300);
+    window.api.setConfig({ sugLog: S.sugLog });
+  } catch { /* sin registro */ } finally { snap = null; }
+}
 
 // Traduce la sesión (campeón y posición por casilla) a las casillas del draft: ours[índice de jugador], theirs[línea].
 export function mapSession(sess, profiles = S.profiles, roles = (S.draft && S.draft.role) || null) {
@@ -51,6 +71,7 @@ export function assignRoles(ids, theirs) {
 }
 
 S.lcu = S.lcu || { on: false, state: 'off', last: '' };
+let lastMe = null;
 let timer = null, liveRerender = () => {}, liveGo = null, simTimer = null;
 // vacía el draft y lo que dependía de él (para que no se mezcle una partida con la siguiente)
 export function clearDraft() {
@@ -72,12 +93,15 @@ function applyState(r) {
       if (liveGo) liveGo();
     }
     const M = mapSession(r);
+    if (was !== 'select') snap = null;
+    if (M.mePi != null) lastMe = M.mePi;
+    if (!(S.lcu.sim && S.lcu.sim.on)) watchSuggestions(M.mePi); // lo que se sugería con lo que había ANTES de tu pick
     M.ours.forEach((id, i) => { if (id) S.draft.ours[i] = id; });
     S.draft.theirs = M.theirs.slice(); // el rival se lee entero de cada sesión (así no quedan picks de una partida anterior)
     S.draft.bans = M.bans;
     if (M.mePi != null) S.adv = { pi: M.mePi };
     saveDraft();
-  } else if (was === 'select' && !(S.lcu.sim && S.lcu.sim.on)) clearDraft(); // terminó el champ select: se vacía todo
+  } else if (was === 'select' && !(S.lcu.sim && S.lcu.sim.on)) { if (lastMe != null) logPick(lastMe); lastMe = null; clearDraft(); } // terminó el champ select: se vacía todo
   liveRerender();
 }
 export function startLive(rerender, goDraft) {

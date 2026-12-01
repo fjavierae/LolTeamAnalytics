@@ -1,6 +1,6 @@
 import { S, ROLES, ROLE_NAME, QUEUES, esc, pct, f1, champ, champIcon, splash, cimg, pimg, roleGlyph, rankEmblem, rankOf, rankLabel, pname, ago, mmss, profileIcon, TIER_ES, sampleBadge, tipAttr } from './core.js';
 import { ogSettingsHtml } from './opggdata.js';
-import { macroCoachHtml } from './macrocoach.js';
+import { macroCoachHtml, sugTrackHtml } from './macrocoach.js';
 import { radar, ring, spark, bar, wrColor } from './charts.js';
 import { RADAR_AXES, BENCH, champProfile, roleFits, splitInsights, champSplit } from './analytics.js';
 const sgn = (x) => (x >= 0 ? '+' : '−') + Math.abs(x * 100).toFixed(1) + ' pp';
@@ -245,7 +245,7 @@ export function macro() {
   const names = { dragon: 'Dragones', baron: 'Barones', herald: 'Heraldos', grubs: 'Larvas del Vacío', tower: 'Torres', inhib: 'Inhibidores' };
   const orows = Object.keys(names).map((k) => { const a = o.avg[k], e = o.enemy[k], mx = Math.max(a, e, 0.1); return `<div class="orow"><span>${names[k]}</span><div class="ob"><i style="width:${a / mx * 100}%;background:var(--win)"></i></div><b>${f1(a)}</b><div class="ob r"><i style="width:${e / mx * 100}%;background:var(--loss)"></i></div><b class="dim">${f1(e)}</b></div>`; }).join('');
   const firsts = Object.values(o.first).map((f) => `<div class="first"><h5>${f.label}</h5><div class="fr"><div><b style="color:${wrColor(f.wrYes)}">${isNaN(f.wrYes) ? '–' : pct(f.wrYes)}</b><small>Si lo conseguís (${f.yes})</small></div><div><b style="color:${wrColor(f.wrNo)}">${isNaN(f.wrNo) ? '–' : pct(f.wrNo)}</b><small>Si no (${f.no})</small></div></div></div>`).join('');
-  return `${macroCoachHtml()}<div class="grid g2">
+  return `${macroCoachHtml()}${sugTrackHtml()}<div class="grid g2">
     ${panel('Control de objetivos', 'Media por partida · <span style="color:var(--win)">vosotros</span> vs <span style="color:var(--loss)">rival</span>', `<div class="orows">${orows}</div>`)}
     ${panel('Si consigues el primero…', 'Win rate según quién toma el primer objetivo', `<div class="firsts">${firsts}</div>`)}
   </div>
