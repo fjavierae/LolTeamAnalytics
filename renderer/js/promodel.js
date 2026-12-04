@@ -79,11 +79,12 @@ export function buildModel(raw) {
   return { w, st, report, n, predict: (a, b) => predict(w, st, a, b), details: (a, b) => details(st, a, b), delta: (side, a, b, a2) => 0, signals: (a, b) => signals(st, a, b) };
 }
 
-// probabilidad de que gane el equipo "a" (azul) frente a "b" (rojo) y aportación de cada señal
+// probabilidad de que gane el equipo "a" (azul) frente a "b" (rojo) y aportación de cada señal.
+// El lado del mapa NO cuenta aquí (el ajuste lo aprende para no confundirlo con los campeones, pero un draft se juzga por el draft)
 function predict(w, st, a, b) {
-  const f = signals(st, a, b), z = [w[0], f[0] * w[1], f[1] * w[2], f[2] * w[3]];
-  const p0 = sig(z[0]), p1 = sig(z[0] + z[1]), p2 = sig(z[0] + z[1] + z[2]), p3 = sig(z[0] + z[1] + z[2] + z[3]);
-  return { p: p3, logit: z[0] + z[1] + z[2] + z[3], f, z, steps: [{ k: 'side', pp: p0 - 0.5, p: p0 }, { k: 'champ', pp: p1 - p0 }, { k: 'lane', pp: p2 - p1 }, { k: 'syn', pp: p3 - p2 }] };
+  const f = signals(st, a, b), z = [0, f[0] * w[1], f[1] * w[2], f[2] * w[3]];
+  const p1 = sig(z[1]), p2 = sig(z[1] + z[2]), p3 = sig(z[1] + z[2] + z[3]);
+  return { p: p3, logit: z[1] + z[2] + z[3], f, z, steps: [{ k: 'champ', pp: p1 - 0.5, p: p1 }, { k: 'lane', pp: p2 - p1 }, { k: 'syn', pp: p3 - p2 }] };
 }
 
 function details(st, a, b) {

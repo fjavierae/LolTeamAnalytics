@@ -210,7 +210,7 @@ function assignView() {
     return `<div class="dl-slot can ${D.sel === i ? 'sel' : ''}" data-duel="swap:${i}">${roleGlyph(ROLES[i])}<div class="dl-sc">${cimg(id, 'md')}</div><div class="dl-sn"><b>${esc(champ(id).name)}</b><small>${ROLE_NAME[ROLES[i]]} · ${esc(pname(i))}</small><small class="${g >= 3 && c.w / g >= 0.5 ? 'up' : g >= 3 ? 'dn' : ''}">${info}</small></div></div>`;
   }).join('');
   const own = S.PM.predict(me === 'blue' ? D.asg.me : [null, null, null, null, null], me === 'blue' ? [null, null, null, null, null] : D.asg.me);
-  const ownS = own.steps.filter((s) => s.k !== 'side').reduce((a, s) => a + (me === 'blue' ? s.pp : -s.pp), 0);
+  const ownS = own.steps.reduce((a, s) => a + (me === 'blue' ? s.pp : -s.pp), 0);
   const aiList = st.picks[ai].filter(Boolean).map((id) => `<div class="rs-p">${cimg(id, 'sm')}<span>${esc(champ(id).name)}</span><small>posición oculta hasta confirmar</small></div>`).join('');
   return `<div class="cs-hero"><div><small>Draft terminado</small><h2>Elige las posiciones</h2></div><div class="cs-keys"><span>Pulsa dos campeones para intercambiarlos</span><span>La IA reparte las suyas a ciegas</span></div></div><section class="stage mini"><div class="st-fig"><img src="${coachImg('think')}" alt="Coach"></div><div class="st-main"><div class="bubble big">El draft ha terminado. Ahora decide las <b>posiciones</b>: pulsa un campeón y luego otro para <b>intercambiarlos</b>. Las líneas importan (cada campeón rinde distinto según dónde juegue, y los matchups dependen de la línea). La IA ya ha repartido las suyas sin ver las tuyas; se revelarán al confirmar.</div>
       <div class="st-actions"><button class="btn" data-duel="optimal">Asignar posiciones óptimas</button><button class="btn primary" data-duel="confirm">Confirmar posiciones</button></div></div></section>
@@ -219,11 +219,11 @@ function assignView() {
 }
 
 // ---- resultado ----
-const STEP = { side: ['Lado del mapa', (me) => (me === 'blue' ? 'El lado azul gana algo más en competición (ventaja de draft y de mapa).' : 'El lado azul gana algo más en competición: parte con ventaja.')], champ: ['Campeones en su línea', () => 'Win rate suavizado de cada campeón en su línea (partidas pro), tu equipo menos el rival.'], lane: ['Matchups de línea', () => 'Resultado histórico de cada enfrentamiento directo en línea.'], syn: ['Sinergias', () => 'Dúos históricos (jungla-mid, ADC-soporte, top-jungla, mid-ADC, mid-soporte).'] };
+const STEP = { champ: ['Campeones en su línea', () => 'Win rate suavizado de cada campeón en su línea (partidas pro), tu equipo menos el rival.'], lane: ['Matchups de línea', () => 'Resultado histórico de cada enfrentamiento directo en línea.'], syn: ['Sinergias', () => 'Dúos históricos (jungla-mid, ADC-soporte, top-jungla, mid-ADC, mid-soporte).'] };
 function resultView() {
   const st = D.st, me = st.humanSide, ai = aiSide(), ev = D.result.ev, rp = ev.report, d = ev.diff, M = S.PM.st;
   const mood = 'think';
-  const msg = `Aquí tienes los datos. <b>No voy a decirte quién gana</b>: los datos de partidas pro solo ven campeones por línea, enfrentamientos directos y dúos, y no ven teamfights, engage, escalado ni cómo se anulan las composiciones. Como referencia, el modelo daría ${pct(ev.pWin, 1)} a tu equipo, pero <b>${pp(ev.steps[0].pp)} pp son solo por el lado del mapa</b>. Lee la tabla y valóralo tú.`;
+  const msg = `Aquí tienes los datos. <b>No voy a decirte quién gana</b>: los datos de partidas pro solo ven campeones por línea, enfrentamientos directos y dúos, y no ven teamfights, engage, escalado ni cómo se anulan las composiciones. Como referencia, el modelo daría ${pct(ev.pWin, 1)} a tu equipo (sin contar el lado del mapa). Lee la tabla y valóralo tú.`;
 
   const steps = ev.steps.map((s) => `<div class="wf2"><span>${STEP[s.k][0]}<small>${STEP[s.k][1](me)}</small></span><b class="${s.pp >= 0 ? 'up' : 'dn'}">${pp(s.pp)} pp</b></div>`).join('');
   const wf = `<div class="wf2 base"><span>Punto de partida<small>50% antes de tener en cuenta nada</small></span><b>50.0%</b></div>${steps}<div class="wf2 tot"><span>Probabilidad final de ganar</span><b class="${d >= 0 ? 'up' : 'dn'}">${pct(ev.pWin, 1)}</b></div>
