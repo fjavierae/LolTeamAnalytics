@@ -5,6 +5,8 @@
 import { S, champ } from './core.js';
 import { counterStyles, planContribution } from './plans.js';
 import { ogMeta, ogBanned } from './opggdata.js';
+import { functionsOf } from './champroles.js';
+import { idKey } from './compsets.js';
 
 const TAGW = { Tank: { d: 1, u: 3, c: 2, m: 1, ut: 1 }, Fighter: { d: 2, u: 2, c: 1, m: 2, ut: 0 }, Assassin: { d: 3, u: 0, c: 0, m: 3, ut: 0 }, Mage: { d: 3, u: 0, c: 1, m: 1, ut: 1 }, Marksman: { d: 3, u: 0, c: 0, m: 1, ut: 0 }, Support: { d: 1, u: 1, c: 2, m: 1, ut: 3 } };
 
@@ -30,9 +32,10 @@ export function compProfile(ids) {
   const ps = list.map((id) => ({ id, p: profOf(id) }));
   const wsum = ps.reduce((s, x) => s + Math.max(1, x.p.d), 0) || 1;
   const ad = ps.reduce((s, x) => s + x.p.ad * Math.max(1, x.p.d), 0) / wsum;
-  const tanky = ps.filter((x) => x.p.u >= 2).length;
+  const fn = list.map((id) => functionsOf(idKey(champ(id))) || {}), main = (k) => fn.filter((f) => f[k] >= 1).length;
+  const tanky = fn.filter((f) => f.front >= 0.5).length;
   const cc = ps.reduce((s, x) => s + x.p.c, 0), mob = ps.reduce((s, x) => s + x.p.m, 0);
-  const engagers = ps.filter((x) => x.p.c >= 2 && (x.p.u >= 2 || x.p.m >= 2)).length;
+  const engagers = fn.filter((f) => f.engage >= 0.5).length;
   const assassins = ps.filter((x) => x.p.tag === 'Assassin').length;
   const ranged = ps.filter((x) => (x.p.tag === 'Mage' || x.p.tag === 'Marksman') && x.p.u <= 1).length;
   const flags = [];
@@ -41,8 +44,8 @@ export function compProfile(ids) {
     if (tanky === 0) flags.push('nofront'); else if (tanky >= 2) flags.push('front');
     if (cc >= 2 * n + 1) flags.push('cc');
     if (engagers >= 2) flags.push('engage');
-    if (assassins >= 2 || (mob >= 2 * n + 1 && tanky <= 1)) flags.push('dive');
-    if (ranged >= 3 && tanky <= 1) flags.push('poke');
+    if (main('dive') >= 2) flags.push('dive');
+    if (main('poke') >= 2) flags.push('poke');
   }
   return { n, ad, ap: 1 - ad, tanky, cc, mob, engagers, assassins, ranged, flags };
 }

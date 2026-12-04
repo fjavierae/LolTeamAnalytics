@@ -2,7 +2,7 @@
 // qué vigilar, qué comprar, línea a línea (la bot siempre dúo contra dúo) y los enfriamientos del duelo.
 import { S, ROLES, ROLE_NAME, esc, champ, cimg, pname, pct } from './core.js';
 import { roleOf, inParty } from './analytics.js';
-import { styleOf, planName, planIcon, advantage, contributes, traits } from './plans.js';
+import { styleOf, planName, planIcon, advantage, contributes, coverage } from './plans.js';
 import { LESSONS } from './learn.js';
 import { compProfile, adviceAgainst } from './comp.js';
 import { cooldownPanel } from './cooldowns.js';
@@ -14,14 +14,22 @@ const sm = (o, K = 6) => (o.w + K * 0.5) / (o.g + K);
 
 // qué le falta a un equipo, en palabras (solo hechos de la composición)
 export function gaps(ids) {
-  const C = compProfile(ids), T = ids.filter(Boolean).map(traits), out = [];
+  const C = compProfile(ids), out = [];
   if (C.n < 3) return out;
-  if (!T.some((t) => t.front)) out.push('no hay frontline: nadie aguanta el primer golpe');
-  if (!T.some((t) => t.eng)) out.push('no hay iniciador claro: cuesta forzar peleas');
+  const cv = Object.fromEntries(coverage(ids).map((x) => [x.key, x.level]));
+  if (cv.front === 'no') out.push('no hay frontline: nadie aguanta el primer golpe');
+  if (cv.engage === 'no') out.push('no hay engage fiable: cuesta forzar peleas');
+  if (cv.dps === 'no') out.push('falta daño sostenido: las peleas largas os perjudican');
   if (C.ad >= 0.75) out.push('casi todo el daño es físico: con armadura os paran');
   if (C.ad <= 0.25) out.push('casi todo el daño es mágico: con resistencia mágica os paran');
-  if (!T.some((t) => t.ranged)) out.push('sin daño a distancia: asediar torres costará');
+  if (cv.poke === 'no') out.push('sin poke ni asedio: tirar torres defendidas costará');
   return out;
+}
+
+function checklist(ours, theirs) {
+  const A = coverage(ours), B = coverage(theirs), name = { ok: 'Cubierto', mid: 'A medias', no: 'No' };
+  const cell = (x) => `<span class="chip2 ${x.level === 'ok' ? 'good' : x.level === 'mid' ? 'warn' : 'bad'}">${name[x.level]}</span> ${x.who.slice(0, 4).map((w) => `<span class="pg-w ${w.v >= 1 ? 'main' : ''}" title="${esc(champ(w.id).name)}: ${w.v >= 1 ? 'función principal' : w.v >= 0.5 ? 'secundaria' : 'condicionada'}">${cimg(w.id, 'xs')}</span>`).join('')}`;
+  return `<section class="panel"><header><h3>Cobertura de funciones</h3><span>Borde dorado: función principal del campeón</span></header><table class="tbl dense"><thead><tr><th>Función</th><th>Vosotros</th><th>Rival</th></tr></thead><tbody>${A.map((x, i) => `<tr><td>${x.label}</td><td>${cell(x)}</td><td>${cell(B[i])}</td></tr>`).join('')}</tbody></table></section>`;
 }
 
 function compCard(title, ids, side) {
@@ -87,8 +95,9 @@ export function pregameHtml({ ours, theirs, mePi, loading, rerender }) {
   return `<div class="pg"><div class="pg-head"><div><small>${loading ? 'La partida está cargando' : 'Con el draft actual'}</small><h2>Informe antes de la partida</h2></div><button class="btn primary" data-act="cd-close">Volver al draft</button></div>
     <div class="pg-vs">${compCard('Vuestro equipo', ours, 'us')}${compCard('Equipo rival', theirs, 'foe')}</div>
     ${howToWin(ours, theirs)}
+    ${checklist(ours, theirs)}
     ${lanes(ours, theirs)}
     ${shopping(theirs)}
     ${cooldownPanel({ ours, theirs, mePi, rerender })}
-    <p class="hint">Las posiciones del rival se deducen de sus campeones. Los estilos de composición son reglas generales del juego, no estadísticas.</p></div>`;
+    <p class="hint">Las posiciones del rival se deducen de sus campeones. Las funciones de cada campeón y los estilos son juicio de juego, no estadísticas.</p></div>`;
 }

@@ -1263,3 +1263,4 @@ body.v-board .pg-legal{display:none}
 .pg-verdict{padding:10px 14px;border-left:3px solid var(--gold);background:rgba(255,255,255,.03);font-weight:600}.pg-verdict.good{border-color:var(--win)}.pg-verdict.bad{border-color:var(--loss)}
 @media (max-width:1100px){.pg-vs{grid-template-columns:1fr}}
 .pg-t{display:flex;align-items:center;gap:8px}.pg-wr b{display:block;font-size:15px}.pg-wr small{color:var(--mut)}.pg .mv-q{margin-top:6px}.pg-verdict{margin-bottom:14px}
+.pg-w{display:inline-block;margin-left:4px;opacity:.6;border:2px solid transparent;border-radius:6px;line-height:0;vertical-align:middle}.pg-w.main{opacity:1;border-color:var(--gold)}

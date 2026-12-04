@@ -4,7 +4,8 @@
 import { S, champ } from './core.js';
 import { profOf } from './comp.js';
 import { LESSONS, MATRIX } from './learn.js';
-import { ENCHANTERS, PROTECTORS, DIVE_MARKSMEN, ENGAGERS, idKey } from './compsets.js';
+import { ENCHANTERS, idKey } from './compsets.js';
+import { functionsOf, FUNCS } from './champroles.js';
 
 // planes que se pueden elegir; el resto de estilos (escalado, wombo, sustain) se usan para reconocer al rival
 export const PLAN_KEYS = ['engage', 'poke', 'protect', 'pick', 'dive', 'split'];
@@ -19,8 +20,7 @@ function classic(k) { // campeones clásicos de cada estilo (los de la sección 
   return exSets[k] || new Set();
 }
 
-// rasgos de un campeón relevantes para componer
-// peel = utilidad alta y poco daño propio (un mago con escudo no es un enchanter)
+// rasgos de un campeón: salen de la tabla de funciones (champroles.js) con su nivel: 1 principal, 0,5 secundaria, 0,25 condicionada
 let trCache = new Map(), trFor = null;
 export function traits(id) {
   if (trFor !== S.prof) { trCache = new Map(); trFor = S.prof; }
@@ -29,43 +29,50 @@ export function traits(id) {
   trCache.set(id, t);
   return t;
 }
+// campeón que aún no está en la tabla (nuevo): solo se le da cobertura condicionada según su etiqueta, nunca principal
+function unknownFunctions(tag) {
+  const by = { Tank: ['front', 'engage'], Fighter: ['front', 'dive'], Assassin: ['burst', 'pick'], Mage: ['burst', 'poke'], Marksman: ['dps'], Support: ['utility', 'peel'] }[tag] || [];
+  return Object.fromEntries(by.map((k) => [k, 0.25]));
+}
 function traitsRaw(id) {
-  const p = profOf(id), c = champ(id), nm = norm(c.nameEn || c.name || c.id), idn = norm(c.id);
-  const ck = idKey(c), ench = ENCHANTERS.has(ck), prot = PROTECTORS.has(ck), diver = DIVE_MARKSMEN.has(ck);
-  const starter = ENGAGERS.has(ck);
-  const sig = (k) => (k === 'dive' && diver) || (k === 'engage' && starter) || classic(k).has(nm) || classic(k).has(idn);
+  const p = profOf(id), c = champ(id), nm = norm(c.nameEn || c.name || c.id), idn = norm(c.id), ck = idKey(c);
+  const known = functionsOf(ck), f = known || unknownFunctions(p.tag);
+  const lv = (k) => f[k] || 0;
+  const sig = (k) => classic(k).has(nm) || classic(k).has(idn);
+  const marksman = p.tag === 'Marksman';
   return {
-    eng: starter || (p.c >= 2 && (p.u >= 2 || p.m >= 2)), assassin: p.tag === 'Assassin', front: p.u >= 2, ranged: (p.tag === 'Marksman' || p.tag === 'Mage') && p.u <= 1,
-    marksman: p.tag === 'Marksman', carry: p.tag === 'Marksman' && !diver, mage: p.tag === 'Mage', peel: ench || prot || (p.ut >= 2 && p.d <= 2), enchanter: ench, protector: prot || (p.ut >= 2 && p.d <= 2 && !(c.tags || []).includes('Support')), burst: p.tag === 'Assassin' || (p.m >= 3 && p.d >= 3), mob: p.m >= 2, cc: p.c,
+    f, lv, known: !!known,
+    eng: lv('engage') >= 1, front: lv('front') >= 0.5, peel: lv('peel') >= 0.5, mob: lv('dive') >= 0.5 || p.m >= 3, cc: p.c,
+    ranged: lv('poke') >= 0.5 || ((marksman || p.tag === 'Mage') && lv('front') < 0.5), marksman, mage: p.tag === 'Mage', assassin: p.tag === 'Assassin',
+    // el carry al que se protege: su función central es el DPS sostenido y no es de entrar
+    carry: marksman && lv('dps') >= 1 && lv('dive') < 1, enchanter: ENCHANTERS.has(ck), protector: lv('peel') >= 0.5 && !ENCHANTERS.has(ck), burst: lv('burst') >= 1,
     sig: Object.fromEntries(['engage', 'poke', 'protect', 'pick', 'dive', 'split', 'scale', 'wombo', 'sustain'].map((k) => [k, sig(k)])),
   };
 }
 
-// requisitos de cada plan: [descripción de lo que falta, peso, cuenta de campeones que lo cumplen, cuántos hacen falta]
+// requisitos de cada plan: [lo que se necesita, peso, cuánto aporta un campeón (0-1), cobertura necesaria]
+const F = (k) => (t) => t.lv(k);
 const REQ = {
-  engage: [['iniciador con control', 2, (t) => t.eng, 2], ['frontline', 1.5, (t) => t.front, 2], ['daño a distancia', 1, (t) => t.ranged, 1]],
-  poke: [['mago o tirador de largo alcance', 2.5, (t) => t.ranged, 3], ['un cierre (engage)', 1, (t) => t.eng, 1], ['algo de peel', 0.5, (t) => t.peel, 1]],
-  // proteger al carry = un tirador + una enchanter de soporte + campeones de otras líneas que también protejan (Galio, Shen...) + algo de frontline
-  protect: [['un tirador al que proteger', 2, (t) => t.carry, 1], ['una enchanter de soporte (peel y escudos)', 2.5, (t) => t.enchanter, 1], ['protectores en otras líneas (tipo Galio o Shen)', 1.5, (t) => t.protector, 1], ['frontline', 1, (t) => t.front, 1]],
-  pick: [['asesino o campeón de caza', 2.5, (t) => t.burst, 2], ['control para atrapar', 1, (t) => t.cc >= 2, 2], ['movilidad', 1, (t) => t.mob, 3]],
-  dive: [['campeones de entrada rápida', 2.5, (t) => t.eng || t.burst, 2], ['movilidad', 1, (t) => t.mob, 3], ['una frontline que abra', 1, (t) => t.front, 1]],
-  split: [['un campeón de presión en línea (split)', 2.5, (t) => t.sig.split, 1], ['un iniciador para pelear 4v5 en el mapa', 1, (t) => t.eng, 1], ['movilidad', 1, (t) => t.mob, 2]],
+  engage: [['engage fiable', 2.5, F('engage'), 1.5], ['follow-up', 1.5, F('follow'), 2], ['frontline', 1.5, F('front'), 1.5], ['daño sostenido', 0.5, F('dps'), 1]],
+  poke: [['poke', 2.5, F('poke'), 2.5], ['asedio', 1.5, F('siege'), 1.5], ['disengage o control de zona', 1, (t) => Math.max(t.lv('disengage'), t.lv('zone')), 1]],
+  protect: [['un carry de daño sostenido al que proteger', 2, (t) => (t.carry ? 1 : 0), 1], ['una enchanter de soporte (peel y escudos)', 2.5, (t) => (t.enchanter ? 1 : 0), 1], ['protectores en otras líneas (tipo Galio o Shen)', 1.5, (t) => (t.enchanter ? 0 : t.lv('peel')), 0.5], ['frontline', 1, F('front'), 1]],
+  pick: [['capacidad de pick', 2.5, F('pick'), 2], ['burst para rematar', 1.5, F('burst'), 1.5], ['control de zona o utilidad', 0.5, (t) => Math.max(t.lv('zone'), t.lv('utility')), 1]],
+  dive: [['acceso a la retaguardia (dive)', 2.5, F('dive'), 2.5], ['engage o follow-up', 1.5, (t) => Math.max(t.lv('engage'), t.lv('follow')), 2], ['burst', 1, F('burst'), 1]],
+  split: [['presión lateral (split push)', 2.5, F('split'), 1], ['disengage o control de zona para aguantar 4 contra 5', 1.5, (t) => Math.max(t.lv('disengage'), t.lv('zone')), 1.5], ['asedio', 0.5, F('siege'), 1]],
 };
-// lo que va EN CONTRA de un plan: tener más de «max» campeones así lo desmonta (p. ej. dos asesinos no se pueden proteger)
+// lo que va EN CONTRA de un plan
 const PEN = {
-  protect: [['varios asesinos', 2, (t) => t.burst, 1]],
-  poke: [['demasiados tanques', 1.5, (t) => t.front, 2]],
-  dive: [['demasiado alcance sin entrada', 1.5, (t) => t.ranged, 2]],
-  engage: [['sin tanques ni iniciadores y mucho alcance', 1.5, (t) => t.ranged, 3]],
+  protect: [['varios que entran a la retaguardia: nadie se queda protegiendo', 2, (t) => t.lv('dive') >= 1, 1]],
+  poke: [['demasiados que quieren entrar', 1.5, (t) => t.lv('dive') >= 1, 2]],
 };
-// imprescindibles: sin esto el equipo NO es de ese estilo, por mucho que sume lo demás (Rell + Samira no es «proteger al carry»)
+// imprescindibles: sin cobertura PRINCIPAL suficiente el equipo no es de ese estilo
 const MUST = {
   protect: [[(t) => t.carry, 1], [(t) => t.enchanter, 1]],
-  engage: [[(t) => t.eng, 1]],
-  poke: [[(t) => t.ranged, 2]],
-  dive: [[(t) => t.eng || t.burst || t.sig.dive, 2]],
-  pick: [[(t) => t.sig.pick || t.assassin, 2]], // hace falta caza de verdad: ganchos, lazos o asesinos
-  split: [[(t) => t.sig.split, 1]],
+  engage: [[(t) => t.lv('engage') >= 1, 1]],
+  poke: [[(t) => t.lv('poke') >= 1, 1], [(t) => t.lv('poke') >= 0.5, 3]],
+  dive: [[(t) => t.lv('dive') >= 1, 2]],
+  pick: [[(t) => t.lv('pick') >= 1, 2]],
+  split: [[(t) => t.lv('split') >= 1, 1]],
 };
 const EMPTY_CREDIT = 0.35; // un hueco libre cuenta como probable de rellenar el requisito
 
@@ -74,22 +81,31 @@ export function planFit(plan, ids) {
   const picked = ids.filter(Boolean), empties = ids.length - picked.length, T = picked.map(traits);
   let got = 0, tot = 0;
   const missing = [];
-  for (const [label, w, test, need] of REQ[plan] || []) {
-    const have = T.filter((t) => test(t)).length;
+  for (const [label, w, score, need] of REQ[plan] || []) {
+    const have = T.reduce((s, t) => s + score(t), 0);
     const eff = Math.min(1, (have + EMPTY_CREDIT * empties) / need);
     got += w * eff; tot += w;
-    if (have < need) missing.push({ label, need: need - have });
+    if (have < need) missing.push({ label, need: Math.ceil(need - have) });
   }
   let pen = 0;
   for (const [, w, test, max] of PEN[plan] || []) { const c = T.filter((t) => test(t)).length; if (c > max) pen += w * Math.min(1, (c - max) / 2); }
-  const sigN = T.filter((t) => t.sig[plan]).length;
-  const bonus = Math.min(0.2, sigN * 0.07);
-  // tres o más iniciadores reconocidos definen el equipo
-  const core = plan === 'engage' && T.filter((t) => t.sig.engage).length >= 2 ? 0.12 : 0;
+  const bonus = Math.min(0.1, T.filter((t) => t.sig[plan]).length * 0.04);
   const broken = (MUST[plan] || []).some(([test, need]) => T.filter((t) => test(t)).length + empties < need); // ni rellenando los huecos libres se cumple
-  const fit = Math.max(0, Math.min(1, (got - pen) / (tot || 1) + bonus + core));
+  const fit = Math.max(0, Math.min(1, (got - pen) / (tot || 1) + bonus));
   return { fit: broken ? Math.min(fit, 0.3) : fit, missing };
 }
+
+// cobertura funcional de un equipo, para enseñarla: por función, quién la cubre y con qué fuerza
+export const CHECKS = [['engage', 'Engage fiable', 1], ['follow', 'Follow-up', 1.5], ['front', 'Frontline', 1.5], ['peel', 'Peel para los carries', 1], ['dps', 'Daño sostenido', 1.5], ['burst', 'Daño explosivo', 1], ['poke', 'Poke o asedio', 1], ['disengage', 'Disengage', 0.5]];
+export function coverage(ids) {
+  const picked = ids.filter(Boolean);
+  return CHECKS.map(([k, label, need]) => {
+    const who = picked.map((id) => ({ id, v: k === 'poke' ? Math.max(traits(id).lv('poke'), traits(id).lv('siege')) : traits(id).lv(k) })).filter((x) => x.v > 0).sort((a, b) => b.v - a.v);
+    const total = who.reduce((s, x) => s + x.v, 0);
+    return { key: k, label, who, total, level: total >= need ? 'ok' : total >= need / 2 ? 'mid' : 'no' };
+  });
+}
+export const funcName = (key) => (Object.values(FUNCS).find((x) => x[0] === key) || ['', key])[1];
 
 // desempate: si dos planes encajan igual, gana el más específico (un equipo con enchanter + tirador es «proteger», no solo «engage»)
 const SPEC = { protect: 0.04, pick: 0.02, poke: 0.02, dive: 0.01, split: 0, engage: 0 };
@@ -97,7 +113,9 @@ const SPEC = { protect: 0.04, pick: 0.02, poke: 0.02, dive: 0.01, split: 0, enga
 export function styleOf(ids) {
   if (ids.filter(Boolean).length < 3) return null;
   const all = ['engage', 'poke', 'protect', 'pick', 'dive', 'split'];
-  const sc = all.map((k) => [k, planFit(k, ids.filter(Boolean)).fit]).sort((a, b) => b[1] + SPEC[b[0]] - (a[1] + SPEC[a[0]]));
+  // si varios encajan igual, pesa cuántos tienen como función PRINCIPAL la que define cada estilo
+  const T = ids.filter(Boolean).map(traits), core = (k) => 0.012 * T.filter((t) => t.lv(k === 'protect' ? 'peel' : k) >= 1).length;
+  const sc = all.map((k) => [k, planFit(k, ids.filter(Boolean)).fit]).sort((a, b) => b[1] + SPEC[b[0]] + core(b[0]) - (a[1] + SPEC[a[0]] + core(a[0])));
   return sc[0][1] >= 0.62 ? { key: sc[0][0], fit: sc[0][1] } : null;
 }
 
@@ -120,17 +138,17 @@ function reach(plan, members, ours) {
   }
   return n ? ok / n : 1;
 }
-// ¿este campeón aporta a algún requisito del plan? (número de requisitos que cumple)
-// etiquetas de los requisitos del plan que cumple el campeón (para explicar por qué encaja)
+// ¿qué aporta este campeón al plan? (requisitos que cubre al menos de forma secundaria)
 export function contributes(plan, id) {
   const t = traits(id);
-  const out = (REQ[plan] || []).filter(([, , test]) => test(t)).map(([label]) => label);
+  const out = (REQ[plan] || []).filter(([, , score]) => score(t) >= 0.5).map(([label]) => label);
   if (t.sig[plan]) out.push('campeón clásico de este estilo');
   return out;
 }
 export function planContribution(plan, id) {
   const t = traits(id);
-  return (REQ[plan] || []).filter(([, , test]) => test(t)).length + (t.sig[plan] ? 1 : 0);
+  // continuo (cuenta el nivel de cada función), para no empatar a todos los que «cumplen»
+  return (REQ[plan] || []).reduce((s, [, w, score]) => s + score(t) * (w / 2.5), 0) + (t.sig[plan] ? 0.75 : 0);
 }
 
 // Evaluación de todos los planes: encaje con lo elegido, ventaja contra el rival y alcance con los campeones de cada jugador

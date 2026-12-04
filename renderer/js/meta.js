@@ -1,6 +1,7 @@
 // Meta profesional (datos de Leaguepedia): qué se juega, qué gana y qué arquetipos de composición dominan
 import { S, ROLES, champ } from './core.js';
-import { ENCHANTERS, DIVE_MARKSMEN, idKey } from './compsets.js';
+import { ENCHANTERS, idKey } from './compsets.js';
+import { functionsOf } from './champroles.js';
 
 const norm = (s) => String(s || '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]/g, '');
 
@@ -23,14 +24,13 @@ export const ARCH = {
 };
 
 export function archetype(ids) {
-  const t = { Tank: 0, Fighter: 0, Mage: 0, Assassin: 0, Marksman: 0, Support: 0 };
-  ids.forEach((id) => { const tag = (champ(id).tags || [])[0]; if (tag in t) t[tag]++; });
-  if (t.Assassin >= 2) return 'pick';
-  if (t.Tank >= 2) return 'engage';
-  if (t.Mage >= 2) return 'poke';
-  // proteger al carry exige un tirador que no sea de entrada Y una enchanter de verdad
-  const carry = ids.some((id) => { const c = champ(id); return (c.tags || [])[0] === 'Marksman' && !DIVE_MARKSMEN.has(idKey(c)); });
-  if (carry && ids.some((id) => ENCHANTERS.has(idKey(champ(id)))) && t.Tank + t.Fighter >= 1) return 'protect';
+  const F = ids.map((id) => ({ c: champ(id), f: functionsOf(idKey(champ(id))) || {} }));
+  const sum = (k) => F.reduce((s, x) => s + (x.f[k] || 0), 0), main = (k) => F.filter((x) => x.f[k] >= 1).length;
+  const carry = F.some((x) => (x.c.tags || [])[0] === 'Marksman' && x.f.dps >= 1 && !(x.f.dive >= 1));
+  if (carry && F.some((x) => ENCHANTERS.has(idKey(x.c))) && sum('front') >= 1) return 'protect';
+  if (main('engage') >= 1 && sum('engage') >= 1.5 && sum('front') >= 1.5) return 'engage';
+  if (main('pick') >= 2 && sum('burst') >= 1.5) return 'pick';
+  if (main('poke') >= 1 && sum('poke') >= 2) return 'poke';
   return 'balanced';
 }
 

@@ -32,3 +32,24 @@ test('composiciones: Renekton, Lee Sin, Galio, Samira y Rell es de pelea, no de 
   const s = styleOf([9, 10, 11, 4, 5]);
   assert.ok(s && ['engage', 'dive'].includes(s.key), JSON.stringify(s));
 });
+
+test('funciones: las correcciones de la metodología se cumplen', async () => {
+  const { functionsOf } = await import('../renderer/js/champroles.js');
+  for (const k of ['evelynn', 'xayah', 'kassadin', 'vex', 'samira']) assert.ok(!(functionsOf(k).front >= 0.5), k + ' no es frontline');
+  assert.equal(functionsOf('caitlyn').engage, undefined);
+  assert.equal(functionsOf('vayne').engage, undefined);
+  assert.equal(functionsOf('vayne').dps, 1);
+  assert.equal(functionsOf('ziggs').engage, undefined);
+  assert.ok(!(functionsOf('taric').engage >= 1));
+  assert.equal(functionsOf('noexiste'), null);
+});
+
+test('funciones: cada campeón de la tabla usa solo funciones definidas y no se repiten', async () => {
+  const { TABLE, FUNCS } = await import('../renderer/js/champroles.js');
+  for (const [k, row] of Object.entries(TABLE)) {
+    assert.equal(row.split('|').length, 3, k);
+    const letters = row.replaceAll('|', '').split('');
+    assert.ok(letters.every((l) => FUNCS[l]), k);
+    assert.equal(new Set(letters).size, letters.length, k + ' repite función');
+  }
+});

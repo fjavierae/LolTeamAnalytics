@@ -156,7 +156,7 @@ test('planes de composición: encaje, estilo rival, ventaja y cambio de plan', a
   S.dplan = 'poke';
   const ap = PL.activePlan(ev); assert.equal(ap.cur.key, 'poke'); assert.ok(ap.switchTo && ap.switchTo.key === ev.best.key);
   S.dplan = 'auto'; assert.equal(PL.activePlan(ev).cur.key, ev.best.key);
-  assert.ok(PL.contributes('engage', id('Ornn')).includes('iniciador con control')); assert.deepEqual(PL.contributes('engage', id('Ashe')), ['daño a distancia']);
+  assert.ok(PL.contributes('engage', id('Ornn')).includes('engage fiable')); assert.deepEqual(PL.contributes('engage', id('Ashe')), ['daño sostenido']);
   assert.ok(PL.planBonus([...eng, null, null], pk, 'engage') > 0);
 });
 
@@ -478,11 +478,11 @@ test('estilo de la composición: un equipo de asesinos + mago no es «proteger a
   assert.notEqual((PL.styleOf(asesinos) || {}).key, 'protect');
   assert.ok(fits.pick > fits.protect, 'encaja mejor como pick / cazadores');
   // un protect de verdad: tirador + enchanter + frontline y sin asesinos
-  S.prof[id('Ornn')] = P('kPhysical', 2, 3, 2, 1, 3); // protector de otra línea (como Galio o Shen)
-  const protect = [id('Ornn'), id('Sett'), id('Jinx'), id('Lulu')];
+  if (!Object.values(S.champs).some((c) => c.id === 'Galio')) S.champs[9200] = { key: 9200, id: 'Galio', name: 'Galio', nameEn: 'Galio', tags: ['Tank', 'Mage'] };
+  const protect = [id('Galio'), id('Sett'), id('Jinx'), id('Lulu')];
   assert.equal((PL.styleOf(protect) || {}).key, 'protect');
   assert.ok(PL.contributes('protect', id('Lulu')).some((l) => l.includes('enchanter')), 'Lulu es la enchanter');
-  assert.ok(PL.contributes('protect', id('Ornn')).some((l) => l.includes('Galio')), 'un tanque con utilidad es protector de otra línea');
+  assert.ok(PL.contributes('protect', id('Galio')).some((l) => l.includes('Galio')), 'Galio es protector de otra línea');
   // sin enchanter de soporte no es proteger al carry, aunque haya un tirador y un mago con escudo
   const sinEnchanter = [id('Ornn'), id('Sett'), id('Jinx'), id('Lux')];
   assert.ok(PL.planFit('protect', sinEnchanter).fit < PL.planFit('protect', protect).fit, 'sin enchanter encaja menos');

@@ -96,7 +96,7 @@ test('plan: las revisiones del coach siempre devuelven mensajes con estado de á
 test('meta: arquetipos y estadísticas por línea', async () => {
   const M = await import('../renderer/js/meta.js');
   const ids = Object.values(S.champs);
-  const assassins = [ids[0], ids[1], ids[2], ids[3], ids[4]].map((c) => { c.tags = ['Assassin']; return c.key; });
+  const assassins = ['Zed', 'Talon', 'Khazix', 'Rengar', 'Akali'].map((n, i) => { const c = ids.find((x) => x.id === n); if (c) return c.key; S.champs[9100 + i] = { key: 9100 + i, id: n, name: n, nameEn: n, tags: ['Assassin'] }; return 9100 + i; });
   assert.equal(M.archetype(assassins), 'pick');
   const raw = { games: [{ t: 'LCK 2026', d: '2026-11-01', p: '16.22', w: 1, p1: ['Ornn', 'Viego', 'Ahri', 'Jinx', 'Lulu'], p2: ['Sett', 'LeeSin', 'Sylas', 'Kaisa', 'Nautilus'], b1: ['Zed'], b2: ['Yasuo'] }] };
   const meta = M.computeMeta(raw);
