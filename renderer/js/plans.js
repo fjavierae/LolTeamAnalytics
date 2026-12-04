@@ -70,7 +70,7 @@ const PEN = {
 };
 // imprescindibles: sin cobertura PRINCIPAL suficiente el equipo no es de ese estilo
 const MUST = {
-  protect: [[(t) => t.carry, 1], [(t) => t.enchanter, 1]],
+  protect: [[(t) => t.carry, 1], [(t) => t.enchanter, 1], [(t) => t.lv('peel') >= 0.5, 2]], // peel imprescindible: la enchanter y al menos otro que proteja
   engage: [[(t) => t.lv('engage') >= 1, 1]],
   poke: [[(t) => t.lv('poke') >= 1, 1], [(t) => t.lv('poke') >= 0.5, 3]],
   dive: [[(t) => t.lv('dive') >= 1, 2]],

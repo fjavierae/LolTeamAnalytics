@@ -27,7 +27,7 @@ export function archetype(ids) {
   const F = ids.map((id) => ({ c: champ(id), f: functionsOf(idKey(champ(id))) || {} }));
   const sum = (k) => F.reduce((s, x) => s + (x.f[k] || 0), 0), main = (k) => F.filter((x) => x.f[k] >= 1).length;
   const carry = F.some((x) => (x.c.tags || [])[0] === 'Marksman' && x.f.dps >= 1 && !(x.f.dive >= 1));
-  if (carry && F.some((x) => ENCHANTERS.has(idKey(x.c))) && sum('front') >= 1) return 'protect';
+  if (carry && F.some((x) => ENCHANTERS.has(idKey(x.c))) && F.filter((x) => x.f.peel >= 0.5).length >= 2 && sum('front') >= 1) return 'protect';
   if (main('engage') >= 1 && sum('engage') >= 1.5 && sum('front') >= 1.5) return 'engage';
   if (main('pick') >= 2 && sum('burst') >= 1.5) return 'pick';
   if (main('poke') >= 1 && sum('poke') >= 2) return 'poke';

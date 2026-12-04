@@ -95,3 +95,10 @@ test('IA del duelo: solo los combos fuertes son amenaza, y más contra quien no 
   assert.equal(AI.comboThreat([], [803], 801).v, 0, 'sin compañero no hay amenaza');
   assert.ok(AI.comboThreat([800], [803], 801).v > AI.comboThreat([800], [804, 805], 801).v, 'con disengage preocupa menos');
 });
+
+test('proteger al carry: la enchanter sola no basta, hace falta otro que haga peel', () => {
+  mk(900, 'Rumble', ['Fighter']); mk(901, 'Zac', ['Tank']); mk(902, 'Vayne', ['Marksman']); mk(903, 'Draven', ['Marksman']); mk(904, 'Sona', ['Support']); mk(905, 'Braum', ['Support', 'Tank']);
+  assert.notEqual((styleOf([900, 901, 902, 903, 904]) || {}).key, 'protect');
+  assert.ok(planFit('protect', [900, 901, 902, 903, 904]).fit <= 0.3);
+  assert.ok(planFit('protect', [900, 905, 902, 903, 904]).fit > 0.62);
+});
