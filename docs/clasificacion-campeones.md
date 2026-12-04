@@ -44,7 +44,7 @@ Los niveles son los mismos que en funciones tácticas: **Principal**, **Secundar
 
 ## Reglas para el analizador estratégico
 
-- **Wombo-combo es un sistema de sinergias, no una función que se suma.** Una combinación necesita quien la prepare (levantar, inmovilizar o agrupar), otro que la ejecute sobre eso y daño posterior. Las preparaciones, ejecuciones y parejas de sinergia directa están en `renderer/js/wombo.js`. Se muestra como «claro», «posible» o «sin wombo-combo». (Sustituye al umbral por puntos de la revisión 3.)
+- **Wombo-combo es un sistema de sinergias, no una función que se suma.** Una combinación necesita quien la prepare (levantar, inmovilizar o agrupar), otro que la ejecute sobre eso y daño posterior. Las preparaciones, ejecuciones y parejas de sinergia directa están en `renderer/js/wombo.js`. Se muestra como «claro», «de tres», «posible» o «sin wombo-combo». Los preparadores se contrastaron con las descripciones oficiales de las habilidades (auditoría del 4-12-2026). (Sustituye al umbral por puntos de la revisión 3.)
 - **Teamfight y Skirmish:** se muestran por equipo en el informe previo como suma ponderada de niveles (Principal = 1; Secundaria = 0,5; Condicional = 0,25). Es afinidad estimada, no una predicción.
 - **Coherencia entre funciones y afinidades:** una función Principal normalmente debe reflejarse en la afinidad equivalente cuando la relación sea directa; las excepciones se explican en Notas.
 - **Afinidades no excluyentes:** un campeón puede tener varias; «Sin especialización marcada» solo cuando ninguna encaje de forma relevante.

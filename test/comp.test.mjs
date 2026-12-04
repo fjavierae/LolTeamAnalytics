@@ -76,3 +76,13 @@ test('sugerencias: se premia al campeón que completa un combo y se propone bane
   assert.equal(comboGain([], 601).gain, 0, 'sin compañeros no hay combo');
   assert.ok(comboGain([600, 601, 602], 603).gain < 0.5, 'con un combo claro ya montado, otro aporta poco');
 });
+
+test('wombo-combo: tríos y datos auditados', async () => {
+  const { womboOf, comboGain, SETUP } = await import('../renderer/js/wombo.js');
+  assert.ok(SETUP.neeko.includes('air'), 'la definitiva de Neeko levanta');
+  mk(700, 'JarvanIV', ['Tank']); mk(701, 'Orianna', ['Mage']); mk(702, 'MissFortune', ['Marksman']); mk(703, 'Malphite', ['Tank']); mk(704, 'Rumble', ['Mage']);
+  const w = womboOf([700, 701, 702]);
+  assert.equal(w.level, 'real'); assert.ok(w.trio);
+  assert.match(comboGain([700, 701], 702).text, /combo de tres/);
+  assert.ok(womboOf([703, 704]).chains.length, 'un levantamiento en área también sirve a quien pide inmovilizados');
+});
