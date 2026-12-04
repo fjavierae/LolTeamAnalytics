@@ -55,7 +55,7 @@ export const TRIOS = [
   ['rell', 'kennen', 'missfortune', 'Rell agrupa, Kennen entra con su tormenta y Miss Fortune remata'],
 ];
 // quienes llevan la definitiva de Orianna encima al entrar (la bola viaja con el que se lanza)
-const CARRIERS = new Set(['monkeyking', 'jarvaniv', 'malphite', 'hecarim', 'nocturne', 'zac', 'camille', 'yasuo', 'diana', 'rakan']);
+export const CARRIERS = new Set(['monkeyking', 'jarvaniv', 'malphite', 'hecarim', 'nocturne', 'zac', 'camille', 'yasuo', 'diana', 'rakan']);
 
 const nm = (id) => champ(id).name;
 // cadenas de combo de un equipo: { setup, payoff, direct, text }

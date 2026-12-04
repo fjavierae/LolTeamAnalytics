@@ -9,8 +9,9 @@ import { contributes, planName, evaluatePlans, activePlan } from './plans.js';
 import { profOf, compProfile, fitAgainst, adviceAgainst } from './comp.js';
 import { PAIRS, PAIR_NAME } from './promodel.js';
 import { styleOf } from './plans.js';
+import { champTacticHtml } from './champtactic.js';
 
-export const CK_TABS = [['why', 'Por qué'], ['tips', 'Consejos'], ['abil', 'Habilidades'], ['build', 'Build'], ['duel', 'Duelo']];
+export const CK_TABS = [['why', 'Por qué'], ['role', 'Funciones'], ['tips', 'Consejos'], ['abil', 'Habilidades'], ['build', 'Build'], ['duel', 'Duelo']];
 S.ck = S.ck || { open: false, id: null, tab: 'tips', data: {}, loading: false, error: '' };
 const TAG_ES = { Tank: 'Tanque', Fighter: 'Luchador', Mage: 'Mago', Assassin: 'Asesino', Marksman: 'Tirador', Support: 'Soporte' };
 const pc = (v) => Math.round(v * 100) + '%';
@@ -138,6 +139,7 @@ export function ckPanel(rerender) {
   const meter = (l, v) => `<span class="ck-m"><small>${l}</small><b><i style="width:${Math.round(v / 3 * 100)}%"></i></b></span>`;
   let body;
   if (O.tab === 'why') body = whyTab(ctx, plan);
+  else if (O.tab === 'role') body = champTacticHtml(O.id, true);
   else if (!d && !O.error) body = '<div class="empty sm">Cargando la ficha…</div>';
   else if (O.error) body = `<div class="empty sm">${esc(O.error)}</div>`;
   else if (O.tab === 'abil') body = abilTab(d);

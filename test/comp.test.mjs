@@ -113,3 +113,11 @@ test('composiciones sin sentido: no siempre hay que clasificar', async () => {
   assert.equal(nonsenseOf([955, 956, 957, 958, 959]), null);
   assert.equal(nonsenseOf([950, 951, null, null, null]), null, 'con el draft a medias no se juzga');
 });
+
+test('ficha de campeón: funciones, perfil estratégico y combos', async () => {
+  const { champTacticHtml, champCombos } = await import('../renderer/js/champtactic.js');
+  mk(970, 'Malphite', ['Tank']); mk(971, 'Yasuo', ['Fighter']);
+  const h = champTacticHtml(970);
+  assert.match(h, /Principales/); assert.match(h, /Teamfight/); assert.match(h, /Sinergias directas/);
+  assert.ok(champCombos(970).direct.some((d) => d.b === 971));
+});

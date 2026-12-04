@@ -5,6 +5,7 @@ import { patchChampId, ensurePatches } from './patchview.js';
 import { ensureBuilds, buildsFor, runeOf, itemOf } from './probuilds.js';
 import { loadOtp, otpFor, spellName, otpProgText } from './otpbuilds.js';
 import { loadOg, ogPanelHtml } from './opggdata.js';
+import { champTacticHtml } from './champtactic.js';
 
 const panel = (t, s, b, c = '') => `<section class="panel ${c}"><header><h3>${t}</h3>${s ? `<span>${s}</span>` : ''}</header>${b}</section>`;
 S.ce = S.ce || { q: '', role: 'all', sel: null, data: {}, loading: false, error: '' };
@@ -145,7 +146,7 @@ function detail(key, rerender) {
   const st = d.stats, row = (l, a, b, dec = 0) => `<tr><td>${l}</td><td>${(+a).toFixed(dec)}</td><td>${b ? '+' + (+b).toFixed(dec === 0 ? 1 : dec) : ''}</td></tr>`;
   const stats = `<table class="tbl dense"><thead><tr><th>Estadística</th><th>Nivel 1</th><th>Por nivel</th></tr></thead><tbody>${row('Vida', st.hp, st.hpperlevel)}${row('Regen. de vida', st.hpregen, st.hpregenperlevel, 1)}${row(esc(d.resource), st.mp, st.mpperlevel)}${row('Armadura', st.armor, st.armorperlevel, 1)}${row('Resistencia mágica', st.spellblock, st.spellblockperlevel, 1)}${row('Daño de ataque', st.attackdamage, st.attackdamageperlevel, 1)}${row('Velocidad de ataque', st.attackspeed, st.attackspeedperlevel / 100 * st.attackspeed, 3)}${row('Alcance', st.attackrange, 0)}${row('Velocidad de movimiento', st.movespeed, 0)}</tbody></table>`;
 
-  return `${back}${head}${panel('Perfil', 'Cómo se juega', prof)}<div class="grid g2">${panel('Habilidades', 'Pasiva y Q W E R', abil)}<div class="stack">${panel('Consejos', 'Oficiales', tips)}${panel('Estadísticas base', '', stats)}</div></div>
+  return `${back}${head}${panel('Perfil', 'Cómo se juega', prof)}${panel('En una composición', 'Funciones, peleas y combos', champTacticHtml(key))}<div class="grid g2">${panel('Habilidades', 'Pasiva y Q W E R', abil)}<div class="stack">${panel('Consejos', 'Oficiales', tips)}${panel('Estadísticas base', '', stats)}</div></div>
     ${panel('Meta profesional', 'Dónde se juega y contra quién rinde', pro)}${(loadOg(rerender), ogPanelHtml(key))}${otpPanel(key, rerender)}${buildsPanel(key, rerender)}${panel('Vuestra experiencia', 'Con vuestras partidas', exp)}${panel('Cambios de parche recientes', 'Notas oficiales', `<div class="ce-hist">${hist}</div>`)}`;
 }
 
