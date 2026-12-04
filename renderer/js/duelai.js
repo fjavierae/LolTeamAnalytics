@@ -144,7 +144,7 @@ export function aiBan(st, side, diff, rng) {
   const foePicks = st.picks[other(side)], foePlan = foePicks.filter(Boolean).length >= 2 ? bestPlan(foePicks, st.picks[side]).key : null;
   const raw = [...ids].map((id) => ({
     id, d: desire(st, other(side), id) - 0.4 * desire(st, side, id),
-    h: counters.length ? Math.min(1, Math.max(...counters.map((x) => planContribution(x, id))) / 2) : 0,
+    h: counters.length ? Math.min(1, Math.max(...counters.map((x) => planContribution(x, id))) / 3.5) : 0, // sin tope temprano, para que no empaten
     f: foePlan ? Math.min(1, planContribution(foePlan, id) / 3) : 0,
   }));
   const dmax = Math.max(...raw.map((x) => x.d)), dmin = Math.min(...raw.map((x) => x.d)), span = dmax - dmin || 1;

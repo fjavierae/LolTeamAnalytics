@@ -5,7 +5,7 @@ import { S, champ } from './core.js';
 import { profOf } from './comp.js';
 import { LESSONS, MATRIX } from './learn.js';
 import { ENCHANTERS, idKey } from './compsets.js';
-import { functionsOf, FUNCS } from './champroles.js';
+import { functionsOf, strategyOf, FUNCS } from './champroles.js';
 
 // planes que se pueden elegir; el resto de estilos (escalado, wombo, sustain) se usan para reconocer al rival
 export const PLAN_KEYS = ['engage', 'poke', 'protect', 'pick', 'dive', 'split'];
@@ -38,10 +38,12 @@ function traitsRaw(id) {
   const p = profOf(id), c = champ(id), nm = norm(c.nameEn || c.name || c.id), idn = norm(c.id), ck = idKey(c);
   const known = functionsOf(ck), f = known || unknownFunctions(p.tag);
   const lv = (k) => f[k] || 0;
-  const sig = (k) => classic(k).has(nm) || classic(k).has(idn);
+  // la afinidad de composición de cada campeón (revisada) sustituye a las listas cortas de «clásicos»; sustain sigue con las de Aprender
+  const st = strategyOf(ck), aff = new Set(st.affinity);
+  const sig = (k) => (k === 'wombo' ? st.wombo >= 1 : k === 'sustain' ? classic(k).has(nm) || classic(k).has(idn) : aff.has(k));
   const marksman = p.tag === 'Marksman';
   return {
-    f, lv, known: !!known,
+    f, lv, known: !!known, strat: st,
     eng: lv('engage') >= 1, front: lv('front') >= 0.5, peel: lv('peel') >= 0.5, mob: lv('dive') >= 0.5 || p.m >= 3, cc: p.c,
     ranged: lv('poke') >= 0.5 || ((marksman || p.tag === 'Mage') && lv('front') < 0.5), marksman, mage: p.tag === 'Mage', assassin: p.tag === 'Assassin',
     // el carry al que se protege: su función central es el DPS sostenido y no es de entrar
@@ -105,6 +107,11 @@ export function coverage(ids) {
     return { key: k, label, who, total, level: total >= need ? 'ok' : total >= need / 2 ? 'mid' : 'no' };
   });
 }
+// teamfight y skirmish de un equipo: suma ponderada de niveles (afinidad estimada, no predicción)
+export function fightProfile(ids) {
+  const T = ids.filter(Boolean).map(traits), sum = (k) => T.reduce((s, t) => s + t.strat[k], 0);
+  return { n: T.length, teamfight: sum('teamfight'), skirmish: sum('skirmish') };
+}
 export const funcName = (key) => (Object.values(FUNCS).find((x) => x[0] === key) || ['', key])[1];
 
 // desempate: si dos planes encajan igual, gana el más específico (un equipo con enchanter + tirador es «proteger», no solo «engage»)
@@ -142,7 +149,7 @@ function reach(plan, members, ours) {
 export function contributes(plan, id) {
   const t = traits(id);
   const out = (REQ[plan] || []).filter(([, , score]) => score(t) >= 0.5).map(([label]) => label);
-  if (t.sig[plan]) out.push('campeón clásico de este estilo');
+  if (t.sig[plan]) out.push('afinidad con este estilo');
   return out;
 }
 export function planContribution(plan, id) {

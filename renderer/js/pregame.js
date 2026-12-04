@@ -2,7 +2,8 @@
 // qué vigilar, qué comprar, línea a línea (la bot siempre dúo contra dúo) y los enfriamientos del duelo.
 import { S, ROLES, ROLE_NAME, esc, champ, cimg, pname, pct } from './core.js';
 import { roleOf, inParty } from './analytics.js';
-import { styleOf, planName, planIcon, advantage, contributes, coverage } from './plans.js';
+import { styleOf, planName, planIcon, advantage, contributes, coverage, fightProfile } from './plans.js';
+import { womboOf } from './wombo.js';
 import { LESSONS } from './learn.js';
 import { compProfile, adviceAgainst } from './comp.js';
 import { cooldownPanel } from './cooldowns.js';
@@ -40,6 +41,16 @@ function compCard(title, ids, side) {
     <p class="mu-g">${les ? esc(les.idea) : 'Ninguna composición clásica encaja bien: jugad la fortaleza de cada línea en vez de forzar un guion.'}</p>
     <div class="pg-dmg" title="Reparto del daño"><i style="width:${Math.round(C.ad * 100)}%"></i></div><p class="pg-meta">Daño ${pct(C.ad)} físico · ${pct(C.ap)} mágico · ${C.tanky} frontline · ${C.engagers} iniciadores</p>
     ${who}${g.length ? `<ul class="pg-gap">${g.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div>`;
+}
+
+function fights(ours, theirs) {
+  const A = fightProfile(ours), B = fightProfile(theirs);
+  const bar = (label, a, b, hint) => { const max = Math.max(5, a, b), d = a - b, text = Math.abs(d) < 0.75 ? 'parejo' : d > 0 ? 'mejor vosotros' : 'mejor ellos'; return `<div class="pg-f"><b>${label}</b><span class="pg-fb us"><i style="width:${(a / max) * 100}%"></i></span><em>${a.toLocaleString('es-ES')} – ${b.toLocaleString('es-ES')}</em><span class="pg-fb foe"><i style="width:${(b / max) * 100}%"></i></span><small class="${Math.abs(d) < 0.75 ? '' : d > 0 ? 'up' : 'dn'}">${text}</small><p>${hint(d)}</p></div>`; };
+  const combo = (title, ids, side) => { const w = womboOf(ids); return `<div class="pg-wb ${side}"><small>${title}</small><h4>${w.label}</h4>${w.chains.slice(0, 3).map((c) => `<div class="pg-ch">${cimg(c.setup, 'sm')}<i>›</i>${cimg(c.payoff, 'sm')}<span><b>${c.direct ? 'Sinergia directa' : 'Compatible'}</b><small>${esc(c.text)}</small></span></div>`).join('') || '<p class="mu-g">No hay quien prepare y otro que lo aproveche.</p>'}${w.level === 'real' ? `<p class="mu-g">Daño posterior: ${w.follow.map((id) => esc(champ(id).name)).join(', ')}.</p>` : ''}${side === 'foe' && w.level !== 'no' ? '<p class="mu-g"><b>Para pararlo:</b> no os agrupéis antes de que gasten la preparación y guardad el disengage para ese momento.</p>' : ''}</div>`; };
+  return `<section class="panel"><header><h3>Peleas y wombo-combo</h3><span>Afinidad estimada, no una predicción</span></header>
+    ${bar('Teamfight 5 contra 5', A.teamfight, B.teamfight, (d) => (d >= 0.75 ? 'Agrupad y buscad la pelea completa junto a objetivos.' : d <= -0.75 ? 'Evitad la pelea de cinco: separadles y pelead en grupos pequeños o asediad.' : 'La pelea grupal está igualada: decide quién entra mejor.'))}
+    ${bar('Escaramuzas 2v2 y 3v3', A.skirmish, B.skirmish, (d) => (d >= 0.75 ? 'Buscad peleas pequeñas por visión y rotaciones tempranas.' : d <= -0.75 ? 'No aceptéis peleas pequeñas: moveos juntos.' : 'Escaramuzas igualadas: manda la ventaja de línea.'))}
+    <div class="pg-vs">${combo('Vuestro combo', ours, 'us')}${combo('Su combo', theirs, 'foe')}</div></section>`;
 }
 
 function howToWin(ours, theirs) {
@@ -95,6 +106,7 @@ export function pregameHtml({ ours, theirs, mePi, loading, rerender }) {
   return `<div class="pg"><div class="pg-head"><div><small>${loading ? 'La partida está cargando' : 'Con el draft actual'}</small><h2>Informe antes de la partida</h2></div><button class="btn primary" data-act="cd-close">Volver al draft</button></div>
     <div class="pg-vs">${compCard('Vuestro equipo', ours, 'us')}${compCard('Equipo rival', theirs, 'foe')}</div>
     ${howToWin(ours, theirs)}
+    ${fights(ours, theirs)}
     ${checklist(ours, theirs)}
     ${lanes(ours, theirs)}
     ${shopping(theirs)}

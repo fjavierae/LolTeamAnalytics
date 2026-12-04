@@ -53,3 +53,16 @@ test('funciones: cada campeón de la tabla usa solo funciones definidas y no se 
     assert.equal(new Set(letters).size, letters.length, k + ' repite función');
   }
 });
+
+test('wombo-combo: es una cadena entre campeones, no sumar daño en área', async () => {
+  const { womboOf } = await import('../renderer/js/wombo.js');
+  const ids = ['Malphite', 'Yasuo', 'Brand', 'Ziggs', 'Karthus', 'Amumu', 'MissFortune', 'Orianna', 'MonkeyKing'];
+  ids.forEach((n, i) => mk(500 + i, n, ['Mage']));
+  const k = (n) => 500 + ids.indexOf(n);
+  assert.equal(womboOf([k('Brand'), k('Ziggs'), k('Karthus')]).level, 'no', 'tres con área no son un wombo');
+  assert.equal(womboOf([k('Malphite')]).level, 'no', 'uno solo no garantiza nada');
+  const a = womboOf([k('Malphite'), k('Yasuo'), k('Brand')]);
+  assert.equal(a.level, 'real'); assert.ok(a.chains[0].direct);
+  assert.equal(womboOf([k('Amumu'), k('MissFortune')]).level, 'possible', 'sin daño posterior no está completo');
+  assert.ok(womboOf([k('MonkeyKing'), k('Orianna'), k('Ziggs')]).chains[0].direct);
+});
