@@ -102,3 +102,14 @@ test('proteger al carry: la enchanter sola no basta, hace falta otro que haga pe
   assert.ok(planFit('protect', [900, 901, 902, 903, 904]).fit <= 0.3);
   assert.ok(planFit('protect', [900, 905, 902, 903, 904]).fit > 0.62);
 });
+
+test('composiciones sin sentido: no siempre hay que clasificar', async () => {
+  const { nonsenseOf } = await import('../renderer/js/plans.js');
+  mk(950, 'Veigar', ['Mage']); mk(951, 'Syndra', ['Mage']); mk(952, 'Annie', ['Mage']); mk(953, 'Ziggs', ['Mage']); mk(954, 'Xerath', ['Mage']);
+  S.prof = { ...S.prof, ...Object.fromEntries([950, 951, 952, 953, 954].map((k) => [k, { dt: 'kMagic', d: 3, u: 0, c: 2, m: 1, ut: 1 }])) };
+  mk(955, 'Ornn', ['Tank']); mk(956, 'JarvanIV', ['Tank']); mk(957, 'Orianna', ['Mage']); mk(958, 'Jinx', ['Marksman']); mk(959, 'Lulu', ['Support']);
+  const bad = nonsenseOf([950, 951, 952, 953, 954]);
+  assert.ok(bad && bad.length >= 2, String(bad));
+  assert.equal(nonsenseOf([955, 956, 957, 958, 959]), null);
+  assert.equal(nonsenseOf([950, 951, null, null, null]), null, 'con el draft a medias no se juzga');
+});

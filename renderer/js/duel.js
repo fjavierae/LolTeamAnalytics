@@ -5,7 +5,7 @@ import { champProfile } from './analytics.js';
 import { planNameOf, SEQ, other, rngFrom, newState, apply, aiBan, aiPick, pickOptions, explainPick, banHints, scorePick, bestRoleFor, evalDraft, review, fits, bestAssignment, swapRoles, modelReady } from './duelai.js';
 import { PAIR_NAME } from './promodel.js';
 import { wrColor } from './charts.js';
-import { evaluatePlans, styleOf, advantage, planName, planIcon } from './plans.js';
+import { evaluatePlans, styleOf, advantage, planName, planIcon, nonsenseOf } from './plans.js';
 import { compProfile, FLAGS } from './comp.js';
 import { fights, checklist } from './pregame.js';
 
@@ -267,10 +267,11 @@ function resultView() {
   const cardOf = (team, foe, title) => {
     const ev = evaluatePlans(team, foe, []), E = styleOf(team), best = E ? { key: E.key, name: planName(E.key), fit: E.fit } : ev.best, C = compProfile(team);
     const adv = advantage(best.key, (styleOf(foe) || {}).key);
-    return { title, best, C, adv, initial: title === 'IA' ? D.st.aiPlan : D.st.myPlan };
+    const bad = nonsenseOf(team);
+    return { title, best, C, adv: bad ? 0 : adv, bad, initial: title === 'IA' ? D.st.aiPlan : D.st.myPlan };
   };
   const A1 = cardOf(mine, theirs, 'Tu equipo'), A2 = cardOf(theirs, mine, 'IA');
-  const compHtml = (X, other2) => `<div class="rs-team"><h4>${X.title}</h4><p class="ct-t"><span class="pl-i">${planIcon(X.best.key)}</span><b>${esc(planName(X.best.key))}</b> <small>encaje ${Math.round(X.best.fit * 100)}%</small></p>${X.initial ? `<p class="hint">${X.title === 'IA' ? 'La IA empezó con' : 'Empezaste con'}: <b>${esc(planNameOf(X.initial))}</b>${X.initial === X.best.key ? ' (lo mantuvo)' : ' · acabó adaptándose a otro estilo'}.</p>` : ''}
+  const compHtml = (X, other2) => `<div class="rs-team"><h4>${X.title}</h4>${X.bad ? `<p class="ct-t"><b class="pg-bad">✕ Sin sentido</b></p><p class="hint">No hay por dónde cogerlo: ${esc(X.bad.join('; '))}.</p>` : `<p class="ct-t"><span class="pl-i">${planIcon(X.best.key)}</span><b>${esc(planName(X.best.key))}</b> <small>encaje ${Math.round(X.best.fit * 100)}%</small></p>`}${X.initial ? `<p class="hint">${X.title === 'IA' ? 'La IA empezó con' : 'Empezaste con'}: <b>${esc(planNameOf(X.initial))}</b>${X.initial === X.best.key ? ' (lo mantuvo)' : ' · acabó adaptándose a otro estilo'}.</p>` : ''}
     <div class="nw-dm"><i class="ad" style="width:${Math.round(X.C.ad * 100)}%">${Math.round(X.C.ad * 100)}% físico</i><i class="ap" style="width:${Math.round(X.C.ap * 100)}%">${Math.round(X.C.ap * 100)}% mágico</i></div>
     <div class="chips">${X.C.flags.map((f) => `<span class="chip2 ${FLAGS[f].tone}">${FLAGS[f].name}</span>`).join('') || '<span class="chip2 mute">Equilibrada</span>'}</div>
     <p class="hint">${X.adv > 0 ? `Su estilo tiene <b>ventaja</b> sobre el de ${other2} según la matriz general.` : X.adv < 0 ? `Su estilo parte con <b>desventaja</b> frente al de ${other2} según la matriz general.` : `Sin ventaja clara de estilo frente a ${other2}.`}</p></div>`;

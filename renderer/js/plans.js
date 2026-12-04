@@ -2,7 +2,7 @@
 // Prioridad del draft: 1) la composición (plan) 2) el nivel de cada jugador con sus campeones 3) la fase de líneas.
 // Las reglas de encaje y la matriz de enfrentamientos son conocimiento general del juego (ver «Aprender»), no estadísticas ajustadas.
 import { S, champ } from './core.js';
-import { profOf } from './comp.js';
+import { profOf, compProfile } from './comp.js';
 import { LESSONS, MATRIX } from './learn.js';
 import { womboOf } from './wombo.js';
 import { ENCHANTERS, idKey } from './compsets.js';
@@ -125,6 +125,21 @@ export function styleOf(ids) {
   const T = ids.filter(Boolean).map(traits), core = (k) => 0.012 * T.filter((t) => t.lv(k === 'protect' ? 'peel' : k) >= 1).length;
   const sc = all.map((k) => [k, planFit(k, ids.filter(Boolean)).fit]).sort((a, b) => b[1] + SPEC[b[0]] + core(b[0]) - (a[1] + SPEC[a[0]] + core(a[0])));
   return sc[0][1] >= 0.62 ? { key: sc[0][0], fit: sc[0][1] } : null;
+}
+
+// «Sin sentido»: un draft completo que no hay por dónde cogerlo. No siempre hay que clasificar: si le faltan tres piezas básicas,
+// o dos y además no forma ningún estilo, se dice tal cual. Devuelve los motivos o null.
+export function nonsenseOf(ids) {
+  const picked = ids.filter(Boolean);
+  if (picked.length < 5) return null;
+  const c = Object.fromEntries(coverage(picked).map((x) => [x.key, x.level])), T = picked.map(traits), out = [];
+  if (c.front === 'no') out.push('nadie puede aguantar delante');
+  if (c.dps === 'no') out.push('no hay daño sostenido');
+  if (c.engage === 'no' && c.poke === 'no' && T.reduce((s, t) => s + t.lv('pick'), 0) < 1) out.push('no hay forma de empezar una pelea ni de desgastar');
+  const ad = compProfile(picked).ad;
+  if (ad >= 0.85 || ad <= 0.15) out.push(`casi todo el daño es ${ad >= 0.5 ? 'físico' : 'mágico'}`);
+  if (c.peel === 'no' && c.disengage === 'no') out.push('nadie puede proteger ni frenar una entrada');
+  return out.length >= 3 || (out.length >= 2 && !styleOf(picked)) ? out : null;
 }
 
 // ventaja del plan frente al estilo rival según la matriz general: +1, 0, -1

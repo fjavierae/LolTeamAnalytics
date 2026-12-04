@@ -2,7 +2,7 @@
 // qué vigilar, qué comprar, línea a línea (la bot siempre dúo contra dúo) y los enfriamientos del duelo.
 import { S, ROLES, ROLE_NAME, esc, champ, cimg, pname, pct } from './core.js';
 import { roleOf, inParty } from './analytics.js';
-import { styleOf, planName, planIcon, advantage, contributes, coverage, fightProfile } from './plans.js';
+import { styleOf, planName, planIcon, advantage, contributes, coverage, fightProfile, nonsenseOf } from './plans.js';
 import { womboOf } from './wombo.js';
 import { LESSONS } from './learn.js';
 import { compProfile, adviceAgainst } from './comp.js';
@@ -34,11 +34,11 @@ export function checklist(ours, theirs) {
 }
 
 function compCard(title, ids, side) {
-  const C = compProfile(ids), st = styleOf(ids), les = st && lesson(st.key);
+  const C = compProfile(ids), bad = nonsenseOf(ids), st = bad ? null : styleOf(ids), les = st && lesson(st.key);
   const who = ids.filter(Boolean).map((id) => { const c = st ? contributes(st.key, id) : []; return `<div class="pg-ch">${cimg(id, 'sm')}<span><b>${esc(champ(id).name)}</b><small>${c.length ? esc(c.join(' · ')) : 'no es de ese estilo'}</small></span></div>`; }).join('');
   const g = gaps(ids);
-  return `<div class="pg-comp ${side}"><small>${title}</small><h3>${st ? `${planIcon(st.key)} ${esc(planName(st.key))}` : 'Mezcla, sin un estilo claro'}</h3>
-    <p class="mu-g">${les ? esc(les.idea) : 'Ninguna composición clásica encaja bien: jugad la fortaleza de cada línea en vez de forzar un guion.'}</p>
+  return `<div class="pg-comp ${side}"><small>${title}</small><h3 class="${bad ? 'pg-bad' : ''}">${bad ? '✕ Sin sentido' : st ? `${planIcon(st.key)} ${esc(planName(st.key))}` : 'Mezcla, sin un estilo claro'}</h3>
+    <p class="mu-g">${bad ? `No hay por dónde cogerlo: ${esc(bad.join('; '))}.` : les ? esc(les.idea) : 'Ninguna composición clásica encaja bien: jugad la fortaleza de cada línea en vez de forzar un guion.'}</p>
     <div class="pg-dmg" title="Reparto del daño"><i style="width:${Math.round(C.ad * 100)}%"></i></div><p class="pg-meta">Daño ${pct(C.ad)} físico · ${pct(C.ap)} mágico · ${C.tanky} frontline · ${C.engagers} iniciadores</p>
     ${who}${g.length ? `<ul class="pg-gap">${g.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div>`;
 }
@@ -54,9 +54,13 @@ export function fights(ours, theirs) {
 }
 
 function howToWin(ours, theirs) {
-  const a = styleOf(ours), b = styleOf(theirs), la = a && lesson(a.key), lb = b && lesson(b.key);
+  const mess = nonsenseOf(ours), messFoe = nonsenseOf(theirs);
+  const a = mess ? null : styleOf(ours), b = messFoe ? null : styleOf(theirs), la = a && lesson(a.key), lb = b && lesson(b.key);
   const adv = a && b ? advantage(a.key, b.key) : 0;
-  const verdict = !a || !b ? 'Alguno de los dos equipos no tiene un estilo claro, así que no hay ventaja de composición que contar.'
+  const verdict = mess && messFoe ? 'Ninguno de los dos drafts tiene sentido: ganará quien juegue mejor sus líneas.'
+    : mess ? 'Vuestro draft no tiene por dónde cogerse: no forcéis un guion, ganad líneas y objetivos tempranos y no regaléis peleas de cinco.'
+    : messFoe ? 'Su draft no tiene sentido: jugad ordenados y forzad justo lo que les falta.'
+    : !a || !b ? 'Alguno de los dos equipos no tiene un estilo claro, así que no hay ventaja de composición que contar.'
     : adv > 0 ? `En teoría vuestro estilo (${planName(a.key)}) le gana al suyo (${planName(b.key)}).`
       : adv < 0 ? `En teoría su estilo (${planName(b.key)}) le gana al vuestro (${planName(a.key)}): no peleéis a su manera.`
         : `${planName(a.key)} contra ${planName(b.key)}: ninguno tiene ventaja de partida; decide la ejecución.`;

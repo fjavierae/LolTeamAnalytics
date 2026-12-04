@@ -1,7 +1,7 @@
 {
   "name": "lol-team-analytics",
   "productName": "Premade Analytics",
-  "version": "1.12.1",
+  "version": "1.13.0",
   "description": "Aplicación de escritorio para un premade de League of Legends: análisis, draft en tiempo real, grabación y biblia del juego",
   "main": "main.js",
   "scripts": {
