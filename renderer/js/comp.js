@@ -8,6 +8,7 @@ import { ogMeta, ogBanned } from './opggdata.js';
 import { functionsOf } from './champroles.js';
 import { idKey } from './compsets.js';
 import { comboGain } from './wombo.js';
+import { hasRoomFor } from './roomfit.js';
 
 const TAGW = { Tank: { d: 1, u: 3, c: 2, m: 1, ut: 1 }, Fighter: { d: 2, u: 2, c: 1, m: 2, ut: 0 }, Assassin: { d: 3, u: 0, c: 0, m: 3, ut: 0 }, Mage: { d: 3, u: 0, c: 1, m: 1, ut: 1 }, Marksman: { d: 3, u: 0, c: 0, m: 1, ut: 0 }, Support: { d: 1, u: 1, c: 2, m: 1, ut: 3 } };
 
@@ -100,7 +101,7 @@ export function banSuggest(enemyIds, ourIds, nemesis = [], n = 3, plan = null) {
   ogBanned().slice(0, 25).forEach((x) => { if (S.champs[x.id]) cands.add(x.id); }); // lo más baneado en solo queue
   const out = [];
   for (const id of cands) {
-    if (taken.has(id)) continue;
+    if (taken.has(id) || !hasRoomFor(enemyIds, id)) continue; // si el rival ya tiene esa posición cubierta, banearlo no sirve
     const p = profOf(id), why = [];
     let s = 0;
     const pr = pres.get(id) || 0;

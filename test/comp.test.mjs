@@ -121,3 +121,14 @@ test('ficha de campeón: funciones, perfil estratégico y combos', async () => {
   assert.match(h, /Principales/); assert.match(h, /Teamfight/); assert.match(h, /Sinergias directas/);
   assert.ok(champCombos(970).direct.some((d) => d.b === 971));
 });
+
+test('IA del duelo: no banea para una posición que el rival ya tiene cubierta', async () => {
+  const AI = await import('../renderer/js/duelai.js');
+  mk(980, 'Ashe', ['Marksman']); mk(981, 'MissFortune', ['Marksman']); mk(982, 'Seraphine', ['Support']); mk(983, 'Jayce', ['Fighter']); mk(984, 'Ornn', ['Tank']);
+  const row = (g) => new Map(g);
+  S.PM = { st: { cr: row([['3:980', { g: 100, w: 50 }], ['3:981', { g: 100, w: 50 }], ['4:982', { g: 60, w: 30 }], ['2:983', { g: 60, w: 30 }], ['0:983', { g: 60, w: 30 }], ['0:984', { g: 90, w: 45 }]]), mu: new Map(), sy: new Map(), du: new Map() } };
+  const team = [null, null, 983, 980, 982];
+  assert.equal(AI.hasRoomFor(team, 981), false, 'ya tienen tirador');
+  assert.equal(AI.hasRoomFor(team, 984), true, 'el top está libre');
+  assert.equal(AI.hasRoomFor([983, null, null, 980, 982], 984), true, 'Jayce es flex: se puede mover al mid y dejar sitio');
+});

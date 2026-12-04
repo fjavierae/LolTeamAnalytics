@@ -5,6 +5,8 @@ import { roleFits } from './analytics.js';
 import { PAIRS, PAIR_NAME } from './promodel.js';
 import { evaluatePlans, planContribution, planFit, styleOf, coverage, PLAN_KEYS } from './plans.js';
 import { comboGain } from './wombo.js';
+import { hasRoomFor } from './roomfit.js';
+export { canPlay, hasRoomFor } from './roomfit.js';
 import { MATRIX, LESSONS } from './learn.js';
 const LESSONS_BY = Object.fromEntries(LESSONS.map((l) => [l.id, l.name]));
 
@@ -166,6 +168,8 @@ export function aiBan(st, side, diff, rng) {
   const myPlan = currentPlan(st.picks[side], st.picks[other(side)], st.aiPlan), counters = myPlan ? counterStyles(myPlan) : [];
   // campeones que completarían un combo del rival: entran como candidatos aunque no sean de los más jugados
   if (diff !== 'easy' && st.picks[other(side)].some(Boolean)) index().forEach((l) => l.forEach((e) => { if (!un.has(e.id) && comboThreat(st.picks[other(side)], st.picks[side], e.id).v > 0) ids.add(e.id); }));
+  // fuera lo que el rival ya no podría jugar: no le queda hueco en esa posición
+  [...ids].forEach((id) => { if (!hasRoomFor(st.picks[other(side)], id)) ids.delete(id); });
   const foePicks = st.picks[other(side)], foePlan = foePicks.filter(Boolean).length >= 2 ? bestPlan(foePicks, st.picks[side]).key : null;
   const raw = [...ids].map((id) => ({
     id, d: desire(st, other(side), id) - 0.4 * desire(st, side, id),
@@ -181,7 +185,7 @@ export function banHints(st, humanSide) {
   const mine = st.myPlan ? counterStyles(st.myPlan) : [];
   const un = unavailableSet(st), ids = new Set();
   ROLES.forEach((_, i) => index()[i].slice(0, 12).forEach((e) => { if (!un.has(e.id)) ids.add(e.id); }));
-  return [...ids].map((id) => {
+  return [...ids].filter((id) => hasRoomFor(st.picks[other(humanSide)], id)).map((id) => {
     const foe = other(humanSide); let bestI = -1, bv = 0;
     openRoles(st.picks[foe]).forEach((i) => { const e = index()[i].find((c) => c.id === id); if (e) { const v = (e.sm - 0.5) * Math.log(1 + e.g); if (v > bv) { bv = v; bestI = i; } } });
     const e = bestI >= 0 ? index()[bestI].find((c) => c.id === id) : null;
