@@ -86,7 +86,7 @@ function nav() {
 }
 
 // Filtros visibles solo donde afectan a los datos de la pestaña
-const FILTER_QUEUE = ['overview', 'progress', 'board', 'coach', 'players', 'synergy', 'champions', 'draft', 'matches', 'macro'];
+const FILTER_QUEUE = ['overview', 'progress', 'coach', 'players', 'synergy', 'champions', 'draft', 'matches', 'macro'];
 const FILTER_MIN = ['overview', 'coach', 'matches', 'macro'];
 function topbar() {
   // en el draft y en el duelo la cabecera con filtros sobra: pantalla limpia, como el champ select del juego
@@ -144,6 +144,7 @@ export async function render(keep) {
   el.querySelectorAll('video').forEach((v) => { try { v.pause(); v.removeAttribute('src'); v.load(); } catch { /* ya liberado */ } });
   el.innerHTML = html + `<footer class="legal pg-legal">Premade Analytics is not endorsed by Riot Games and does not reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</footer>`;
   el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');
+  document.body.classList.toggle('v-board', S.view === 'board');
   if (S.view === 'board') initBoard();
   if (S.view === 'patches') startPatches(() => render(true));
   if (S.view === 'rec') { enterRec(); initRecView(); }

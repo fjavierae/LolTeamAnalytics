@@ -101,7 +101,7 @@ export function tipsFor(view) {
       add('Aquí se estudian las <b>composiciones</b>: engage, poke, protect, pick, dive, split… cuándo ganan y cuándo pierden. Son los mismos planes que usa el draft.', 'think');
       break;
     case 'board':
-      add('El mapa sirve para planear <b>visión y jugadas</b>: dibuja, coloca wards y comprueba por dónde os cazan.', 'think');
+      add('Dibuja jugadas y comprueba la visión. Arriba puedes <b>repasar una partida</b> minuto a minuto.', 'think');
       break;
     case 'settings':
       add('¿Algo no va? En <b>Probador</b> puedes simular un champ select y probar la voz del coach; en <b>Grabaciones</b>, el micrófono.', 'talk');

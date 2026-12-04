@@ -225,18 +225,28 @@ ipcMain.handle('team:load', async (_e, opts) => {
   try { return { ok: true, data: await loadTeam(opts) }; }
   catch (e) { return { ok: false, code: e.code || 'ERR', message: e.message }; }
 });
-// Posiciones de los 10 jugadores cada minuto de UNA partida (para repasarla en el mapa); se guarda en disco
+// Datos de UNA partida para repasarla en el mapa: posiciones cada minuto, wards (sin posición: Riot no la da) y torres; se guarda en disco
 ipcMain.handle('timeline:pos', async (_e, { id }) => {
   if (!lastNs || !/^[A-Z0-9_]+$/i.test(String(id))) return { ok: false, message: 'sin datos' };
-  const f = path.join(udata(), 'cache', lastNs, id + '.pos.json');
+  const f = path.join(udata(), 'cache', lastNs, id + '.pos2.json');
   const c = readJSON(f, null);
   if (c && c.frames) return { ok: true, data: c };
   try {
     const raw = await new RiotClient(loadConfig()).timeline(id);
     const fr = raw && raw.info && raw.info.frames;
     if (!fr || !fr.length) return { ok: false, message: 'Esta partida no tiene línea de tiempo.' };
-    const frames = fr.map((x) => { const pf = x.participantFrames || {}; const pos = []; for (let i = 1; i <= 10; i++) { const p = (pf[i] || pf[String(i)] || {}).position; pos.push(p ? [Math.round(p.x), Math.round(p.y)] : null); } return [Math.round(x.timestamp / 1000), pos]; });
-    const data = { frames };
+    const frames = [], wards = [], towers = [];
+    for (const x of fr) {
+      const pf = x.participantFrames || {}, pos = [];
+      for (let i = 1; i <= 10; i++) { const p = (pf[i] || pf[String(i)] || {}).position; pos.push(p ? [Math.round(p.x), Math.round(p.y)] : null); }
+      frames.push([Math.round(x.timestamp / 1000), pos]);
+      for (const e of x.events || []) {
+        const ts = Math.round(e.timestamp / 1000);
+        if (e.type === 'WARD_PLACED') wards.push([ts, e.creatorId || 0, e.wardType || '']);
+        else if (e.type === 'BUILDING_KILL' && e.buildingType === 'TOWER_BUILDING' && e.position) towers.push([ts, e.teamId, e.position.x, e.position.y]);
+      }
+    }
+    const data = { frames, wards, towers };
     fs.writeFileSync(f, JSON.stringify(data));
     return { ok: true, data };
   } catch (e) { return { ok: false, message: e.message || 'No se pudo descargar la partida.' }; }
@@ -607,7 +617,7 @@ if (process.env.LTA_SHOT) {
       if (process.env.LTA_VIEW) {
         await sleep(600);
         fs.writeFileSync(path.join(out, 'session.png'), (await win.capturePage()).toPNG());
-        await wc().executeJavaScript(`document.querySelector('[data-act="me:3"]')?.click()`); await sleep(400);
+        if (process.env.LTA_ME) await wc().executeJavaScript(`document.querySelector('[data-act="me:${+process.env.LTA_ME}"]')?.click()`); await sleep(400); // cambia la sesión guardada: solo si se pide
         fs.writeFileSync(path.join(out, 'session2.png'), (await win.capturePage()).toPNG());
         await wc().executeJavaScript(`document.querySelector('[data-act="session-ok"]')?.click()`); await sleep(500);
       }
@@ -617,8 +627,6 @@ if (process.env.LTA_SHOT) {
         if (v === 'coach' || v === 'meta' || v === 'progress') { const sel = v === 'coach' ? '.cstrip' : v === 'meta' ? '.archs' : '.mapbox'; const t1 = Date.now(); while (!process.env.LTA_FAST && Date.now() - t1 < Number(process.env.LTA_WAIT || 600000) && !(await wc().executeJavaScript(`!!document.querySelector('${sel}')`))) await sleep(3000); await sleep(800); }
         if (v === 'draft') { await wc().executeJavaScript(`document.querySelector('[data-act="draft-suggest"]').click()`); await sleep(600); await wc().executeJavaScript(`document.querySelector('[data-act="flex-toggle"]')?.click()`); await sleep(2500); fs.writeFileSync(path.join(out, 'draft_flex.png'), (await win.capturePage()).toPNG()); }
         if (v === 'matches') await wc().executeJavaScript(`document.querySelector('.mrow')?.click()`);
-        if (v === 'board' && process.env.LTA_DEBUG) { console.log("DBG", JSON.stringify(await wc().executeJavaScript(`(() => { const r = (e) => { if (!e) return null; const b = e.getBoundingClientRect(); return [Math.round(b.x), Math.round(b.y), Math.round(b.width), Math.round(b.height)]; }; const v = document.querySelector('#view'); return { sv: window.__lta.S.view, txt: v.innerText.slice(0, 160), view: r(v), scroll: [v.scrollLeft, v.scrollTop, v.scrollWidth, v.scrollHeight], bd: r(document.querySelector('.bdw')), tools: r(document.querySelector('.bd-tools')), canvas: r(document.querySelector('.bd-canvas')), cv: r(document.querySelector('.bdw')), side: r(document.querySelector('.bd-side')), kids: [...v.children].map((c) => c.className + ':' + JSON.stringify(r(c))), cs: getComputedStyle(document.querySelector('.bdw')).gridTemplateColumns }; })()`))); }
-        if (v === 'board') { await wc().executeJavaScript(`document.querySelector('[data-bd="layer:suggest"]')?.click()`); await sleep(500); for (const s of ['place:0', 'place:1', 'place:2']) { await wc().executeJavaScript(`document.querySelector('[data-bd="${s}"]')?.click()`); await sleep(150); } await wc().executeJavaScript(`document.querySelector('[data-bd="fog:1"]')?.click()`); await sleep(500); }
         await sleep(300);
         const img = await win.capturePage();
         fs.writeFileSync(path.join(out, v + '.png'), img.toPNG());
@@ -626,10 +634,6 @@ if (process.env.LTA_SHOT) {
         if (v === 'coach') { await clk('[data-stage="next"]'); await clk('[data-stage="next"]'); await clk('[data-stage="add"]'); fs.writeFileSync(path.join(out, 'coach2.png'), (await win.capturePage()).toPNG()); }
         if (v === 'plan') { await clk('[data-plan="review"]'); fs.writeFileSync(path.join(out, 'plan2.png'), (await win.capturePage()).toPNG()); await clk('[data-plan="rend"]'); await clk('[data-plan="new"]'); fs.writeFileSync(path.join(out, 'plan3.png'), (await win.capturePage()).toPNG()); await clk('[data-act="close-modal"]'); }
         if (v === 'draft') { await wc().executeJavaScript(`document.querySelector('[data-pick="ours:3"]').click()`); await sleep(900); fs.writeFileSync(path.join(out, 'modal.png'), (await win.capturePage()).toPNG()); await wc().executeJavaScript(`document.querySelector('[data-act="close-modal"]').click()`); }
-        if (v === 'board') {
-          await wc().executeJavaScript(`(() => { const c = document.getElementById('bd'); const r = c.getBoundingClientRect(); document.querySelector('[data-bd="tool:brush"]').click(); const pts = [[.30,.16],[.62,.40],[.45,.55],[.22,.70]]; for (const [x, y] of pts) c.dispatchEvent(new PointerEvent('pointerdown', { clientX: r.left + x * r.width, clientY: r.top + y * r.height, button: 0, bubbles: true })); document.querySelector('[data-bd="tool:ward"]').click(); c.dispatchEvent(new PointerEvent('pointerdown', { clientX: r.left + .30 * r.width, clientY: r.top + .16 * r.height, button: 0, bubbles: true })); })()`); await sleep(500);
-          fs.writeFileSync(path.join(out, 'board_brush.png'), (await win.capturePage()).toPNG());
-        }
         if (v === 'duel') {
           for (let i = 0; i < 40; i++) { if (await wc().executeJavaScript(`!!document.querySelector('[data-duel="start"]:not([disabled])')`)) break; await sleep(1000); }
           await wc().executeJavaScript(`document.querySelector('[data-duel="start"]')?.click()`); await sleep(1200);
