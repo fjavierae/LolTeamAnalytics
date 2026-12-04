@@ -132,3 +132,14 @@ test('IA del duelo: no banea para una posición que el rival ya tiene cubierta',
   assert.equal(AI.hasRoomFor(team, 984), true, 'el top está libre');
   assert.equal(AI.hasRoomFor([983, null, null, 980, 982], 984), true, 'Jayce es flex: se puede mover al mid y dejar sitio');
 });
+
+test('posiciones: manda la solo queue (OP.GG) sobre el competitivo', async () => {
+  const { canPlay, roleCounts } = await import('../renderer/js/roomfit.js');
+  mk(990, 'MissFortune', ['Marksman']);
+  S.PM = { st: { cr: new Map([['4:990', { g: 50, w: 25 }]]), mu: new Map(), sy: new Map(), du: new Map() } };
+  S.og = { data: { champs: {}, meta: { BOTTOM: [{ id: 990, play: 90000 }], UTILITY: [{ id: 990, play: 1000 }] } } };
+  assert.equal(roleCounts(990).src, 'og');
+  assert.equal(canPlay(990, 3), true); assert.equal(canPlay(990, 4), false);
+  S.og = { data: null };
+  assert.equal(canPlay(990, 4), true, 'sin OP.GG se usa el competitivo');
+});

@@ -5,6 +5,7 @@ import { champProfile, roleData, roleFits, analyzeDraft } from './analytics.js';
 import { archetype, ARCH } from './meta.js';
 import { compProfile, fitAgainst } from './comp.js';
 import { evaluatePlans, activePlan, planBonus } from './plans.js';
+import { roleCounts } from './roomfit.js';
 
 const K_PRO = 20, K_LANE = 12, K_SYN = 12;
 const sm = (o, K) => (o ? (o.w + K * 0.5) / (o.g + K) : 0.5);
@@ -18,10 +19,8 @@ function perms(a) {
 
 // Posiciones en las que un campeón se juega de verdad en pro (campeones flex: Jayce, Galio, Olaf, magos en top/ADC…)
 export function flexRoles(id) {
-  const PM = S.PM;
-  if (!PM) return [];
-  const g = ROLES.map((_, r) => (PM.st.cr.get(`${r}:${id}`) || { g: 0 }).g), tot = g.reduce((s, v) => s + v, 0);
-  return tot ? ROLES.filter((_, r) => g[r] >= 10 && g[r] / tot >= 0.15) : [];
+  const { g, tot, src } = roleCounts(id); // solo queue (OP.GG) y, si no hay, pro
+  return tot ? ROLES.filter((_, r) => g[r] >= (src === 'og' ? 200 : 10) && g[r] / tot >= 0.15) : [];
 }
 const proIn = (r, id) => { const o = S.PM.st.cr.get(`${r}:${id}`) || { g: 0, w: 0 }; return { g: o.g, wr: sm(o, K_PRO) }; };
 

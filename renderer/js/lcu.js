@@ -3,6 +3,7 @@ import { S, ROLES } from './core.js';
 import { ensureDraft, saveDraft } from './draft.js';
 import { champ } from './core.js';
 import { advise } from './advisor.js';
+import { roleCounts } from './roomfit.js';
 
 // Seguimiento del consejo: se anota qué se sugería antes de elegir y qué se eligió; el resultado se une después con la partida jugada
 let snap = null;
@@ -52,8 +53,7 @@ export function mapSession(sess, profiles = S.profiles, roles = (S.draft && S.dr
 // Reparte campeones sin posición conocida entre las posiciones libres, maximizando lo habitual en pro (y las etiquetas como respaldo)
 const TAG_ROLE = { Support: [[4], 0.3], Marksman: [[3], 0.3], Mage: [[2], 0.2], Assassin: [[2, 1], 0.15], Tank: [[0, 1], 0.15], Fighter: [[0, 1], 0.15] };
 function roleScore(id, r) {
-  const PM = S.PM;
-  const g = PM ? ROLES.map((_, k) => (PM.st.cr.get(`${k}:${id}`) || { g: 0 }).g) : [0, 0, 0, 0, 0], tot = g.reduce((s, v) => s + v, 0);
+  const { g, tot } = roleCounts(id); // la posición del rival se deduce de la solo queue (OP.GG); sin datos, de las partidas pro
   const prior = ((champ(id) || {}).tags || []).reduce((s, t) => s + (TAG_ROLE[t] && TAG_ROLE[t][0].includes(r) ? TAG_ROLE[t][1] : 0), 0);
   return (tot ? g[r] / tot : 0) + prior;
 }

@@ -1,12 +1,19 @@
 // ¿Le queda sitio a un equipo para un campeón? Sirve para no banear (ni proponer banear) lo que el rival ya no puede jugar.
 import { S, ROLES } from './core.js';
 import { roleFits } from './analytics.js';
+import { ogShares } from './opggdata.js';
 
-// ¿juega este campeón esta posición de verdad? (parte apreciable de sus partidas pro ahí; sin datos, por sus etiquetas)
-export function canPlay(id, r) {
+// Dónde se juega cada campeón: manda la solo queue (OP.GG, lo que se ve en vuestros drafts); sin esos datos, las partidas pro.
+export function roleCounts(id) {
+  const og = ogShares(id);
   const cr = S.PM && S.PM.st.cr;
-  const g = ROLES.map((_, k) => ((cr && cr.get(`${k}:${id}`)) || { g: 0 }).g), tot = g.reduce((s, v) => s + v, 0);
-  return tot >= 8 ? g[r] >= Math.max(5, 0.12 * tot) : roleFits(id, ROLES[r]);
+  const g = og || ROLES.map((_, k) => ((cr && cr.get(`${k}:${id}`)) || { g: 0 }).g);
+  return { g, tot: g.reduce((s, v) => s + v, 0), src: og ? 'og' : 'pro' };
+}
+// ¿juega este campeón esta posición de verdad? (parte apreciable de sus partidas ahí; sin datos, por sus etiquetas)
+export function canPlay(id, r) {
+  const c = roleCounts(id), og = c.src === 'og';
+  return c.tot >= (og ? 200 : 8) ? c.g[r] >= Math.max(og ? 100 : 5, 0.12 * c.tot) : roleFits(id, ROLES[r]);
 }
 // team: picks por posición. Cuenta los flex: sus campeones pueden cambiar de línea si la juegan.
 // Banear un tirador cuando el rival ya tiene el suyo no sirve de nada.

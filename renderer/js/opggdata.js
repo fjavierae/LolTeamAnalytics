@@ -32,6 +32,12 @@ export const ogReady = () => !!(S.og && S.og.data && S.og.data.champs);
 export const ogRec = (key, role) => (ogReady() ? S.og.data.champs[`${key}:${role}`] || null : null);
 // datos de alto elo si los hay, y si no los de todos los rangos
 export const ogBest = (key, role) => { const r = ogRec(key, role); return r ? { d: r.mp || r.all, elite: !!r.mp, all: r.all } : null; };
+// partidas de solo queue del campeón en cada posición (orden de ROLES), o null si no hay datos
+export function ogShares(id) {
+  if (!ogReady() || !S.og.data.meta) return null;
+  const g = ROLES.map((r) => ((S.og.data.meta[r] || []).find((e) => e.id === id) || { play: 0 }).play || 0);
+  return g.some((v) => v > 0) ? g : null;
+}
 export const ogRoles = (key) => ROLES.filter((r) => ogRec(key, r)).sort((a, b) => ((ogRec(key, b).all || {}).summary?.average_stats?.play || 0) - ((ogRec(key, a).all || {}).summary?.average_stats?.play || 0));
 const nameKey = (n) => (S.og && S.og.byName ? S.og.byName.get(norm(n)) : null);
 

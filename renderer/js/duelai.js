@@ -5,7 +5,8 @@ import { roleFits } from './analytics.js';
 import { PAIRS, PAIR_NAME } from './promodel.js';
 import { evaluatePlans, planContribution, planFit, styleOf, coverage, PLAN_KEYS } from './plans.js';
 import { comboGain } from './wombo.js';
-import { hasRoomFor } from './roomfit.js';
+import { hasRoomFor, canPlay } from './roomfit.js';
+import { ogShares } from './opggdata.js';
 export { canPlay, hasRoomFor } from './roomfit.js';
 import { MATRIX, LESSONS } from './learn.js';
 const LESSONS_BY = Object.fromEntries(LESSONS.map((l) => [l.id, l.name]));
@@ -125,7 +126,8 @@ export function pickOptions(st, side, opts = {}) {
   const z0 = scoreLogit(side, me, foe), out = [], limit = opts.limit || 22;
   for (const i of opts.roles || openRoles(me)) {
     // además de los fuertes en pro, entran los que encajan con la composición aunque estén más abajo
-    const free = index()[i].filter((c) => !un.has(c.id)), fitting = opts.sanity ? free.slice(limit, limit + 25).filter((c) => me.filter(Boolean).length && compBonus([...me.slice(0, i), c.id, ...me.slice(i + 1)], foe, opts.initial) - compBonus(me, foe, opts.initial) > 0.2).slice(0, 6) : [];
+    const free = index()[i].filter((c) => !un.has(c.id) && (!ogShares(c.id) || canPlay(c.id, i))), // la línea, según la solo queue
+       fitting = opts.sanity ? free.slice(limit, limit + 25).filter((c) => me.filter(Boolean).length && compBonus([...me.slice(0, i), c.id, ...me.slice(i + 1)], foe, opts.initial) - compBonus(me, foe, opts.initial) > 0.2).slice(0, 6) : [];
     for (const e of [...free.slice(0, limit), ...fitting]) {
       const t = [...me]; t[i] = e.id;
       let score = scoreLogit(side, t, foe) - z0;
