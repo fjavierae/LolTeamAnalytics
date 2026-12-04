@@ -2,6 +2,7 @@
 // y pueden no estar en el meta actual. Lo que dicen los datos propios o pro se enlaza aparte.
 import { S, esc, champ, cimg } from './core.js';
 import { archetype, ARCH } from './meta.js';
+import { examplesHtml } from './learnex.js';
 
 export const LESSONS = [
   { id: 'engage', name: 'Engage / Teamfight', icon: '⚔', idea: 'Dos o más iniciadores con control en área que fuerzan una pelea 5v5 en el momento y lugar que eligen.',
@@ -88,7 +89,7 @@ export const MATRIX = {
   split: { gana: ['scale', 'protect'], pierde: ['pick', 'engage'] },
   scale: { gana: ['sustain'], pierde: ['engage', 'pick', 'dive', 'poke'] },
   wombo: { gana: ['engage', 'sustain'], pierde: ['poke', 'pick'] },
-  sustain: { gana: ['poke', 'engage'], pierde: ['pick', 'dive', 'wombo'] },
+  sustain: { gana: ['poke', 'engage', 'dive'], pierde: ['pick', 'wombo'] },
 };
 
 export const GLOSSARY = [
@@ -130,6 +131,6 @@ export function learnView() {
     <p class="hint">Es teoría general: los ejemplos son clásicos y pueden no estar en el meta de este parche, y «gana a» es una tendencia, no una ley. En 900 partidas pro, el enfrentamiento arquetipo-contra-arquetipo no mejoró la predicción del resultado; importan más la ejecución, la ventaja y el draft concreto.</p></section>`;
   const gl = `<section class="panel"><header><h3>Glosario</h3><span>Términos que se usan arriba</span></header><div class="gl-g">${GLOSSARY.map(([k, v]) => `<div><b>${esc(k)}</b><p>${esc(v)}</p></div>`).join('')}</div></section>`;
   const how = `<section class="panel"><header><h3>Cómo elegir una composición</h3><span>Preguntas antes de pickear</span></header>${list(['¿Cuál es nuestra win condition en una frase?', '¿Tenemos daño físico y mágico, o el rival puede itemizar contra todo?', '¿Hay frontline y alguien que inicie (o que defienda al carry)?', '¿Quién limpia oleadas y quién protege los objetivos?', '¿Escalamos más o menos que el rival? Si menos, ¿cómo cerramos antes?', '¿Qué composición rival nos hace daño y cómo la neutralizamos?'])}<p class="hint">Son criterios de juego, no un algoritmo: en el Draft de «Entrenar» ves lo que dicen vuestros datos y los pro de cada pick.</p></section>`;
-  return `${labPanel()}${tabs}${detail}${how}${gl}`;
+  return `${labPanel()}${tabs}${detail}${examplesHtml(les.id, MATRIX, (x) => L(x).name)}${how}${gl}`;
 }
 export { champ };
