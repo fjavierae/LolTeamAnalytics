@@ -1238,3 +1238,15 @@ body.v-board #top{display:none}body.v-board #view{padding:12px 16px;overflow:hid
 body.v-board .pg-legal{display:none}
 .mp-side{overflow-x:hidden}.mp-side>*{min-width:0;flex-shrink:0}.mp-side>.mp-grid{flex:1 0 230px;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:max-content}.mp-side>.mp-wards{flex:1 1 200px}
 .mp-grid button{width:100%;height:auto;aspect-ratio:1/1}.mp-form{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.mp-form input,.mp-form select{width:100%;box-sizing:border-box}
+
+/* enfriamientos del duelo */
+.cd.loading{border-color:var(--gold)}
+.cdg{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:8px}.cdg.duo>div{display:flex;flex-direction:column;gap:10px;min-width:0}
+.cdc{background:var(--panel2);border:1px solid var(--line2);padding:10px 12px;min-width:0}
+.cdh{display:flex;gap:10px;align-items:center;padding-bottom:8px;margin-bottom:4px;border-bottom:2px solid #4aa8ff}.cdh.foe{border-color:#f2555a}.cdh b{display:block;font:700 15px var(--disp);color:var(--gold2)}.cdh small{font-size:11px;color:var(--mut)}
+.cdr{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line2)}.cdr:last-child{border-bottom:0}
+.cdr i{width:24px;height:24px;display:grid;place-items:center;border-radius:5px;background:#1c2740;color:var(--gold2);font:800 12px var(--body);font-style:normal}
+.cdr b{font-size:12.5px}.cdr small{display:block;font-size:11px;color:var(--mut);line-height:1.35}
+.cdr em{font:800 17px var(--num);font-style:normal;color:var(--gold2);white-space:nowrap}.cdr em.less{color:var(--win)}.cdr em.more{color:var(--loss)}.cdr.pas{opacity:.75}
+.cdt{margin:0 0 12px 18px;font-size:13px;line-height:1.55}.cdt b{color:var(--gold2)}
+@media (max-width:1100px){.cdg{grid-template-columns:1fr}}

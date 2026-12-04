@@ -11,6 +11,7 @@ import { compProfile, adviceAgainst, FLAGS } from './comp.js';
 import { ckPanel } from './champdock.js';
 import { recGameBox } from './recview.js';
 import { refreshFlex } from './flex.js';
+import { cooldownPanel } from './cooldowns.js';
 import { lolBoard, sgDrawer, coachDrawer, planNow } from './lolpick.js';
 import { evaluatePlans, activePlan, planName } from './plans.js';
 
@@ -214,7 +215,12 @@ export function draft() {
   const banner = `<div class="lp-banner"><div class="lp-t"><small>Selección de campeón</small><h2>${planNow() ? esc(planName(planNow())) : 'Sin plan'}</h2></div>
     <div class="lp-bt">${recGameBox()}${S.lcu && S.lcu.on ? `<span class="chip2 ${S.lcu.state === 'select' ? 'good' : 'mute'}" title="Lectura del champ select del cliente de League: se actualiza solo">● ${S.lcu.state === 'select' ? 'En champ select' : 'En vivo'}</span>` : '<button class="btn" data-act="lcu-toggle" title="Lee tu champ select del cliente de League y te trae aquí solo">Detectar champ select</button>'}
       <button class="btn" data-view="team" title="Tu tier list de comodidad: lo que dices que dominas pesa en las sugerencias">Mi tier list</button><button class="btn" data-act="draft-suggest" title="Propone un draft completo para vuestro premade">Sugerir draft</button><button class="btn" data-act="draft-clear-all" title="Vacía el draft: vuestro equipo y el rival">Limpiar todo</button></div></div>`;
-  return `${lolBoard(banner, bodies)}${sgDrawer()}${ckPanel(rr)}`;
+  // enfriamientos del duelo: con tu campeón preseleccionado o elegido y, al acabar el champ select, mientras carga la partida
+  const sn = S.cdSnap && Date.now() - S.cdSnap.ts < 20 * 60000 && !(S.lcu && S.lcu.state === 'select') ? S.cdSnap : null;
+  const live = S.lcu && S.lcu.state === 'select' && S.adv && S.adv.pi != null ? S.adv.pi : pi;
+  const loadCd = sn ? cooldownPanel({ ours: sn.ours, theirs: sn.theirs, mePi: sn.mePi, loading: true, rerender: rr }) : '';
+  const liveCd = !sn && ours[live] ? cooldownPanel({ ours, theirs, mePi: live, rerender: rr }) : '';
+  return `${loadCd}${lolBoard(banner, bodies)}${liveCd}${sgDrawer()}${ckPanel(rr)}`;
 }
 
 // ---------- selector ----------

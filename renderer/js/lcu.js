@@ -93,7 +93,7 @@ function applyState(r) {
       if (liveGo) liveGo();
     }
     const M = mapSession(r);
-    if (was !== 'select') snap = null;
+    if (was !== 'select') { snap = null; S.cdSnap = null; }
     if (M.mePi != null) lastMe = M.mePi;
     if (!(S.lcu.sim && S.lcu.sim.on)) watchSuggestions(M.mePi); // lo que se sugería con lo que había ANTES de tu pick
     M.ours.forEach((id, i) => { if (id) S.draft.ours[i] = id; });
@@ -101,7 +101,7 @@ function applyState(r) {
     S.draft.bans = M.bans;
     if (M.mePi != null) S.adv = { pi: M.mePi };
     saveDraft();
-  } else if (was === 'select' && !(S.lcu.sim && S.lcu.sim.on)) { if (lastMe != null) logPick(lastMe); lastMe = null; clearDraft(); } // terminó el champ select: se vacía todo
+  } else if (was === 'select' && !(S.lcu.sim && S.lcu.sim.on)) { if (lastMe != null) { logPick(lastMe); if (S.draft.ours[lastMe]) S.cdSnap = { ours: [...S.draft.ours], theirs: [...S.draft.theirs], mePi: lastMe, ts: Date.now() }; } lastMe = null; clearDraft(); } // se guarda para estudiar los enfriamientos mientras carga // terminó el champ select: se vacía todo
   liveRerender();
 }
 export function startLive(rerender, goDraft) {

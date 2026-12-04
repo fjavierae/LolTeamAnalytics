@@ -359,6 +359,7 @@ document.addEventListener('click', async (e) => {
   else if (d.act === 'opgg-toggle') { cfg.opggEnabled = cfg.opggEnabled === false; window.api.setConfig({ opggEnabled: cfg.opggEnabled }); if (cfg.opggEnabled) window.api.opggStart(); }
   else if (d.act === 'opgg-start') { S.og.prog = { n: 0, total: 0 }; window.api.opggStart(); }
   else if (d.act === 'opgg-stop') { window.api.opggStop(); S.og.prog = null; S.og.st = 'idle'; }
+  else if (d.act === 'cd-close') { S.cdSnap = null; render(true); }
   else if (d.act === 'draft-clear-all') { clearDraft(); render(true); }
   else if (d.act && d.act.startsWith('dplan:')) { S.dplan = d.act.slice(6); render(true); }
   else if (d.act === 'dplan-auto') { S.dplan = S.dplan && S.dplan !== 'auto' ? 'auto' : (S.dplanLast || 'engage'); render(true); }
