@@ -8,6 +8,7 @@ import { compProfile, fitAgainst } from './comp.js';
 import { planFit, planContribution } from './plans.js';
 import { roleOf } from './analytics.js';
 import { ogLane, ogSyn, ogMeta } from './opggdata.js';
+import { comboGain } from './wombo.js';
 import { comfortOf, wantsToTry, tierOf } from './team.js';
 import { flexRoles } from './draftplan.js';
 
@@ -64,7 +65,8 @@ export function advise(pi, draft, { n = 4, plan = null } = {}) {
     ROLES.forEach((rk, k) => { if (k !== r && a[k]) { const os = ogSyn(id, ROLES[r], rk, a[k]); if (os) syn.push({ name: 'dúo en solo queue', with: a[k], g: os.g, wr: os.wr, src: 'opgg' }); } });
     const cf = fitAgainst(id, EC);
     const dPlan = plan ? planFit(plan, a2).fit - planFit(plan, a).fit : 0;
-    rows.push({ id, comp: cf, dPlan, pc: plan ? planContribution(plan, id) : 0, pro: pp[0] + pp[1] + pp[2], pp, proN: cro.g, proWr: smv(cro, 20), lane: laneO, syn, og: ogMeta(id), P, mu: mu ? { g: mu.g, w: mu.w } : null });
+    const combo = comboGain(a.filter((x, k) => x && k !== r), id); // ¿completa un wombo-combo con los que ya están?
+    rows.push({ id, combo, comp: cf, dPlan, pc: plan ? planContribution(plan, id) : 0, pro: pp[0] + pp[1] + pp[2], pp, proN: cro.g, proWr: smv(cro, 20), lane: laneO, syn, og: ogMeta(id), P, mu: mu ? { g: mu.g, w: mu.w } : null });
   }
   // orden por prioridad: 1) composición (plan) 2) nivel del jugador con el campeón 3) fase de líneas
   if (plan && rows.length) {
@@ -80,15 +82,15 @@ export function advise(pi, draft, { n = 4, plan = null } = {}) {
       if (cf != null) { x.lvl = Math.max(x.lvl, 0.9 * cf); x.declared = true; }
       // LA COMPOSICIÓN MANDA: encaje con el plan que queréis jugar (8) + cómo va contra la composición rival (5) frente a nivel (1.5) y línea (0.7)
       const cn = x.comp ? Math.max(0, Math.min(1, (x.comp.pp + 1) / 2)) : 0.5;
-      x.score3 = 8 * x.planC + 5 * cn + 1.5 * x.lvl + 0.7 * x.laneS + (!foe && flexRoles(x.id).length >= 2 ? 0.2 : 0); // un flex esconde la línea mientras el rival no ha elegido la suya
+      x.score3 = 8 * x.planC + 5 * cn + 3 * x.combo.gain + 1.5 * x.lvl + 0.7 * x.laneS + (!foe && flexRoles(x.id).length >= 2 ? 0.2 : 0); // un flex esconde la línea mientras el rival no ha elegido la suya
     }
   }
   const knows = (x) => x.P.g >= 3 || (x.P.mas && x.P.mas.points >= 30000) || comfortOf(pi, x.id) != null && !wantsToTry(pi, x.id);
   const persPP = (x) => (x.P.g ? 100 * x.P.delta : 0);
-  const best = rows.filter((x) => knows(x) && x.P.verdict !== 'risk' && x.proN >= 5).map((x) => ({ ...x, score: x.pro + x.comp.pp + 0.8 * persPP(x) })).sort((p, q) => q.score - p.score).slice(0, n);
+  const best = rows.filter((x) => knows(x) && x.P.verdict !== 'risk' && x.proN >= 5).map((x) => ({ ...x, score: x.pro + x.comp.pp + 2 * x.combo.gain + 0.8 * persPP(x) })).sort((p, q) => q.score - p.score).slice(0, n);
   const bestIds = new Set(best.map((x) => x.id));
   const practice = rows.filter((x) => ((x.P.g <= 2 && x.proN >= 20 && x.pro >= 0.5) || wantsToTry(pi, x.id)) && !bestIds.has(x.id))
-    .map((x) => ({ ...x, aff: tagShare[(champ(x.id).tags || [])[0]] || 0 })).map((x) => ({ ...x, score: x.pro + x.comp.pp + 1.5 * x.aff })).sort((p, q) => q.score - p.score).slice(0, n);
+    .map((x) => ({ ...x, aff: tagShare[(champ(x.id).tags || [])[0]] || 0 })).map((x) => ({ ...x, score: x.pro + x.comp.pp + 2 * x.combo.gain + 1.5 * x.aff })).sort((p, q) => q.score - p.score).slice(0, n);
   const ranked = plan ? rows.filter((x) => knows(x) && x.P.verdict !== 'risk').sort((p, q) => q.score3 - p.score3).slice(0, 5) : [];
   return { ok: true, all: rows, ranked, plan, role, offRole: !fixed, roleG: pl.g ?? pl.a.g, r, foe, allies: a.filter(Boolean).length, enemies: b.filter(Boolean).length, best, practice, EC, rep: PM.report };
 }

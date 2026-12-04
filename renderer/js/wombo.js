@@ -69,3 +69,15 @@ export function womboOf(ids) {
   if (strong && follow.length) return { level: 'real', label: 'Wombo-combo claro', chains, follow };
   return { level: 'possible', label: strong ? 'Combo sin remate claro' : 'Combo posible', chains, follow };
 }
+
+// ¿cuánto aporta ELEGIR este campeón a un combo con los que ya están? Devuelve { gain 0-1, text } para las sugerencias y los bans
+export function comboGain(allies, id) {
+  const team = allies.filter((x) => x && x !== id);
+  if (!team.length || !id) return { gain: 0, text: '' };
+  const mine = comboChains([...team, id]).filter((c) => c.setup === id || c.payoff === id);
+  if (!mine.length) return { gain: 0, text: '' };
+  const best = mine[0], mate = best.setup === id ? best.payoff : best.setup;
+  let gain = best.direct ? 1 : best.score >= 1.5 ? 0.7 : 0.4;
+  if (womboOf(team).level === 'real') gain *= 0.3; // ya teníais un combo claro: uno más aporta poco
+  return { gain, direct: best.direct, mate, text: `${best.direct ? 'combo directo' : 'combo'} con ${nm(mate)}: ${best.text}` };
+}

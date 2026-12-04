@@ -65,7 +65,7 @@ export function classifyFor(i) {
       if (tr === 'S' || tr === 'A') comfort = 'high'; else if (tr === 'B') comfort = 'mid'; else if (tr === 'C') comfort = 'low'; else if (tr === 'T') comfort = 'try';
       else if (x.P.g >= 5 && x.P.sm >= 0.54) comfort = 'high'; else if (x.P.g >= 3) comfort = 'mid'; else if (x.P.g >= 1) comfort = 'low';
       const laneBit = x.lane && x.lane.g >= 3 ? (x.lane.wr - 0.5) * 8 : 0, v = 0.4 * (x.pro || 0) + 5 * (x.comp ? x.comp.pp : 0) + laneBit; // la composición rival es lo que más cuenta
-      map.set(x.id, { comfort, vs: v >= 1.2 ? 'good' : v <= -1.2 ? 'bad' : 'ok', tr, row: x, score: x.score3 != null ? x.score3 : v });
+      map.set(x.id, { comfort, vs: v >= 1.2 ? 'good' : v <= -1.2 ? 'bad' : 'ok', tr, row: x, score: x.score3 != null ? x.score3 : v + 3 * (x.combo ? x.combo.gain : 0) });
     }
   }
   clsKey = key; clsVal = map;
@@ -73,6 +73,7 @@ export function classifyFor(i) {
 }
 function whyLines(i, x) {
   const plan = planNow(), ap = plan ? contributes(plan, x.id) : [], why = [];
+  if (x.combo && x.combo.gain >= 0.4) why.push(x.combo.text);
   if (ap.length) why.push(`aporta ${ap[0]} al plan ${planName(plan)}`);
   const tr = tierOf(i, x.id); if (tr && tr !== 'T') why.push(`lo tienes en tu tier ${tr}`); else if (tr === 'T') why.push('querías probarlo');
   if (x.P.g) why.push(`${pc(x.P.wr)} en ${x.P.g} partidas tuyas`); else if (x.P.mas) why.push(`${Math.round(x.P.mas.points / 1000)}k de maestría`);

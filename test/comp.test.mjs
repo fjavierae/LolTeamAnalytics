@@ -66,3 +66,13 @@ test('wombo-combo: es una cadena entre campeones, no sumar daño en área', asyn
   assert.equal(womboOf([k('Amumu'), k('MissFortune')]).level, 'possible', 'sin daño posterior no está completo');
   assert.ok(womboOf([k('MonkeyKing'), k('Orianna'), k('Ziggs')]).chains[0].direct);
 });
+
+test('sugerencias: se premia al campeón que completa un combo y se propone banear el que completa el suyo', async () => {
+  const { comboGain } = await import('../renderer/js/wombo.js');
+  mk(600, 'Malphite', ['Tank']); mk(601, 'Yasuo', ['Fighter']); mk(602, 'Ziggs', ['Mage']); mk(603, 'Amumu', ['Tank']);
+  const g = comboGain([600], 601);
+  assert.equal(g.gain, 1); assert.match(g.text, /combo directo con Malphite/);
+  assert.equal(comboGain([600], 602).gain, 0);
+  assert.equal(comboGain([], 601).gain, 0, 'sin compañeros no hay combo');
+  assert.ok(comboGain([600, 601, 602], 603).gain < 0.5, 'con un combo claro ya montado, otro aporta poco');
+});

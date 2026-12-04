@@ -131,6 +131,7 @@ function levelBlock(plan, pi) {
     const rows = (plan ? R.ranked : R.best).slice(0, 3).map((x) => {
       const aport = plan ? contributes(plan, x.id) : [], fl = flexRoles(x.id);
       const why = [];
+      if (x.combo && x.combo.gain >= 0.4) why.push(x.combo.text);
       if (aport.length) why.push('aporta: ' + aport.join(', '));
       const tr = tierOf(i, x.id); if (tr && tr !== 'T') why.push(`tú lo pones en el tier ${tr}`); else if (tr === 'T') why.push('querías probarlo');
       if (x.P.g) why.push(`${pc(x.P.wr)} en ${x.P.g} partidas`); else if (x.P.mas) why.push(`maestría ${Math.round(x.P.mas.points / 1000)}k`);

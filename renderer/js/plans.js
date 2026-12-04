@@ -4,6 +4,7 @@
 import { S, champ } from './core.js';
 import { profOf } from './comp.js';
 import { LESSONS, MATRIX } from './learn.js';
+import { womboOf } from './wombo.js';
 import { ENCHANTERS, idKey } from './compsets.js';
 import { functionsOf, strategyOf, FUNCS } from './champroles.js';
 
@@ -187,5 +188,6 @@ export function activePlan(ev) {
 export function planBonus(ours, theirs, plan) {
   if (!plan) return 0;
   const E = styleOf(theirs);
-  return 14 * planFit(plan, ours).fit + 4 * advantage(plan, E && E.key); // la composición pesa lo máximo en «Sugerir draft»
+  const w = womboOf(ours.filter(Boolean)).level;
+  return (w === 'real' ? 5 : w === 'possible' ? 2 : 0) + 14 * planFit(plan, ours).fit + 4 * advantage(plan, E && E.key); // la composición pesa lo máximo en «Sugerir draft»
 }
