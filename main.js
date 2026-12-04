@@ -509,7 +509,8 @@ ipcMain.handle('patch:get', async (_e, version) => {
 ipcMain.handle('lcu:session', async () => { const c = loadConfig(); if (!c.lcuEnabled) return { state: 'off' }; return require('./src/lcu').session(c.lolPath); });
 
 // Una sola ventana de la app: dos copias a la vez pelean por la misma caché de Chromium y salen errores «disk_cache ... Critical error found -8»
-const GOT_LOCK = process.env.LTA_SHOT || process.env.LTA_REC || app.requestSingleInstanceLock();
+// las pruebas por capturas también piden el candado: si la app está abierta no arrancan (compartirían datos y podrían grabar la partida)
+const GOT_LOCK = process.env.LTA_REC || app.requestSingleInstanceLock();
 if (!GOT_LOCK) app.quit();
 else app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } });
 app.whenReady().then(() => {

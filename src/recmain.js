@@ -113,7 +113,7 @@ function init({ app, ipcMain, desktopCapturer, protocol, getWin, loadConfig, she
     } else if (state.phase !== 'error') state = { phase: c.enabled ? 'waiting' : 'off' };
     if (S && S.endAt && Date.now() >= S.endAt) stop();
   }
-  setInterval(() => { tick().catch(() => {}); }, 2500);
+  if (!process.env.LTA_SHOT) setInterval(() => { tick().catch(() => {}); }, 2500); // en las capturas de prueba nunca se graba
 
   // ---- IPC ----
   ipcMain.handle('rec:skipGame', (_e, v) => { skipGame = !!v; if (!v && !skipping) skipping = false; return skipGame; });

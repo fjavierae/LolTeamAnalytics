@@ -12,6 +12,7 @@ import { ckPanel } from './champdock.js';
 import { recGameBox } from './recview.js';
 import { refreshFlex } from './flex.js';
 import { cooldownPanel } from './cooldowns.js';
+import { pregameHtml } from './pregame.js';
 import { lolBoard, sgDrawer, coachDrawer, planNow } from './lolpick.js';
 import { evaluatePlans, activePlan, planName } from './plans.js';
 
@@ -218,9 +219,12 @@ export function draft() {
   // enfriamientos del duelo: con tu campeón preseleccionado o elegido y, al acabar el champ select, mientras carga la partida
   const sn = S.cdSnap && Date.now() - S.cdSnap.ts < 20 * 60000 && !(S.lcu && S.lcu.state === 'select') ? S.cdSnap : null;
   const live = S.lcu && S.lcu.state === 'select' && S.adv && S.adv.pi != null ? S.adv.pi : pi;
-  const loadCd = sn ? cooldownPanel({ ours: sn.ours, theirs: sn.theirs, mePi: sn.mePi, loading: true, rerender: rr }) : '';
+  // al acabar el champ select (o a petición) la pantalla entera es el informe previo
+  if (sn) return `${pregameHtml({ ours: sn.ours, theirs: sn.theirs, mePi: sn.mePi, loading: true, rerender: rr })}${ckPanel(rr)}`;
+  if (S.preview && (ours.some(Boolean) || theirs.some(Boolean))) return `${pregameHtml({ ours, theirs, mePi: live, loading: false, rerender: rr })}${ckPanel(rr)}`;
+  const full = ours.filter(Boolean).length + theirs.filter(Boolean).length >= 6 ? '<div class="btns"><button class="btn primary" data-act="pre-open">Ver el informe completo antes de la partida</button></div>' : '';
   const liveCd = !sn && ours[live] ? cooldownPanel({ ours, theirs, mePi: live, rerender: rr }) : '';
-  return `${loadCd}${lolBoard(banner, bodies)}${liveCd}${sgDrawer()}${ckPanel(rr)}`;
+  return `${lolBoard(banner, bodies)}${full}${liveCd}${sgDrawer()}${ckPanel(rr)}`;
 }
 
 // ---------- selector ----------

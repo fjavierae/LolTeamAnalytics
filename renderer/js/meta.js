@@ -1,5 +1,6 @@
 // Meta profesional (datos de Leaguepedia): qué se juega, qué gana y qué arquetipos de composición dominan
 import { S, ROLES, champ } from './core.js';
+import { ENCHANTERS, DIVE_MARKSMEN, idKey } from './compsets.js';
 
 const norm = (s) => String(s || '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]/g, '');
 
@@ -27,7 +28,9 @@ export function archetype(ids) {
   if (t.Assassin >= 2) return 'pick';
   if (t.Tank >= 2) return 'engage';
   if (t.Mage >= 2) return 'poke';
-  if (t.Marksman >= 1 && t.Support >= 1 && t.Tank + t.Fighter >= 1) return 'protect';
+  // proteger al carry exige un tirador que no sea de entrada Y una enchanter de verdad
+  const carry = ids.some((id) => { const c = champ(id); return (c.tags || [])[0] === 'Marksman' && !DIVE_MARKSMEN.has(idKey(c)); });
+  if (carry && ids.some((id) => ENCHANTERS.has(idKey(champ(id)))) && t.Tank + t.Fighter >= 1) return 'protect';
   return 'balanced';
 }
 

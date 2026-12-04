@@ -4,6 +4,7 @@
 import { S, champ } from './core.js';
 import { profOf } from './comp.js';
 import { LESSONS, MATRIX } from './learn.js';
+import { ENCHANTERS, PROTECTORS, DIVE_MARKSMEN, ENGAGERS, idKey } from './compsets.js';
 
 // planes que se pueden elegir; el resto de estilos (escalado, wombo, sustain) se usan para reconocer al rival
 export const PLAN_KEYS = ['engage', 'poke', 'protect', 'pick', 'dive', 'split'];
@@ -30,10 +31,12 @@ export function traits(id) {
 }
 function traitsRaw(id) {
   const p = profOf(id), c = champ(id), nm = norm(c.nameEn || c.name || c.id), idn = norm(c.id);
-  const sig = (k) => classic(k).has(nm) || classic(k).has(idn);
+  const ck = idKey(c), ench = ENCHANTERS.has(ck), prot = PROTECTORS.has(ck), diver = DIVE_MARKSMEN.has(ck);
+  const starter = ENGAGERS.has(ck);
+  const sig = (k) => (k === 'dive' && diver) || (k === 'engage' && starter) || classic(k).has(nm) || classic(k).has(idn);
   return {
-    eng: p.c >= 2 && (p.u >= 2 || p.m >= 2), front: p.u >= 2, ranged: (p.tag === 'Marksman' || p.tag === 'Mage') && p.u <= 1,
-    marksman: p.tag === 'Marksman', mage: p.tag === 'Mage', peel: p.ut >= 2 && p.d <= 2, enchanter: p.ut >= 2 && p.d <= 2 && (champ(id).tags || []).includes('Support'), protector: p.ut >= 2 && p.d <= 2 && !(champ(id).tags || []).includes('Support'), burst: p.tag === 'Assassin' || (p.m >= 3 && p.d >= 3), mob: p.m >= 2, cc: p.c,
+    eng: starter || (p.c >= 2 && (p.u >= 2 || p.m >= 2)), assassin: p.tag === 'Assassin', front: p.u >= 2, ranged: (p.tag === 'Marksman' || p.tag === 'Mage') && p.u <= 1,
+    marksman: p.tag === 'Marksman', carry: p.tag === 'Marksman' && !diver, mage: p.tag === 'Mage', peel: ench || prot || (p.ut >= 2 && p.d <= 2), enchanter: ench, protector: prot || (p.ut >= 2 && p.d <= 2 && !(c.tags || []).includes('Support')), burst: p.tag === 'Assassin' || (p.m >= 3 && p.d >= 3), mob: p.m >= 2, cc: p.c,
     sig: Object.fromEntries(['engage', 'poke', 'protect', 'pick', 'dive', 'split', 'scale', 'wombo', 'sustain'].map((k) => [k, sig(k)])),
   };
 }
@@ -43,7 +46,7 @@ const REQ = {
   engage: [['iniciador con control', 2, (t) => t.eng, 2], ['frontline', 1.5, (t) => t.front, 2], ['daño a distancia', 1, (t) => t.ranged, 1]],
   poke: [['mago o tirador de largo alcance', 2.5, (t) => t.ranged, 3], ['un cierre (engage)', 1, (t) => t.eng, 1], ['algo de peel', 0.5, (t) => t.peel, 1]],
   // proteger al carry = un tirador + una enchanter de soporte + campeones de otras líneas que también protejan (Galio, Shen...) + algo de frontline
-  protect: [['un tirador al que proteger', 2, (t) => t.marksman, 1], ['una enchanter de soporte (peel y escudos)', 2.5, (t) => t.enchanter, 1], ['protectores en otras líneas (tipo Galio o Shen)', 1.5, (t) => t.protector, 1], ['frontline', 1, (t) => t.front, 1]],
+  protect: [['un tirador al que proteger', 2, (t) => t.carry, 1], ['una enchanter de soporte (peel y escudos)', 2.5, (t) => t.enchanter, 1], ['protectores en otras líneas (tipo Galio o Shen)', 1.5, (t) => t.protector, 1], ['frontline', 1, (t) => t.front, 1]],
   pick: [['asesino o campeón de caza', 2.5, (t) => t.burst, 2], ['control para atrapar', 1, (t) => t.cc >= 2, 2], ['movilidad', 1, (t) => t.mob, 3]],
   dive: [['campeones de entrada rápida', 2.5, (t) => t.eng || t.burst, 2], ['movilidad', 1, (t) => t.mob, 3], ['una frontline que abra', 1, (t) => t.front, 1]],
   split: [['un campeón de presión en línea (split)', 2.5, (t) => t.sig.split, 1], ['un iniciador para pelear 4v5 en el mapa', 1, (t) => t.eng, 1], ['movilidad', 1, (t) => t.mob, 2]],
@@ -54,6 +57,15 @@ const PEN = {
   poke: [['demasiados tanques', 1.5, (t) => t.front, 2]],
   dive: [['demasiado alcance sin entrada', 1.5, (t) => t.ranged, 2]],
   engage: [['sin tanques ni iniciadores y mucho alcance', 1.5, (t) => t.ranged, 3]],
+};
+// imprescindibles: sin esto el equipo NO es de ese estilo, por mucho que sume lo demás (Rell + Samira no es «proteger al carry»)
+const MUST = {
+  protect: [[(t) => t.carry, 1], [(t) => t.enchanter, 1]],
+  engage: [[(t) => t.eng, 1]],
+  poke: [[(t) => t.ranged, 2]],
+  dive: [[(t) => t.eng || t.burst || t.sig.dive, 2]],
+  pick: [[(t) => t.sig.pick || t.assassin, 2]], // hace falta caza de verdad: ganchos, lazos o asesinos
+  split: [[(t) => t.sig.split, 1]],
 };
 const EMPTY_CREDIT = 0.35; // un hueco libre cuenta como probable de rellenar el requisito
 
@@ -72,7 +84,11 @@ export function planFit(plan, ids) {
   for (const [, w, test, max] of PEN[plan] || []) { const c = T.filter((t) => test(t)).length; if (c > max) pen += w * Math.min(1, (c - max) / 2); }
   const sigN = T.filter((t) => t.sig[plan]).length;
   const bonus = Math.min(0.2, sigN * 0.07);
-  return { fit: Math.max(0, Math.min(1, (got - pen) / (tot || 1) + bonus)), missing };
+  // tres o más iniciadores reconocidos definen el equipo
+  const core = plan === 'engage' && T.filter((t) => t.sig.engage).length >= 2 ? 0.12 : 0;
+  const broken = (MUST[plan] || []).some(([test, need]) => T.filter((t) => test(t)).length + empties < need); // ni rellenando los huecos libres se cumple
+  const fit = Math.max(0, Math.min(1, (got - pen) / (tot || 1) + bonus + core));
+  return { fit: broken ? Math.min(fit, 0.3) : fit, missing };
 }
 
 // desempate: si dos planes encajan igual, gana el más específico (un equipo con enchanter + tirador es «proteger», no solo «engage»)

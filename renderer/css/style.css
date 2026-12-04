@@ -1250,3 +1250,16 @@ body.v-board .pg-legal{display:none}
 .cdr em{font:800 17px var(--num);font-style:normal;color:var(--gold2);white-space:nowrap}.cdr em.less{color:var(--win)}.cdr em.more{color:var(--loss)}.cdr.pas{opacity:.75}
 .cdt{margin:0 0 12px 18px;font-size:13px;line-height:1.55}.cdt b{color:var(--gold2)}
 @media (max-width:1100px){.cdg{grid-template-columns:1fr}}
+
+/* informe previo */
+.pg{display:flex;flex-direction:column;gap:18px}
+.pg-head{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 20px;border:1px solid var(--gold);background:linear-gradient(90deg,rgba(200,170,110,.14),transparent)}
+.pg-head small{font:700 11px var(--num);letter-spacing:.16em;text-transform:uppercase;color:var(--teal)}.pg-head h2{margin:2px 0 0;font:800 24px var(--disp);color:var(--gold2);letter-spacing:.08em;text-transform:uppercase}
+.pg-vs{display:grid;grid-template-columns:1fr 1fr;gap:16px}.pg-comp{padding:16px 18px;background:var(--panel2);border:1px solid var(--line2);border-top:3px solid #4aa8ff;min-width:0}.pg-comp.foe{border-top-color:#f2555a}
+.pg-comp>small{font:700 10.5px var(--num);letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}.pg-comp h3{margin:4px 0 6px;font:800 19px var(--disp);color:var(--gold2)}.pg-comp p{margin:0 0 8px;font-size:12.5px}
+.pg-dmg{height:7px;background:#8b5cf6;border-radius:4px;overflow:hidden}.pg-dmg i{display:block;height:100%;background:#e8963a}.pg-meta{color:var(--mut);margin-top:6px!important}
+.pg-ch{display:flex;gap:10px;align-items:center;padding:5px 0;border-top:1px solid var(--line2)}.pg-ch b{display:block;font-size:13px}.pg-ch small{font-size:11px;color:var(--mut)}
+.pg-gap{margin:10px 0 0 16px;font-size:12.5px;color:#e8b36a;line-height:1.5}
+.pg-verdict{padding:10px 14px;border-left:3px solid var(--gold);background:rgba(255,255,255,.03);font-weight:600}.pg-verdict.good{border-color:var(--win)}.pg-verdict.bad{border-color:var(--loss)}
+@media (max-width:1100px){.pg-vs{grid-template-columns:1fr}}
+.pg-t{display:flex;align-items:center;gap:8px}.pg-wr b{display:block;font-size:15px}.pg-wr small{color:var(--mut)}.pg .mv-q{margin-top:6px}.pg-verdict{margin-bottom:14px}
