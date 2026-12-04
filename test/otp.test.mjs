@@ -278,7 +278,7 @@ test('duelo contra la IA: la IA tiene en cuenta el plan de composición y el res
   const cohe = AI.compBonus([id('Ornn'), id('Sejuani'), null, null, id('Leona')], foe), mess = AI.compBonus([id('Ornn'), null, null, null, null], foe);
   assert.ok(Number.isFinite(cohe) && Number.isFinite(mess) && cohe >= mess, 'más piezas del plan => más bonus');
   assert.equal(AI.compBonus([null, null, null, null, null], foe), 0, 'sin picks no hay bonus');
-  assert.ok(AI.compBonus([id('Ornn'), id('Sejuani'), null, null, id('Leona')], foe) < 0.4, 'pesa poco frente a los datos');
+  assert.ok(AI.compBonus([id('Ornn'), id('Sejuani'), null, null, id('Leona')], foe) < 0.8, 'la composición guía a la IA sin tapar del todo los datos');
   // sigue completando drafts legales con la composición en juego
   const rng = AI.rngFrom(3), st = AI.newState('blue', 'hard', 3);
   while (!st.done) { const [k, s] = AI.SEQ[st.step]; if (k === 'ban') AI.apply(st, s, 'ban', AI.aiBan(st, s, 'hard', rng)); else { const m = AI.aiPick(st, s, 'hard', rng); AI.apply(st, s, 'pick', m.id, m.role); } }

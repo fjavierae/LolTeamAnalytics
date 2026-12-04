@@ -7,6 +7,7 @@ import { PAIR_NAME } from './promodel.js';
 import { wrColor } from './charts.js';
 import { evaluatePlans, styleOf, advantage, planName, planIcon } from './plans.js';
 import { compProfile, FLAGS } from './comp.js';
+import { fights, checklist } from './pregame.js';
 
 const REC = 'duel_rec_v3', HIST = 'duel_hist_v1';
 const rec = () => { try { return JSON.parse(localStorage.getItem(REC) || '{"w":0,"l":0,"d":0}'); } catch { return { w: 0, l: 0, d: 0 }; } };
@@ -286,6 +287,7 @@ function resultView() {
 
   return `<div class="cs-hero"><div><small>Resultado del duelo</small><h2>Compara los dos drafts</h2></div><div class="cs-keys"><span>La referencia estadística no es el veredicto</span><span>Tú decides quién drafteó mejor</span></div></div><section class="stage mini"><div class="st-fig"><img src="${coachImg(mood)}" alt="Coach"></div><div class="st-main"><div class="bubble big">${msg}</div><div class="st-actions"><button class="btn primary" data-duel="again">Nuevo duelo</button></div></div></section>
     ${panel('Tipo de composición', 'Qué estilo es cada equipo y cómo se llevan', ct)}
+    <div class="pg">${fights(st.picks[me].filter(Boolean), st.picks[ai].filter(Boolean))}${checklist(st.picks[me].filter(Boolean), st.picks[ai].filter(Boolean))}</div>
     ${panel('Tu valoración', 'Tú decides quién ha drafteado mejor', valuation)}
     <div class="grid g2">${panel('Referencia estadística (no es el veredicto)', 'De 50% a la probabilidad según datos pro', wf)}${panel('Cuánto fiarse de la referencia', 'Fiabilidad medida con partidas reales', rel)}</div>
     ${panel('Línea a línea', 'Datos reales de competición detrás de cada número', laneTbl)}

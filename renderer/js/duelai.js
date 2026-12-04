@@ -3,7 +3,8 @@
 import { S, ROLES, ROLE_NAME, champ } from './core.js';
 import { roleFits } from './analytics.js';
 import { PAIRS, PAIR_NAME } from './promodel.js';
-import { evaluatePlans, planContribution, planFit, PLAN_KEYS } from './plans.js';
+import { evaluatePlans, planContribution, planFit, styleOf, coverage, PLAN_KEYS } from './plans.js';
+import { comboGain } from './wombo.js';
 import { MATRIX, LESSONS } from './learn.js';
 const LESSONS_BY = Object.fromEntries(LESSONS.map((l) => [l.id, l.name]));
 
@@ -63,13 +64,32 @@ export function currentPlan(team, foe, initial) {
   if (initial && n < INITIAL_PICKS) return initial;
   return n >= 2 ? bestPlan(team, foe).key : initial || null;
 }
+// la IA draftea por composición: encaje con su plan, cómo se lleva con el del rival y que no le falten piezas básicas
+const NEEDS = { front: 1.2, engage: 1, dps: 1.2, peel: 0.6, burst: 0.5, disengage: 0.4 };
+export function balance(team) {
+  return coverage(team).reduce((s, c) => s + (NEEDS[c.key] || 0) * (c.level === 'ok' ? 1 : c.level === 'mid' ? 0.5 : 0), 0);
+}
 export function compBonus(team, foe, initial) {
   const n = team.filter(Boolean).length;
   if (n < 1) return 0;
-  if (initial && n < INITIAL_PICKS) return (6 * planFit(initial, team).fit) / 25; // aún se juega al estilo inicial
-  if (n < 2) return 0;
+  const pieces = balance(team) / 25;
+  if (initial && n < INITIAL_PICKS) return (9 * planFit(initial, team).fit) / 25 + pieces; // aún se juega al estilo inicial
+  if (n < 2) return pieces;
   const b = bestPlan(team, foe);
-  return (6 * b.fit + 2 * b.adv) / 25;
+  return (9 * b.fit + 2.5 * b.adv) / 25 + pieces;
+}
+// ¿cuánto le duele a «mine» un combo rival? Sin disengage o jugando agrupado, mucho más
+export function comboVulnerability(mine) {
+  const ids = mine.filter(Boolean);
+  if (!ids.length) return 1;
+  const dis = coverage(ids).find((c) => c.key === 'disengage').level, st = styleOf(ids);
+  const spread = st && (st.key === 'poke' || st.key === 'split') ? 0.75 : st && (st.key === 'engage' || st.key === 'dive' || st.key === 'protect') ? 1.2 : 1;
+  return (dis === 'ok' ? 0.75 : dis === 'mid' ? 1 : 1.25) * spread;
+}
+// peligro de que «foe» complete un combo fuerte con este campeón (0 si no es fuerte: no se banea por cualquier combinación)
+export function comboThreat(foe, mine, id) {
+  const g = comboGain(foe.filter(Boolean), id);
+  return g.gain >= 0.7 ? { v: g.gain * comboVulnerability(mine), mate: g.mate, text: g.text } : { v: 0 };
 }
 // estilos que ganan a otro según la matriz general: lo que perjudica a ese plan
 export const counterStyles = (plan) => Object.keys(MATRIX).filter((k) => MATRIX[k].gana.includes(plan));
@@ -78,7 +98,8 @@ function sanity(team) {
   const ids = team.filter(Boolean);
   if (ids.length < 5) return 0;
   const ap = ids.filter(isAP).length;
-  return (ap === 0 || ap === 5 ? -0.08 : 0) + (ids.some(isFront) ? 0 : -0.05);
+  const c = Object.fromEntries(coverage(ids).map((x) => [x.key, x.level]));
+  return (ap === 0 || ap === 5 ? -0.08 : 0) + (c.front === 'no' ? -0.15 : 0) + (c.dps === 'no' ? -0.12 : 0) + (c.engage === 'no' && c.peel === 'no' ? -0.08 : 0);
 }
 
 export function evalDraft(blue, red, ours) {
@@ -101,10 +122,12 @@ export function pickOptions(st, side, opts = {}) {
   const un = unavailableSet(st), me = st.picks[side], foe = st.picks[other(side)];
   const z0 = scoreLogit(side, me, foe), out = [], limit = opts.limit || 22;
   for (const i of opts.roles || openRoles(me)) {
-    for (const e of index()[i].filter((c) => !un.has(c.id)).slice(0, limit)) {
+    // además de los fuertes en pro, entran los que encajan con la composición aunque estén más abajo
+    const free = index()[i].filter((c) => !un.has(c.id)), fitting = opts.sanity ? free.slice(limit, limit + 25).filter((c) => me.filter(Boolean).length && compBonus([...me.slice(0, i), c.id, ...me.slice(i + 1)], foe, opts.initial) - compBonus(me, foe, opts.initial) > 0.2).slice(0, 6) : [];
+    for (const e of [...free.slice(0, limit), ...fitting]) {
       const t = [...me]; t[i] = e.id;
       let score = scoreLogit(side, t, foe) - z0;
-      if (opts.sanity) score += sanity(t) + compBonus(t, foe, opts.initial) - compBonus(me, foe, opts.initial); // la IA elige también por composición
+      if (opts.sanity) score += sanity(t) + compBonus(t, foe, opts.initial) - compBonus(me, foe, opts.initial) + 0.04 * comboGain(me.filter(Boolean), e.id).gain; // composición ante todo; un combo solo desempata
       if (opts.deny) { // negar al rival el pick que más le conviene
         const f2 = [...foe]; if (!f2[i]) { f2[i] = e.id; score += 0.35 * Math.max(0, scoreLogit(other(side), f2, me) - scoreLogit(other(side), foe, me)); }
       }
@@ -141,14 +164,17 @@ export function aiBan(st, side, diff, rng) {
   // Los bans se orientan sobre todo a lo que PERJUDICA a la composición que la IA quiere jugar (su estilo inicial o el que ya forman sus picks):
   // campeones de los estilos que ganan a ese plan. Después pesan un poco lo fuertes que son en pro y lo que ayuda al plan del rival.
   const myPlan = currentPlan(st.picks[side], st.picks[other(side)], st.aiPlan), counters = myPlan ? counterStyles(myPlan) : [];
+  // campeones que completarían un combo del rival: entran como candidatos aunque no sean de los más jugados
+  if (diff !== 'easy' && st.picks[other(side)].some(Boolean)) index().forEach((l) => l.forEach((e) => { if (!un.has(e.id) && comboThreat(st.picks[other(side)], st.picks[side], e.id).v > 0) ids.add(e.id); }));
   const foePicks = st.picks[other(side)], foePlan = foePicks.filter(Boolean).length >= 2 ? bestPlan(foePicks, st.picks[side]).key : null;
   const raw = [...ids].map((id) => ({
     id, d: desire(st, other(side), id) - 0.4 * desire(st, side, id),
     h: counters.length ? Math.min(1, Math.max(...counters.map((x) => planContribution(x, id))) / 3.5) : 0, // sin tope temprano, para que no empaten
     f: foePlan ? Math.min(1, planContribution(foePlan, id) / 3) : 0,
+    c: diff === 'easy' ? 0 : comboThreat(foePicks, st.picks[side], id).v, // combo peligroso contra su composición
   }));
   const dmax = Math.max(...raw.map((x) => x.d)), dmin = Math.min(...raw.map((x) => x.d)), span = dmax - dmin || 1;
-  const scored = raw.map((x) => ({ id: x.id, s: 0.35 * ((x.d - dmin) / span) + 1.0 * x.h + 0.25 * x.f + 0.12 * rng() })).sort((a, b) => b.s - a.s);
+  const scored = raw.map((x) => ({ id: x.id, s: 0.35 * ((x.d - dmin) / span) + 1.0 * x.h + 0.25 * x.f + 0.9 * x.c + 0.12 * rng() })).sort((a, b) => b.s - a.s);
   return choose(scored, diff, rng).id;
 }
 export function banHints(st, humanSide) {
@@ -159,6 +185,8 @@ export function banHints(st, humanSide) {
     const foe = other(humanSide); let bestI = -1, bv = 0;
     openRoles(st.picks[foe]).forEach((i) => { const e = index()[i].find((c) => c.id === id); if (e) { const v = (e.sm - 0.5) * Math.log(1 + e.g); if (v > bv) { bv = v; bestI = i; } } });
     const e = bestI >= 0 ? index()[bestI].find((c) => c.id === id) : null;
+    const th = comboThreat(st.picks[foe], st.picks[humanSide], id);
+    if (th.v > 0) return { id, s: bv * 100 + 8 * th.v, why: `Cuidado: ${th.text}` };
     const hurt = mine.length ? mine.map((x) => [x, planContribution(x, id)]).sort((p, q) => q[1] - p[1])[0] : null;
     if (hurt && hurt[1] >= 2) return { id, s: bv * 100 + 2 * hurt[1], why: `Perjudica a tu plan (${planNameOf(st.myPlan)}): encaja con el estilo ${planNameOf(hurt[0])}, que le gana` };
     return { id, s: bv * 100, why: e ? `${Math.round(e.sm * 100)}% de victorias en ${ROLE_NAME[ROLES[bestI]]} (${e.g} partidas pro): le vendría bien al rival` : 'Candidato razonable' };
@@ -172,6 +200,8 @@ export function explainPick(st, side, o) {
   if (c && c.g >= 5) why.push(`${Math.round((100 * c.w) / c.g)}% de victorias como ${nm} en ${c.g} partidas pro`);
   const rival = foe[r];
   if (rival && r < 3) { const l = m.mu.get(`${r}:${o.id}|${rival}`); if (l && l.g >= 3) why.push(`${Math.round((100 * l.w) / l.g)}% contra ${champ(rival).name} en línea (${l.g} partidas)`); }
+  const cg = comboGain(me.filter((x) => x && x !== o.id), o.id);
+  if (cg.gain >= 0.7) why.unshift(cg.text);
   PAIRS.forEach(([x, y], pi) => {
     const partner = x === r ? me[y] : y === r ? me[x] : null; if (!partner) return;
     const key = x === r ? `${pi}:${o.id}|${partner}` : `${pi}:${partner}|${o.id}`, s = m.sy.get(key);

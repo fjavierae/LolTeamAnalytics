@@ -86,3 +86,12 @@ test('wombo-combo: tríos y datos auditados', async () => {
   assert.match(comboGain([700, 701], 702).text, /combo de tres/);
   assert.ok(womboOf([703, 704]).chains.length, 'un levantamiento en área también sirve a quien pide inmovilizados');
 });
+
+test('IA del duelo: solo los combos fuertes son amenaza, y más contra quien no tiene disengage', async () => {
+  const AI = await import('../renderer/js/duelai.js');
+  mk(800, 'Malphite', ['Tank']); mk(801, 'Yasuo', ['Fighter']); mk(802, 'Ziggs', ['Mage']); mk(803, 'Renekton', ['Fighter']); mk(804, 'Janna', ['Support']); mk(805, 'Braum', ['Support']);
+  assert.ok(AI.comboThreat([800], [803], 801).v > 0, 'Yasuo completa el combo de Malphite');
+  assert.equal(AI.comboThreat([800], [803], 802).v, 0);
+  assert.equal(AI.comboThreat([], [803], 801).v, 0, 'sin compañero no hay amenaza');
+  assert.ok(AI.comboThreat([800], [803], 801).v > AI.comboThreat([800], [804, 805], 801).v, 'con disengage preocupa menos');
+});

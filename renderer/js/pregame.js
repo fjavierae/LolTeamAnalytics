@@ -27,7 +27,7 @@ export function gaps(ids) {
   return out;
 }
 
-function checklist(ours, theirs) {
+export function checklist(ours, theirs) {
   const A = coverage(ours), B = coverage(theirs), name = { ok: 'Cubierto', mid: 'A medias', no: 'No' };
   const cell = (x) => `<span class="chip2 ${x.level === 'ok' ? 'good' : x.level === 'mid' ? 'warn' : 'bad'}">${name[x.level]}</span> ${x.who.slice(0, 4).map((w) => `<span class="pg-w ${w.v >= 1 ? 'main' : ''}" title="${esc(champ(w.id).name)}: ${w.v >= 1 ? 'función principal' : w.v >= 0.5 ? 'secundaria' : 'condicionada'}">${cimg(w.id, 'xs')}</span>`).join('')}`;
   return `<section class="panel"><header><h3>Cobertura de funciones</h3><span>Borde dorado: función principal del campeón</span></header><table class="tbl dense"><thead><tr><th>Función</th><th>Vosotros</th><th>Rival</th></tr></thead><tbody>${A.map((x, i) => `<tr><td>${x.label}</td><td>${cell(x)}</td><td>${cell(B[i])}</td></tr>`).join('')}</tbody></table></section>`;
@@ -43,7 +43,7 @@ function compCard(title, ids, side) {
     ${who}${g.length ? `<ul class="pg-gap">${g.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div>`;
 }
 
-function fights(ours, theirs) {
+export function fights(ours, theirs) {
   const A = fightProfile(ours), B = fightProfile(theirs);
   const bar = (label, a, b, hint) => { const max = Math.max(5, a, b), d = a - b, text = Math.abs(d) < 0.75 ? 'parejo' : d > 0 ? 'mejor vosotros' : 'mejor ellos'; return `<div class="pg-f"><b>${label}</b><span class="pg-fb us"><i style="width:${(a / max) * 100}%"></i></span><em>${a.toLocaleString('es-ES')} – ${b.toLocaleString('es-ES')}</em><span class="pg-fb foe"><i style="width:${(b / max) * 100}%"></i></span><small class="${Math.abs(d) < 0.75 ? '' : d > 0 ? 'up' : 'dn'}">${text}</small><p>${hint(d)}</p></div>`; };
   const combo = (title, ids, side) => { const w = womboOf(ids); return `<div class="pg-wb ${side}"><small>${title}</small><h4>${w.label}</h4>${w.trio ? `<p class="mu-g"><b>${esc(w.trio.text)}.</b></p>` : ''}${w.chains.slice(0, 3).map((c) => `<div class="pg-ch">${cimg(c.setup, 'sm')}<i>›</i>${cimg(c.payoff, 'sm')}<span><b>${c.direct ? 'Sinergia directa' : 'Compatible'}</b><small>${esc(c.text)}</small></span></div>`).join('') || '<p class="mu-g">No hay quien prepare y otro que lo aproveche.</p>'}${w.level === 'real' ? `<p class="mu-g">Daño posterior: ${w.follow.map((id) => esc(champ(id).name)).join(', ')}.</p>` : ''}${side === 'foe' && w.level !== 'no' ? '<p class="mu-g"><b>Para pararlo:</b> no os agrupéis antes de que gasten la preparación y guardad el disengage para ese momento.</p>' : ''}</div>`; };
