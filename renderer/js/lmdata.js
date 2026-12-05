@@ -66,7 +66,7 @@ export function lmDetailHtml(rerender) {
     <div class="lm-vs">${cimg(key, 'lg')}<b>VS</b>${cimg(foe, 'lg')}<div class="og-stats">${r ? stat('victorias', wrb(r.wr)) + stat('oro al 15', gold(r.gold15)) + stat('partidas', r.games.toLocaleString('es-ES')) + stat('dificultad', chip(r)) : '<span class="mu-g">Sin cifras de este cruce.</span>'}</div></div></section>`;
   // si la lista completa no lo trae, al menos el destacado de la tabla
   const fallback = r && r.take ? `<article class="lm-tip"><header><b>Consejo destacado</b><span class="chip2 mute">en inglés</span></header><p>${esc(r.take)}</p></article>` : '';
-  const body = !d ? '<div class="empty sm">Descargando los consejos…</div>' : d.error ? `<div class="empty sm">No se han podido leer: ${esc(d.error)}</div>` : !list.length ? fallback || '<div class="empty sm">Nadie ha escrito todavía consejos de este cruce.</div>'
+  const body = !d ? '<div class="empty sm">Descargando los consejos…</div>' : d.error ? `<div class="empty sm">No se han podido leer: ${esc(d.error)}</div>` : !list.length ? fallback || '<div class="empty sm">Nadie ha escrito consejos de este cruce: arriba tienes la build contra este rival y la comparativa de habilidades.</div>'
     : list.map((x) => `<article class="lm-tip"><header><b>${esc(x.author)}</b>${x.tier ? `<span class="chip2 mute">${esc(x.tier)}</span>` : ''}${x.rating ? chip({ diff: x.rating }) : ''}${x.lang === 'en' ? '<span class="chip2 mute">en inglés</span>' : ''}<small>${esc(x.date)}</small></header>${blocksHtml(x.blocks)}</article>`).join('');
   return `${head}${matchupHtml(key, foe, rerender)}<section class="panel"><header><h3>Consejos del enfrentamiento</h3><span>Escritos por jugadores</span></header>${body}<p class="hint">Cada consejo es de su autor y se muestra tal como está en lolmatchups.gg. La valoración de dificultad es la suya.</p><div class="btns">${link(key)}</div></section>`;
 }
@@ -77,7 +77,7 @@ export function lmPanelHtml(key, rerender) {
   if (!d) return wrap('lolmatchups.gg', '<div class="empty sm">Cargando la tabla…</div>');
   if (d.error) return wrap('lolmatchups.gg', `<div class="empty sm">No se ha podido leer la tabla: ${esc(d.error)}</div>`);
   const m = byName(), rows = [...d.rows].sort((a, b) => b.games - a.games);
-  const tr = (r) => { const k = m.get(norm(r.foe)); return `<tr><td><div class="pg-t">${k ? cimg(k, 'sm') : ''}<b>${esc(k ? champ(k).name : r.foe)}</b></div></td><td>${chip(r)}</td><td>${wrb(r.wr)}</td><td>${gold(r.gold15)}</td><td>${r.games.toLocaleString('es-ES')}</td><td class="lm-take">${r.take ? esc(r.take) : '<span class="dim">—</span>'}</td><td>${k && r.tips ? openBtn(key, k, 'Consejos ›') : ''}</td></tr>`; };
+  const tr = (r) => { const k = m.get(norm(r.foe)); return `<tr><td><div class="pg-t">${k ? cimg(k, 'sm') : ''}<b>${esc(k ? champ(k).name : r.foe)}</b></div></td><td>${chip(r)}</td><td>${wrb(r.wr)}</td><td>${gold(r.gold15)}</td><td>${r.games.toLocaleString('es-ES')}</td><td class="lm-take">${r.take ? esc(r.take) : '<span class="dim">—</span>'}</td><td>${k ? openBtn(key, k, r.tips ? 'Consejos ›' : 'Comparar ›') : ''}</td></tr>`; };
   const table = (list) => `<table class="tbl dense"><thead><tr><th>Rival</th><th>Dificultad</th><th>Win rate</th><th>Oro al 15</th><th>Partidas</th><th>Consejo destacado (en inglés)</th><th></th></tr></thead><tbody>${list.map(tr).join('')}</tbody></table>`;
   return wrap(`Master+ · 30 días${d.role ? ` · ${esc(d.role)}` : ''}${d.patch ? ` · parche ${esc(d.patch)}` : ''}`, `${table(rows.slice(0, 12))}${rows.length > 12 ? `<details class="dmore"><summary>Ver los otros ${rows.length - 12} rivales</summary>${table(rows.slice(12))}</details>` : ''}<p class="hint">Datos y consejos de lolmatchups.gg; la dificultad es la valoración del autor. Los textos completos y los vídeos están en su web.</p>`);
 }
@@ -90,5 +90,5 @@ export function lmLineHtml(myKey, foeKey, roleIdx, rerender) {
   if (lmRole(d) && lmRole(d) !== ROLES[roleIdx]) return `<p class="hint">lolmatchups.gg solo tiene a ${esc(champ(myKey).name)} en ${esc(d.role)}. ${link(myKey)}</p>`;
   const r = lmRow(d, foeKey);
   if (!r) return `<p class="hint">lolmatchups.gg no tiene este cruce. ${link(myKey)}</p>`;
-  return `<div class="lm-line">${chip(r)} <span>${wrb(r.wr)} de victorias</span> <span>${gold(r.gold15)} de oro al 15</span> <small>${r.games.toLocaleString('es-ES')} partidas Master+</small> ${r.tips ? openBtn(myKey, foeKey, 'Ver consejos ›') : link(myKey, 'Abrir ›')}${r.take ? `<p>${esc(r.take)}</p>` : ''}</div>`;
+  return `<div class="lm-line">${chip(r)} <span>${wrb(r.wr)} de victorias</span> <span>${gold(r.gold15)} de oro al 15</span> <small>${r.games.toLocaleString('es-ES')} partidas Master+</small> ${openBtn(myKey, foeKey, r.tips ? 'Ver consejos ›' : 'Comparar ›')}${r.take ? `<p>${esc(r.take)}</p>` : ''}</div>`;
 }

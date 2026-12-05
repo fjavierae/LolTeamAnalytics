@@ -1,10 +1,10 @@
 // El cruce de un vistazo: build y habilidades, ventanas de enfriamiento, línea al minuto 15 y duelos por tramo de partida.
 // Iconos y enfriamientos de Data Dragon (todos los campeones); cifras de lolmatchups.gg (Master+).
 import { S, esc, champ, cimg } from './core.js';
-import { lmGet, lmRow } from './lmdata.js';
+import { lmGet, lmRow, lmRole } from './lmdata.js';
 import { cdList, champData } from './cooldowns.js';
 import { abilityIcon } from './abilicon.js';
-import { runeName, itemName } from './opggdata.js';
+import { runeName, itemName, loadOg, ogReady, ogMatchupCached, ogEnsureMatchup, ogRoles } from './opggdata.js';
 
 const SPELLS = { 1: ['SummonerBoost', 'Purificar'], 3: ['SummonerExhaust', 'Extenuación'], 4: ['SummonerFlash', 'Destello'], 6: ['SummonerHaste', 'Fantasmal'], 7: ['SummonerHeal', 'Curar'], 11: ['SummonerSmite', 'Aplastar'], 12: ['SummonerTeleport', 'Teletransporte'], 14: ['SummonerDot', 'Ignición'], 21: ['SummonerBarrier', 'Barrera'], 32: ['SummonerSnowball', 'Marca'] };
 const pc = (v) => (v == null ? '' : `${Math.round(v)}%`);
@@ -49,10 +49,33 @@ function duelBox(a, b, d) {
   const bars = B.buckets.map((label, i) => { const w = f.won[i] || 0, l = f.lost[i] || 0, n = w + l, wr = n ? w / n : 0; return `<div class="mx-bar" title="${esc(label)} min: ${w} ganados de ${n}"><span><i class="${wr >= 0.5 ? 'up' : 'dn'}" style="height:${n ? Math.max(3, Math.round(wr * 100)) : 0}%;opacity:${n >= 20 ? 1 : 0.45}"></i></span><b>${n ? Math.round(wr * 100) + '%' : '–'}</b><small>${esc(label)}</small></div>`; }).join('');
   return box('Duelos 1 contra 1 por minuto', `${esc(champ(a).name)} · más apagado = menos de 20 duelos`, `<div class="mx-bars">${bars}</div>`);
 }
+// lo que más se juega CONTRA ese rival (guía del enfrentamiento de OP.GG): cada cifra con sus partidas
+export function vsBuildBox(a, b, rerender) {
+  const title = `Build contra ${esc(champ(b).name)}`, none = (t) => box(title, 'OP.GG', `<div class="empty sm">${t}</div>`);
+  if (!ogReady()) { loadOg(rerender); return none(S.og && S.og.st === 'ok' ? 'Faltan los datos de OP.GG: descárgalos en Ajustes.' : 'Cargando…'); }
+  const d = lmGet(a, rerender), role = (d && !d.error && lmRole(d)) || ogRoles(a)[0];
+  if (!role) return none('Sin datos de este campeón en OP.GG.');
+  const mu = ogMatchupCached(a, b, role);
+  if (mu === undefined) { ogEnsureMatchup(a, b, role, rerender); return none('Pidiendo el enfrentamiento…'); }
+  const best = (k) => [...((mu && mu[k]) || [])].sort((x, y) => (y.play || 0) - (x.play || 0));
+  const core = best('core'), boots = best('boots')[0], spells = best('spells')[0], page = best('runes')[0], skills = best('skills')[0];
+  if (!core.length && !page && !spells) return none('OP.GG no tiene build de este cruce.');
+  const stat = (x) => `<small>${pc((x.pick_rate || 0) * 100)} la usa · ${x.play ? pc(((x.win || 0) / x.play) * 100) : '–'} gana · ${(x.play || 0).toLocaleString('es-ES')} part.</small>`;
+  const row = (label, body, x) => `<div class="mx-vr"><b>${label}</b><div class="mx-chain">${body}</div>${stat(x)}</div>`;
+  const items = (ids) => (ids || []).map((id) => item(id, '')).join('<i class="mx-ar">›</i>');
+  const max = skills ? ['Q', 'W', 'E'].map((k) => [k, (skills.order || []).lastIndexOf(k), (skills.order || []).filter((x) => x === k).length]).sort((x, y) => y[2] - x[2] || x[1] - y[1]).map((x) => x[0]).join(' › ') : '';
+  const games = Math.max(0, ...[spells, boots].filter(Boolean).map((x) => x.play || 0));
+  return box(title, `OP.GG · lo más jugado en este cruce${games < 50 ? ' · muestra corta' : ''}`, `<div class="mx-vsb">
+    ${core[0] ? row('Objetos', items(core[0].ids), core[0]) : ''}${core.slice(1, 3).map((x) => row('Alternativa', items(x.ids), x)).join('')}
+    ${boots ? row('Botas', items(boots.ids), boots) : ''}
+    ${page ? row('Runas', [...(page.primary_rune_ids || []), ...(page.secondary_rune_ids || [])].map((id) => rune(id)).join(''), page) : ''}
+    ${spells ? row('Hechizos', (spells.ids || []).map((i) => spell(+i)).join(''), spells) : ''}
+    ${skills ? row('Habilidades', `<span class="mx-pri">${max}</span>`, skills) : ''}</div>`);
+}
 export function matchupHtml(a, b, rerender) {
   const d = lmGet(a, rerender);
-  return `<div class="mx-grid">${buildBox(a, d, rerender)}${cdBox(a, b, rerender)}<div class="mx-col">${laneBox(d && !d.error ? lmRow(d, b) : null)}${duelBox(a, b, d && !d.error ? d : null)}</div></div>
-    <p class="hint">Build general del campeón en alto elo (no cambia según el rival). Iconos y enfriamientos base de Data Dragon; cifras de lolmatchups.gg.</p>`;
+  return `<div class="mx-vsw">${vsBuildBox(a, b, rerender)}</div><div class="mx-grid">${buildBox(a, d, rerender)}${cdBox(a, b, rerender)}<div class="mx-col">${laneBox(d && !d.error ? lmRow(d, b) : null)}${duelBox(a, b, d && !d.error ? d : null)}</div></div>
+    <p class="hint">La primera caja es lo que se juega contra este rival (OP.GG); «Build y habilidades» es la general del campeón en alto elo. Iconos y enfriamientos base de Data Dragon; cifras de lolmatchups.gg.</p>`;
 }
 // la build para la ficha del campeón
 export function buildPanelHtml(key, rerender) {

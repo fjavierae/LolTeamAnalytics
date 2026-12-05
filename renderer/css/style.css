@@ -1548,3 +1548,8 @@ body:has(#view .cx) #dock{width:78px;height:92px}body:has(#view .cx) #dock .dk-i
 /* draft en vivo: arriba solo queda la barra de plan y botones; la cabecera de la selección es la de abajo */
 .lp-banner{background:none;border:0;box-shadow:none;clip-path:none;padding:0 0 8px;min-height:0}.lp-banner::before,.lp-banner::after{display:none}
 .lp-banner .lp-t{display:flex;align-items:baseline;gap:10px;border:0;padding:0}.lp-banner .lp-t h2{font-size:15px;margin:0}
+
+/* build contra el rival: una fila por decisión */
+.mx-vsw{margin-bottom:14px}.mx-vsb{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));column-gap:28px}
+.mx-vr{display:grid;grid-template-columns:92px minmax(0,1fr);column-gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid rgba(200,170,110,.14)}
+.mx-vr>b{grid-row:span 2;font:700 10px var(--body);letter-spacing:.18em;text-transform:uppercase;color:#a09b8c}.mx-vr .mx-chain{margin:0;padding:0;border:0}.mx-vr>small{font-size:11px;color:#8f8b80;margin-top:3px}.mx-pri{font:800 17px var(--disp);color:var(--gold2)}
