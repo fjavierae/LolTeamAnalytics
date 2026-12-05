@@ -29,17 +29,6 @@ function proMatchups(key, r) {
   return { best: rows.slice(0, 5), worst: rows.slice(-5).reverse() };
 }
 
-// ---------- vuestros datos ----------
-function mine(key) {
-  const rows = [], perks = new Map(), items = new Map();
-  S.profiles.forEach((p, i) => {
-    const c = S.T.players[i].champs.find((x) => x.id === key);
-    if (c) rows.push({ i, g: c.g, wr: c.wr, kda: c.kda, csm: c.csm });
-    for (const { p: q } of S.T.players[i].list) if (q.championId === key) { if (q.perk) perks.set(q.perk, (perks.get(q.perk) || 0) + 1); for (const it of q.items || []) items.set(it, (items.get(it) || 0) + 1); }
-  });
-  return { rows, perks: [...perks.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3), items: [...items.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8), n: rows.reduce((s, r) => s + r.g, 0) };
-}
-
 const stars = (v, max = 10) => `<span class="ce-bar"><i style="width:${Math.min(100, (v / max) * 100)}%"></i></span>`;
 
 function listView() {
@@ -74,7 +63,6 @@ function buildsPanel(key, rerender) {
   return panel(T, 'Qué hacen los mejores jugadores y contra quién', `${sec}${attrib}`);
 }
 
-// Qué hacen los OTP de Master+ (API oficial de Riot, EUW, solo queue): datos propios de la app, solo agregados
 function history(key) {
   const out = [];
   for (const [v, D] of Object.entries(S.pt && S.pt.data || {})) {
@@ -112,12 +100,6 @@ function detail(key, rerender) {
   const pro = roles.length ? `<div class="chips">${roles.map((r) => `<span class="chip2 mute">${ROLE_NAME[r.role]}: ${r.g} partidas pro · ${pct(r.wr)}</span>`).join('')}</div>
     ${mu.best.length ? `<div class="grid g2"><div><h4 class="sub-h">Mejores enfrentamientos en ${ROLE_NAME[ROLES[mainR]]} (pro)</h4>${mu.best.map(mrow).join('')}</div><div><h4 class="sub-h">Peores enfrentamientos (pro)</h4>${mu.worst.map(mrow).join('')}</div></div>` : '<p class="hint">Sin enfrentamientos con 8+ partidas pro.</p>'}<p class="hint">Partidas profesionales de los últimos 12 meses (Leaguepedia). Las muestras son pequeñas: usa «partidas» como guía de fiabilidad.</p>` : '<div class="empty sm">Sin partidas pro suficientes (5+) con este campeón, o el meta pro aún no ha cargado.</div>';
 
-  const M = mine(key);
-  const exp = M.n ? `<table class="tbl dense"><thead><tr><th>Jugador</th><th>Partidas</th><th>Win rate</th><th>KDA</th><th>CS/min</th></tr></thead><tbody>${M.rows.map((r) => `<tr><td>${esc(S.profiles[r.i].gameName)}</td><td>${r.g}</td><td>${pct(r.wr)}</td><td>${f1(r.kda, 2)}</td><td>${f1(r.csm)}</td></tr>`).join('')}</tbody></table>
-    ${M.perks.length ? `<h4 class="sub-h">Runa principal que usáis</h4><div class="chips">${M.perks.map(([id, n]) => `<span class="chip2 mute">${S.runes[id] ? `<img class="cimg xs" src="https://ddragon.leagueoflegends.com/cdn/img/${S.runes[id].icon}" alt=""> ${esc(S.runes[id].name)}` : 'Runa ' + id} · ${n}</span>`).join('')}</div>` : ''}
-    ${M.items.length ? `<h4 class="sub-h">Objetos que más acabáis con él</h4><div class="items">${M.items.map(([id, n]) => `<div class="item" title="${esc((S.items[id] && S.items[id].name) || '')} · ${n} partidas"><img src="https://ddragon.leagueoflegends.com/cdn/${S.ver}/img/item/${id}.png" alt=""><small>${n}</small></div>`).join('')}</div>` : ''}
-    <p class="hint">Solo con vuestras partidas: no son las runas óptimas, sino las que usasteis. Las más usadas en alto elo requieren una muestra mucho mayor y no están incluidas.</p>` : '<div class="empty sm">Nadie del grupo ha jugado este campeón en las partidas cargadas.</div>';
-
   const H = history(key);
   const hist = H.length ? H.map((h) => `<div class="ce-h"><b>Parche ${esc(h.v)}</b><span class="chip2 ${(DIRS[h.b.dir] || DIRS.adj)[1]}">${(DIRS[h.b.dir] || DIRS.adj)[0]}</span><small>${esc(h.date || '')}</small>${h.b.context ? `<p>${esc(h.b.context)}</p>` : ''}<ul class="pt-ul">${h.b.details.flatMap((x) => x.changes.map((ch) => `<li class="${ch.dir}"><b>${esc(x.group ? x.group + ' · ' + ch.label : ch.label)}</b>${ch.before ? `: <span class="pt-b">${esc(ch.before)}</span> ⇒ ${esc(ch.after)}` : ''}</li>`)).slice(0, 4).join('')}</ul></div>`).join('')
     : `<div class="empty sm">${S.pt && S.pt.histLoading ? 'Leyendo los últimos parches…' : 'Sin cambios en los últimos parches leídos.'}</div>`;
@@ -126,7 +108,7 @@ function detail(key, rerender) {
   const stats = `<table class="tbl dense"><thead><tr><th>Estadística</th><th>Nivel 1</th><th>Por nivel</th></tr></thead><tbody>${row('Vida', st.hp, st.hpperlevel)}${row('Regen. de vida', st.hpregen, st.hpregenperlevel, 1)}${row(esc(d.resource), st.mp, st.mpperlevel)}${row('Armadura', st.armor, st.armorperlevel, 1)}${row('Resistencia mágica', st.spellblock, st.spellblockperlevel, 1)}${row('Daño de ataque', st.attackdamage, st.attackdamageperlevel, 1)}${row('Velocidad de ataque', st.attackspeed, st.attackspeedperlevel / 100 * st.attackspeed, 3)}${row('Alcance', st.attackrange, 0)}${row('Velocidad de movimiento', st.movespeed, 0)}</tbody></table>`;
 
   return `${back}${head}${panel('Perfil', 'Cómo se juega', prof)}${panel('En una composición', 'Funciones, peleas y combos', champTacticHtml(key))}<div class="grid g2">${panel('Habilidades', 'Pasiva y Q W E R', abil)}<div class="stack">${panel('Consejos', 'Oficiales', tips)}${panel('Estadísticas base', '', stats)}</div></div>
-    ${panel('Meta profesional', 'Dónde se juega y contra quién rinde', pro)}${(loadOg(rerender), ogPanelHtml(key))}${buildPanelHtml(key, rerender)}${lmPanelHtml(key, rerender)}${buildsPanel(key, rerender)}${panel('Vuestra experiencia', 'Con vuestras partidas', exp)}${panel('Cambios de parche recientes', 'Notas oficiales', `<div class="ce-hist">${hist}</div>`)}`;
+    ${panel('Meta profesional', 'Dónde se juega y contra quién rinde', pro)}${(loadOg(rerender), ogPanelHtml(key))}${buildPanelHtml(key, rerender)}${lmPanelHtml(key, rerender)}${buildsPanel(key, rerender)}${panel('Cambios de parche recientes', 'Notas oficiales', `<div class="ce-hist">${hist}</div>`)}`;
 }
 
 export function encycView(rerender) {

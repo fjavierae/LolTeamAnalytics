@@ -95,7 +95,7 @@ export function tipsFor(view) {
       break;
     case 'encyc':
       add('La enciclopedia es tu <b>biblia</b>: habilidades, consejos, runas, objetos y datos pro de cada campeón. Pulsa una carta.', 'talk');
-      add('En la ficha, «Qué hacen los OTP» enseña runas y objetos de jugadores Master+ (hay que recoger los datos una vez).', 'think');
+      add('En la ficha tienes los matchups de alto elo; pulsa «Consejos» en un rival para ver cómo jugar ese cruce.', 'think');
       break;
     case 'learn':
       add('Aquí se estudian las <b>composiciones</b>: engage, poke, protect, pick, dive, split… cuándo ganan y cuándo pierden. Son los mismos planes que usa el draft.', 'think');

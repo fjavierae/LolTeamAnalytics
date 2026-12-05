@@ -85,7 +85,6 @@ Menú lateral, todo a la vista:
 - **Meta pro** desde Leaguepedia, **parches** oficiales analizados (buffs/nerfs por campeón), enciclopedia de campeones con consejos, habilidades, runas y objetos de partidas profesionales, y teoría de composiciones.
 - **Matchups de lolmatchups.gg**: al abrir la ficha de un campeón (o al estudiar tu duelo) la app lee su tabla Master+ (win rate, oro al 15, partidas y un resumen del consejo), de una en una, y la guarda 3 días en tu equipo, con enlace a la página original. Uso personal; si la web cambia o lo piden, se quita.
 - **Datos de OP.GG**: la app consulta una vez por parche el servidor público de OP.GG (solo queue y Master+: runas, hechizos, objetos, duelos, sinergias de dúo y bans) y lo guarda en tu equipo (`opgg.json`), sin volver a pedirlo. Tarda unos 10–15 minutos en segundo plano, se reanuda si cierras la app y se puede desactivar en Ajustes. Es para uso personal; los datos no se reparten con la app.
-- **Qué hacen los OTP**: opcionalmente la app muestrea jugadores Master+ de tu región con la API oficial y agrega runas, hechizos y objetos por campeón y rival de línea (solo cifras, sin nombres). Tarda 1–2 horas en segundo plano y se puede pausar.
 
 ## Datos y privacidad
 

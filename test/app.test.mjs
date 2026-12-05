@@ -620,7 +620,7 @@ test('grabaciones: la vista pinta marcadores y filtros, y enlaza la grabación c
   assert.ok(mt);
 });
 
-test('enciclopedia: lista, filtra y pinta la ficha con datos pro, vuestra experiencia y parches', async () => {
+test('enciclopedia: lista, filtra y pinta la ficha con datos pro y parches', async () => {
   const { createRequire } = await import('node:module');
   const fs = await import('node:fs');
   const P = createRequire(import.meta.url)('../src/patches.js');
@@ -648,7 +648,7 @@ test('enciclopedia: lista, filtra y pinta la ficha con datos pro, vuestra experi
   await new Promise((r) => setTimeout(r, 60));
   assert.deepEqual(calls, ['Azir'], 'pide la ficha una sola vez');
   const html = CV.encycView(rr);
-  for (const t of ['Azir', 'El emperador de las arenas', 'Herencia de Shurima', 'Hab R', 'Coloca los soldados', 'Rompe su torre', 'Estadísticas base', 'Meta profesional', 'Vuestra experiencia', 'Cambios de parche recientes']) assert.ok(html.includes(t), 'falta: ' + t);
+  for (const t of ['Azir', 'El emperador de las arenas', 'Herencia de Shurima', 'Hab R', 'Coloca los soldados', 'Rompe su torre', 'Estadísticas base', 'Meta profesional', 'Cambios de parche recientes']) assert.ok(html.includes(t), 'falta: ' + t);
   assert.ok(html.includes('Parche 26.16') && html.includes('↑ Mejora'), 'historial de parches desde las notas');
   assert.ok(html.includes('Daño mágico') && html.includes('a distancia'));
   assert.ok(renders >= 1);
