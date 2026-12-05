@@ -45,10 +45,10 @@ let notice = null; // {kind, text}
 // Estructura de la app: secciones (menú lateral) y subsecciones (pestañas de arriba). Cada vista conserva su id.
 const SECTIONS = [
   { id: 'home', label: 'Inicio', icon: 'grid', tabs: [['overview', 'Resumen'], ['progress', 'Progreso'], ['synergy', 'Sinergias'], ['macro', 'Macro']] },
-  { id: 'play', label: 'Draft', icon: 'swords', tabs: [['draft', 'Draft en vivo'], ['duel', 'Duelo contra IA'], ['rec', 'Grabaciones']] },
+  { id: 'play', label: 'Draft', icon: 'swords', tabs: [['draft', 'Draft en vivo'], ['duel', 'Duelo contra IA']] },
   { id: 'squad', label: 'Equipo', icon: 'users', tabs: [['players', 'Jugadores'], ['team', 'Tier list'], ['champions', 'Tus campeones']] },
   { id: 'bible', label: 'Campeones', icon: 'skull', tabs: [['encyc', 'Enciclopedia'], ['meta', 'Meta pro'], ['patches', 'Parches']] },
-  { id: 'games', label: 'Partidas', icon: 'clock', tabs: [['matches', 'Historial']] },
+  { id: 'games', label: 'Partidas', icon: 'clock', tabs: [['matches', 'Historial'], ['rec', 'Grabaciones']] },
   { id: 'maps', label: 'Mapa', icon: 'map', tabs: [['board', 'Mapa']] },
   { id: 'train', label: 'Aprender', icon: 'star', tabs: [['learn', 'Composiciones'], ['coach', 'Coach'], ['plan', 'Mi plan'], ['notes', 'Cuaderno']] },
   { id: 'settings', label: 'Ajustes', icon: 'sliders', tabs: [['settings', 'Ajustes']] },
@@ -75,7 +75,7 @@ function setLoading(on, msg, pct) {
   if (pct != null) $('#load-bar').style.width = pct + '%';
 }
 
-// interruptor de la grabación automática, siempre a mano en «Jugar» (activado por defecto)
+// interruptor de la grabación automática, siempre a mano en la barra de arriba (activado por defecto)
 function recToggle() {
   const st = S.rc && S.rc.status, on = st && st.cfg ? !!st.cfg.enabled : true, ph = st && st.state ? st.state.phase : '';
   const lab = ph === 'recording' ? '● Grabando…' : on ? 'Grabar mis partidas' : 'Grabación desactivada';

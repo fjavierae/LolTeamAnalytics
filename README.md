@@ -52,9 +52,9 @@ Menú lateral, todo a la vista:
 
 | Grupo | Pantallas |
 |---|---|
-| **Jugar** | **Draft en vivo** · **Duelo contra IA** · **Grabaciones** |
+| **Jugar** | **Draft en vivo** · **Duelo contra IA** |
 | **Entrenar** | Coach · Mi plan · **Equipo** · Cuaderno |
-| **Analizar** | Resumen · Partidas · Jugadores · Progreso · Mapa · Sinergias · Macro |
+| **Analizar** | Resumen · Partidas · **Grabaciones** · Jugadores · Progreso · Mapa · Sinergias · Macro |
 | **Biblia de LoL** | Meta pro · Parches · Campeones (enciclopedia) · Tus campeones · Composiciones |
 | | Ajustes |
 
