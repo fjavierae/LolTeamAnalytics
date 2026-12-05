@@ -65,7 +65,7 @@ Menú lateral, todo a la vista:
 - Detecta el **champ select del cliente de League** (opcional) y te lleva solo al draft. Si el cliente no da la posición de los rivales, la deduce.
 - **Picks flex**: marca un campeón como «línea por decidir» y la app propone la mejor línea entre los del premade (nunca mueve a los jugadores aleatorios).
 - Ficha rápida de cualquier campeón con atajos: `I` tu pick, `←` `→` recorrer campeones, `1`–`4` pestañas, `Esc` cerrar.
-- **Duelo contra IA**: draftea con el orden real de baneos y picks contra una IA que también juega a un plan de composición (oculto hasta el final).
+- **Duelo contra IA**: draftea con el orden real de baneos y picks contra una IA que también juega a un plan de composición (oculto hasta el final). La IA, las pistas, los bans y los picks del draft en vivo y «Sugerir draft» salen del mismo evaluador (funciones, mecánicas, sinergias, amenazas del rival y riesgos), con el porqué de cada elección; solo se propone un campeón en líneas que de verdad juega. Es una valoración estratégica: el % de victoria que aparece es una estimación orientativa aparte.
 
 ### Análisis y entrenamiento
 

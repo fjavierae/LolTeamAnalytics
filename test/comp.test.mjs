@@ -87,13 +87,37 @@ test('wombo-combo: tríos y datos auditados', async () => {
   assert.ok(womboOf([703, 704]).chains.length, 'un levantamiento en área también sirve a quien pide inmovilizados');
 });
 
-test('IA del duelo: solo los combos fuertes son amenaza, y más contra quien no tiene disengage', async () => {
-  const AI = await import('../renderer/js/duelai.js');
+const soloQMeta = (byRole) => ({ data: { champs: {}, meta: Object.fromEntries(['TOP', 'JUNGLE', 'MIDDLE', 'BOTTOM', 'SUPPORT'].map((r, i) => [r, (byRole[i] && byRole[i].length ? byRole[i] : [999]).map((id) => ({ id, play: 20000, win_rate: 0.5, pick_rate: 0.05, tier: 3 }))])) }, byName: new Map() });
+
+test('draft: completar un combo fuerte es motivo de ban, y preocupa menos si ya tenéis cómo frenarlo', async () => {
+  const E = await import('../renderer/js/drafteval.js');
   mk(800, 'Malphite', ['Tank']); mk(801, 'Yasuo', ['Fighter']); mk(802, 'Ziggs', ['Mage']); mk(803, 'Renekton', ['Fighter']); mk(804, 'Janna', ['Support']); mk(805, 'Braum', ['Support']);
-  assert.ok(AI.comboThreat([800], [803], 801).v > 0, 'Yasuo completa el combo de Malphite');
-  assert.equal(AI.comboThreat([800], [803], 802).v, 0);
-  assert.equal(AI.comboThreat([], [803], 801).v, 0, 'sin compañero no hay amenaza');
-  assert.ok(AI.comboThreat([800], [803], 801).v > AI.comboThreat([800], [804, 805], 801).v, 'con disengage preocupa menos');
+  S.prof = {}; S.PM = null; S.og = soloQMeta([[803], [], [801, 802], [], [804, 805]]);
+  const bans = (foe, me) => new Map(E.rankBans({ bans: [], picks: { blue: me, red: foe } }, 'blue').map((x) => [x.id, x]));
+  const alone = bans([null, null, null, null, null], [803, null, null, null, null]), withMalph = bans([800, null, null, null, null], [803, null, null, null, null]);
+  assert.ok(withMalph.get(801).parts.combo > 0, 'Yasuo completa el combo de Malphite');
+  assert.equal(withMalph.get(802).parts.combo, 0);
+  assert.ok(alone.get(801).parts.combo < withMalph.get(801).parts.combo, 'sin compañero no hay combo');
+  assert.match(withMalph.get(801).why.join(' '), /sinergia peligrosa/);
+  const guarded = bans([800, null, null, null, null], [null, null, null, 804, 805]);
+  assert.ok(withMalph.get(801).parts.harm > guarded.get(801).parts.harm, 'con disengage preocupa menos');
+  S.og = null;
+});
+
+test('líneas: nada se sugiere ni se coloca donde el campeón no se juega', async () => {
+  const E = await import('../renderer/js/drafteval.js'), R = await import('../renderer/js/roomfit.js'), AI = await import('../renderer/js/duelai.js');
+  mk(850, 'Annie', ['Mage']); mk(851, 'Sion', ['Tank']); mk(852, 'Vi', ['Fighter']); mk(853, 'Jinx', ['Marksman']); mk(854, 'Lulu', ['Support']);
+  S.prof = {}; S.PM = null; S.og = soloQMeta([[851], [852, 851], [850], [853], [854]]);
+  const none = [null, null, null, null, null];
+  assert.ok(R.canPlay(850, 2) && !R.canPlay(850, 1));
+  assert.ok(E.rankPicks({ bans: [], picks: { blue: none, red: none } }, 'blue').every((x) => R.canPlay(x.id, x.role)), 'cada propuesta va en una línea suya');
+  assert.equal(AI.fits(850, 'JUNGLE'), false, 'Annie no sale al filtrar por jungla');
+  const midTaken = [null, null, 850, null, null];
+  assert.equal(AI.bestRoleFor({ bans: [], picks: { blue: [...midTaken], red: none } }, 'blue', 850), null);
+  assert.equal(R.seatPick([851, 852, 850, 853, 854], 850), null, 'sin línea suya no entra');
+  const flex = R.seatPick([null, 851, null, null, null], 852); // Vi solo jungla: Sion se va al top
+  assert.deepEqual([flex.role, flex.team[0], flex.team[1]], [1, 851, 852]);
+  S.og = null;
 });
 
 test('proteger al carry: la enchanter sola no basta, hace falta otro que haga peel', () => {
@@ -160,10 +184,11 @@ test('IA: primero encaja en la composición y entre esos gana la mejor línea', 
   S.og = { data: { champs: { '1101:TOP': { all: { strong_counters: [{ champion_name: 'Renekton', win_rate: 0.58, play: 500 }], weak_counters: [] } }, '1103:TOP': { all: { strong_counters: [{ champion_name: 'Renekton', win_rate: 0.7, play: 500 }], weak_counters: [] } } }, meta: { TOP: meta, BOTTOM: [{ id: 1, play: 1, win_rate: 0.5, pick_rate: 0.1, tier: 3 }] } }, byName: new Map([['renekton', 1104]]) };
   S.PM = { st: { cr: new Map(), mu: new Map(), sy: new Map(), du: new Map() }, predict: () => ({ logit: 0 }) };
   const st = { picks: { blue: [null, null, null, null, null], red: [1104, null, null, null, null] }, bans: [], aiPlan: 'engage' };
-  const list = AI.compShortlist(st, 'blue', 0, 'engage').map((x) => x.e.id);
-  assert.ok(list.includes(1101) && !list.includes(1103), 'Teemo no pasa el filtro de una composición de pelea, aunque gane la línea: ' + list);
-  const best = AI.pickOptions(st, 'blue', { sanity: true, roles: [0], initial: 'engage' })[0];
-  assert.equal(best.id, 1101, 'entre los que encajan, el de mejor línea');
+  const list = AI.pickOptions(st, 'blue', { roles: [0], initial: 'engage' });
+  assert.ok([1101, 1102].includes(list[0].id), 'gana un campeón que encaja en la composición, no el que más gana la línea: ' + list.map((x) => x.id));
+  const of = (id) => list.find((x) => x.id === id);
+  assert.ok(of(1103).parts.lane > of(1101).parts.lane, 'Teemo gana más la línea y aun así queda por detrás');
+  assert.ok(of(1101).parts.lane > of(1102).parts.lane, 'el dato de línea cuenta');
 });
 
 test('IA: mantiene su estilo inicial salvo que el rival ya enseñe uno que le gana', async () => {

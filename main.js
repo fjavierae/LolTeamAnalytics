@@ -659,6 +659,8 @@ if (process.env.LTA_SHOT) {
           fs.writeFileSync(path.join(out, 'duel_result.png'), (await win.capturePage()).toPNG());
           await wc().executeJavaScript(`document.querySelector('#view').scrollTop = 900`); await sleep(300);
           fs.writeFileSync(path.join(out, 'duel_result2.png'), (await win.capturePage()).toPNG());
+          await wc().executeJavaScript(`(() => { const d = [...document.querySelectorAll('.why')]; d.slice(0, 2).forEach((x) => { x.open = true; }); if (d[0]) d[0].closest('.panel').scrollIntoView(); })()`); await sleep(400);
+          fs.writeFileSync(path.join(out, 'duel_why.png'), (await win.capturePage()).toPNG());
         }
         if (v === 'matches') { for (const y of [700, 1400, 2100]) { await wc().executeJavaScript(`(document.querySelector('#modal .modal-card')||{}).scrollTop = ${y}`); await sleep(350); fs.writeFileSync(path.join(out, 'match_' + y + '.png'), (await win.capturePage()).toPNG()); } await wc().executeJavaScript(`document.querySelector('[data-act="close-modal"]')?.click()`); }
         if (['progress', 'plan', 'draft', 'players', 'champions'].includes(v)) { for (const y of [900, 1800, 2700]) { await wc().executeJavaScript(`document.querySelector('#view').scrollTop = ${y}`); await sleep(350); fs.writeFileSync(path.join(out, v + '_' + y + '.png'), (await win.capturePage()).toPNG()); } await wc().executeJavaScript(`document.querySelector('#view').scrollTop = 0`); }

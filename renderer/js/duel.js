@@ -2,7 +2,7 @@
 // con un modelo calibrado en partidas profesionales (se muestra su fiabilidad real).
 import { S, ROLES, ROLE_NAME, esc, pct, f1, champ, cimg, pname, roleGlyph, coachImg } from './core.js';
 import { champProfile } from './analytics.js';
-import { planNameOf, SEQ, other, rngFrom, newState, apply, aiBan, aiPick, pickOptions, explainPick, banHints, scorePick, bestRoleFor, evalDraft, review, fits, bestAssignment, swapRoles, modelReady, canPlay } from './duelai.js';
+import { planNameOf, SEQ, other, rngFrom, newState, apply, aiBanDetail, aiPick, pickReport, pickOptions, explainPick, banHints, scorePick, bestRoleFor, evalDraft, review, fits, bestAssignment, swapRoles, modelReady, canPlay, seatPick } from './duelai.js';
 import { PAIR_NAME } from './promodel.js';
 import { wrColor } from './charts.js';
 import { evaluatePlans, styleOf, advantage, planName, planIcon, nonsenseOf } from './plans.js';
@@ -31,7 +31,7 @@ function startDuel() {
   if (!modelReady()) return;
   const seed = (Date.now() ^ (Math.random() * 1e9)) >>> 0;
   D.st = newState(D.side, D.diff, seed); D.rng = rngFrom(seed);
-  D.mode = 'draft'; D.slot = null; D.log = []; D.hints = false; D.role = 'ALL'; D.q = ''; D.asg = null; D.sel = null; D.result = null; D.hover = null; D.armed = -1;
+  D.mode = 'draft'; D.swapMsg = ''; D.slot = null; D.log = []; D.hints = false; D.role = 'ALL'; D.q = ''; D.asg = null; D.sel = null; D.result = null; D.hover = null; D.armed = -1;
   schedule();
 }
 function say(t, kind) { D.log.unshift({ t, kind }); D.log = D.log.slice(0, 8); }
@@ -74,14 +74,14 @@ export function timeUp() {
 function aiMove() {
   const st = D.st, [kind, side] = actor();
   if (kind === 'ban') {
-    const id = aiBan(st, side, st.diff, D.rng);
-    apply(st, side, 'ban', id, null);
-    say(`La IA banea <b>${esc(champ(id).name)}</b>.`, 'ai');
+    const x = aiBanDetail(st, side, st.diff, D.rng);
+    apply(st, side, 'ban', x.id, null, { why: x.why, discarded: x.discarded });
+    say(`La IA banea <b>${esc(champ(x.id).name)}</b>${x.why[0] ? `: ${esc(x.why[0])}` : ''}.`, 'ai');
   } else {
     const p = aiPick(st, side, st.diff, D.rng) || fallbackPick(st, side);
-    apply(st, side, 'pick', p.id, p.role);
-    const why = explainPick(st, side, { id: p.id, role: p.role });
-    say(`La IA elige <b>${esc(champ(p.id).name)}</b>: ${esc(why[0])}.`, 'ai');
+    apply(st, side, 'pick', p.id, p.role, { report: p.report });
+    const why = p.report ? p.report.why[0] : 'no le quedaba otra opción';
+    say(`La IA elige <b>${esc(champ(p.id).name)}</b>: ${esc(why)}.`, 'ai');
   }
 }
 function fallbackPick(st, side) {
@@ -97,12 +97,18 @@ function humanChoose(id) {
     apply(st, side, 'ban', id, null);
     say(`Baneas <b>${esc(champ(id).name)}</b>.`, 'me');
   } else {
-    const open = st.picks[side].map((x, i) => (x ? -1 : i)).filter((i) => i >= 0);
-    const role = D.slot != null && open.includes(D.slot) ? D.slot : bestRoleFor(st, side, id);
+    // solo en líneas que ese campeón juega; si las suyas están ocupadas se reordenan tus picks, y si no cabe no se puede elegir
+    let role = D.slot != null && !st.picks[side][D.slot] && canPlay(id, D.slot) ? D.slot : bestRoleFor(st, side, id), moved = false;
+    if (role == null) {
+      const seat = seatPick(st.picks[side], id);
+      if (!seat) { say(`<b>${esc(champ(id).name)}</b> no se juega en ninguna de las líneas que te quedan.`, 'me'); D.hover = null; return; }
+      st.picks[side] = seat.team.map((x, i) => (i === seat.role ? null : x)); role = seat.role; moved = true;
+    }
     const opts = pickOptions(st, side, { limit: 16 }), best = opts[0] ? opts[0] : null;
-    const regret = best ? Math.max(0, best.score - scorePick(st, side, id, role)) * 25 : 0; // ≈ puntos de probabilidad
-    apply(st, side, 'pick', id, role, { regret, bestId: best ? best.id : null, bestRole: best ? best.role : null });
-    say(`Eliges <b>${esc(champ(id).name)}</b> (${esc(ROLE_NAME[ROLES[role]])}). Después podrás cambiar las posiciones.`, 'me');
+    const regret = best ? Math.max(0, best.score - scorePick(st, side, id, role)) : 0; // puntos de valoración, no de probabilidad
+    const bestWhy = best && best.id !== id ? pickReport(st, side, best.id, best.role).why[0] : '';
+    apply(st, side, 'pick', id, role, { regret, bestId: best ? best.id : null, bestRole: best ? best.role : null, bestWhy, report: pickReport(st, side, id, role) });
+    say(`Eliges <b>${esc(champ(id).name)}</b> (${esc(ROLE_NAME[ROLES[role]])})${moved ? ', y recoloco tus otros picks en líneas que también juegan' : ''}. Después podrás cambiar las posiciones.`, 'me');
     D.slot = null;
   }
   D.hints = false; D.hover = null;
@@ -144,7 +150,7 @@ export function duelAction(a) {
   if (k === 'side') D.side = v; else if (k === 'diff') D.diff = v;
   else if (k === 'start') { startDuel(); if (S.dock) S.dock.open = false; } // con el reloj en marcha el globo no tapa nada: el coach sigue ahí y habla al pulsarlo
   else if (k === 'slot') D.slot = D.slot === +v ? null : +v;
-  else if (k === 'champ') { if (humanTurn() && !unavailable().has(+v)) D.hover = +v; } // marcar; se confirma con el botón
+  else if (k === 'champ') { if (humanTurn() && !unavailable().has(+v) && fitsMine(+v)) D.hover = +v; } // marcar; se confirma con el botón
   else if (k === 'lock') { if (D.hover != null) humanChoose(D.hover); }
   else if (k === 'time') { D.time = +v; try { localStorage.setItem('duel_time', v); } catch { /* sin guardar */ } }
   else if (k === 'hint') D.hints = !D.hints;
@@ -152,7 +158,13 @@ export function duelAction(a) {
   else if (k === 'role') D.role = v;
   else if (k === 'swap') { // clic en una posición propia: seleccionar y luego intercambiar
     const i = +v;
-    if (D.sel == null) D.sel = i; else if (D.sel === i) D.sel = null; else { D.asg.me = swapRoles(D.asg.me, D.sel, i); D.sel = null; }
+    D.swapMsg = '';
+    if (D.sel == null) D.sel = i; else if (D.sel === i) D.sel = null; else {
+      const t = swapRoles(D.asg.me, D.sel, i), off = [D.sel, i].filter((r) => !canPlay(t[r], r));
+      if (off.length) D.swapMsg = off.map((r) => `${champ(t[r]).name} no se juega como ${ROLE_NAME[ROLES[r]]}`).join(' y ') + '.';
+      else D.asg.me = t;
+      D.sel = null;
+    }
   } else if (k === 'optimal') { D.asg.me = bestAssignment(D.st.humanSide, D.asg.me, null, true); D.sel = null; }
   else if (k === 'confirm') confirmAssign();
   else if (k === 'verdict') setVerdict(v);
@@ -171,8 +183,8 @@ function setupView() {
       <div class="st-actions"><button class="btn primary big" data-duel="start" ${ready ? '' : 'disabled'}>${ready ? 'Empezar duelo' : 'Cargando datos profesionales…'}</button></div></div></section>
     <div class="grid g2">${panel('Tu lado', 'Elige con qué equipo juegas', `<div class="dl-opts">${opt('side', 'blue', 'Equipo azul', 'Elige primero', 'blue')}${opt('side', 'red', 'Equipo rojo', 'Elige último', 'red')}</div>
       <h4 class="sub-h" style="margin-top:16px">Tiempo por turno</h4><div class="seg wrap">${[[0, 'Sin límite'], [60, '60 s'], [30, '30 s · como el cliente'], [15, '15 s · relámpago']].map(([v, l]) => `<button class="${D.time === v ? 'on' : ''}" data-duel="time:${v}">${l}</button>`).join('')}</div>
-      <h4 class="sub-h" style="margin-top:16px">Dificultad de la IA</h4><div class="dl-opts three">${opt('diff', 'easy', 'Fácil', 'Entre sus 12 mejores opciones')}${opt('diff', 'normal', 'Normal', 'Casi siempre de las 4 mejores')}${opt('diff', 'hard', 'Difícil', 'Siempre la mejor y te niega picks')}</div>
-      <p class="hint">La IA primero se queda con los campeones que sirven a su composición y, entre esos, elige al de mejor línea contra el tuyo (la bot, como pareja). Usa la solo queue de OP.GG; si no está descargada, partidas pro. La referencia estadística del resultado sigue siendo la del modelo profesional.</p>`)}
+      <h4 class="sub-h" style="margin-top:16px">Dificultad de la IA</h4><div class="dl-opts three">${opt('diff', 'easy', 'Fácil', 'Entre sus 12 mejores opciones')}${opt('diff', 'normal', 'Normal', 'Varía entre hasta 5 opciones parecidas')}${opt('diff', 'hard', 'Difícil', 'Solo entre opciones casi empatadas con la mejor, y te niega picks')}</div>
+      <p class="hint">La IA valora cada pick por lo que <b>mejora a su equipo</b>: funciones que faltan, sinergias entre habilidades, respuesta a tus amenazas, condición de victoria y riesgos; después cuentan la fuerza actual en solo queue (OP.GG; sin ella, partidas pro) y el duelo de línea en top, jungla y mid. La estimación de victoria del resultado va aparte y no decide sus picks.</p>`)}
       ${panel('Tus valoraciones', tot ? `${tot} duelos valorados` : 'Aún sin duelos', `<div class="tiles2"><div class="tile"><small>Mejor mi draft</small><b style="color:var(--win)">${r.w}</b></div><div class="tile"><small>Parejos</small><b>${r.d}</b></div><div class="tile"><small>Mejor el de la IA</small><b style="color:var(--loss)">${r.l}</b></div></div>`)}</div>`;
 }
 
@@ -212,14 +224,21 @@ function styleSel() {
   const b = (k, l) => `<button class="${(st.myPlan || 'none') === k ? 'on' : ''}" data-duel="myplan:${k}">${l}</button>`;
   return `<div class="dl-plan"><small><b>Estilo inicial (opcional)</b>: orienta las pistas de baneo hacia lo que perjudica a ese plan. Luego te adaptas a lo que salga.</small><div class="seg wrap">${b('none', 'Sin decidir')}${['engage', 'poke', 'protect', 'pick', 'dive', 'split'].map((k) => b(k, planNameOf(k).split(' / ')[0])).join('')}</div></div>`;
 }
+// ¿puedes elegirlo ahora? En un pick tiene que jugarse en la línea marcada o, sin marcar, en alguna que te quede
+function fitsMine(id) {
+  const a = actor();
+  if (!a || a[0] !== 'pick' || !humanTurn()) return true;
+  const mine = D.st.picks[D.st.humanSide];
+  return D.slot != null && !mine[D.slot] ? canPlay(id, D.slot) : !!seatPick(mine, id);
+}
 function gridHtml() {
   const a = actor(), un = unavailable(), q = D.q.toLowerCase(), human = humanTurn(), player = a && a[0] === 'pick' && human ? D.slot : null;
   const list = Object.values(S.champs).filter((c) => (!q || c.name.toLowerCase().includes(q)) && (D.role === 'ALL' || fits(c.key, D.role))).sort((x, y) => x.name.localeCompare(y.name, 'es'));
   return list.map((c) => {
-    const dead = un.has(c.key);
+    const noRoom = !un.has(c.key) && !fitsMine(c.key), dead = un.has(c.key) || noRoom;
     let badge = '';
     if (player != null && !dead) { const p = champProfile(player, c.key); if (p.g) badge = `<em style="color:${wrColor(p.wr)}" title="Dato informativo de ${esc(pname(player))}: no cuenta en el veredicto">${Math.round(p.wr * 100)}%</em>`; }
-    return `<button class="pk ${dead ? 'dead' : ''} ${D.hover === c.key ? 'on' : ''}" ${dead || !human ? 'disabled' : `data-duel="champ:${c.key}"`} title="${esc(c.name)}">${cimg(c.key, 'md')}<small>${esc(c.name)}</small>${badge}</button>`;
+    return `<button class="pk ${dead ? 'dead' : ''} ${D.hover === c.key ? 'on' : ''}" ${dead || !human ? 'disabled' : `data-duel="champ:${c.key}"`} title="${esc(c.name)}${noRoom ? ' · no se juega en las líneas que te quedan' : ''}">${cimg(c.key, 'md')}<small>${esc(c.name)}</small>${badge}</button>`;
   }).join('') || '<div class="empty sm">Sin resultados</div>';
 }
 function hintHtml() {
@@ -267,7 +286,7 @@ function assignView() {
   const aiList = st.picks[ai].filter(Boolean).map((id) => `<div class="rs-p">${cimg(id, 'sm')}<span>${esc(champ(id).name)}</span><small>posición oculta hasta confirmar</small></div>`).join('');
   return `<div class="cs-hero"><div><small>Draft terminado</small><h2>Elige las posiciones</h2></div><div class="cs-keys"><span>Pulsa dos campeones para intercambiarlos</span><span>La IA reparte las suyas a ciegas</span></div></div><section class="stage mini"><div class="st-fig"><img src="${coachImg('think')}" alt="Coach"></div><div class="st-main"><div class="bubble big">El draft ha terminado. Ahora decide las <b>posiciones</b>: pulsa un campeón y luego otro para <b>intercambiarlos</b>. Las líneas importan (cada campeón rinde distinto según dónde juegue, y los matchups dependen de la línea). La IA ya ha repartido las suyas sin ver las tuyas; se revelarán al confirmar.</div>
       <div class="st-actions"><button class="btn" data-duel="optimal">Asignar posiciones óptimas</button><button class="btn primary" data-duel="confirm">Confirmar posiciones</button></div></div></section>
-    <div class="grid g2">${panel('Tus posiciones', 'Pulsa dos campeones para intercambiarlos', `${rows}<p class="hint">Valor propio de tu reparto (campeones y sinergias en esas líneas, sin conocer al rival): <b class="${ownS >= 0 ? 'up' : 'dn'}">${pp(ownS)} pp</b>. «Óptimas» elige el reparto que más lo maximiza.</p>`)}
+    <div class="grid g2">${panel('Tus posiciones', 'Pulsa dos campeones para intercambiarlos', `${rows}${D.swapMsg ? `<p class="hint dn">${esc(D.swapMsg)}</p>` : ''}<p class="hint">Valor propio de tu reparto (campeones y sinergias en esas líneas, sin conocer al rival): <b class="${ownS >= 0 ? 'up' : 'dn'}">${pp(ownS)} pp</b>. «Óptimas» elige el reparto que más lo maximiza.</p>`)}
       ${panel('Draft de la IA', 'Sus 5 campeones', `${aiList}<div class="rs-bans" style="margin-top:10px">${st.banLog[ai].filter(Boolean).map((id) => cimg(id, 'xs')).join('')}</div>`)}</div>`;
 }
 
@@ -276,10 +295,10 @@ const STEP = { champ: ['Campeones en su línea', () => 'Win rate suavizado de ca
 function resultView() {
   const st = D.st, me = st.humanSide, ai = aiSide(), ev = D.result.ev, rp = ev.report, d = ev.diff, M = S.PM.st;
   const mood = 'think';
-  const msg = `Aquí tienes los datos. <b>No voy a decirte quién gana</b>: los datos de partidas pro solo ven campeones por línea, enfrentamientos directos y dúos, y no ven teamfights, engage, escalado ni cómo se anulan las composiciones. Como referencia, el modelo daría ${pct(ev.pWin, 1)} a tu equipo (sin contar el lado del mapa). Lee la tabla y valóralo tú.`;
+  const msg = `Aquí tienes los datos. <b>No voy a decirte quién gana</b>: los datos de partidas pro solo ven campeones por línea, enfrentamientos directos y dúos, y no ven teamfights, engage, escalado ni cómo se anulan las composiciones. Como <b>estimación orientativa</b>, el modelo daría ${pct(ev.pWin, 1)} a tu equipo (sin contar el lado del mapa); en partidas que no había visto acierta el ${pct(rp.acc, 0)}, así que tómalo con pinzas. Mira los datos y valóralo tú.`;
 
   const steps = ev.steps.map((s) => `<div class="wf2"><span>${STEP[s.k][0]}<small>${STEP[s.k][1](me)}</small></span><b class="${s.pp >= 0 ? 'up' : 'dn'}">${pp(s.pp)} pp</b></div>`).join('');
-  const wf = `<div class="wf2 base"><span>Punto de partida<small>50% antes de tener en cuenta nada</small></span><b>50.0%</b></div>${steps}<div class="wf2 tot"><span>Probabilidad final de ganar</span><b class="${d >= 0 ? 'up' : 'dn'}">${pct(ev.pWin, 1)}</b></div>
+  const wf = `<div class="wf2 base"><span>Punto de partida<small>50% antes de tener en cuenta nada</small></span><b>50.0%</b></div>${steps}<div class="wf2 tot"><span>Estimación de victoria (orientativa)</span><b class="${d >= 0 ? 'up' : 'dn'}">${pct(ev.pWin, 1)}</b></div>
     <p class="hint">Cada línea suma o resta puntos de probabilidad (pp) en este orden. Es un modelo logístico ajustado con partidas profesionales reales.</p>`;
 
   // fiabilidad medida
@@ -335,10 +354,10 @@ function resultView() {
     const ev = evaluatePlans(team, foe, []), E = styleOf(team), best = E ? { key: E.key, name: planName(E.key), fit: E.fit } : ev.best, C = compProfile(team);
     const adv = advantage(best.key, (styleOf(foe) || {}).key);
     const bad = nonsenseOf(team);
-    return { title, best, C, adv: bad ? 0 : adv, bad, initial: title === 'IA' ? D.st.aiPlan : D.st.myPlan };
+    return { title, best, C, adv: bad || !E ? 0 : adv, bad, loose: !E, initial: title === 'IA' ? D.st.aiPlan : D.st.myPlan };
   };
   const A1 = cardOf(mine, theirs, 'Tu equipo'), A2 = cardOf(theirs, mine, 'IA');
-  const compHtml = (X, other2) => `<div class="rs-team"><h4>${X.title}</h4>${X.bad ? `<p class="ct-t"><b class="pg-bad">✕ Sin sentido</b></p><p class="hint">No hay por dónde cogerlo: ${esc(X.bad.join('; '))}.</p>` : `<p class="ct-t"><span class="pl-i">${planIcon(X.best.key)}</span><b>${esc(planName(X.best.key))}</b> <small>encaje ${Math.round(X.best.fit * 100)}%</small></p>`}${X.initial ? `<p class="hint">${X.title === 'IA' ? 'La IA empezó con' : 'Empezaste con'}: <b>${esc(planNameOf(X.initial))}</b>${X.initial === X.best.key ? ' (lo mantuvo)' : ' · acabó adaptándose a otro estilo'}.</p>` : ''}
+  const compHtml = (X, other2) => `<div class="rs-team"><h4>${X.title}</h4>${X.bad ? `<p class="ct-t"><b class="pg-bad">✕ Sin sentido</b></p><p class="hint">No hay por dónde cogerlo: ${esc(X.bad.join('; '))}.</p>` : `<p class="ct-t"><span class="pl-i">${planIcon(X.best.key)}</span><b>${esc(planName(X.best.key))}</b> <small>encaje ${Math.round(X.best.fit * 100)}%${X.loose ? ' · es lo más parecido, no llega a ser un estilo claro' : ''}</small></p>`}${X.initial ? `<p class="hint">${X.title === 'IA' ? 'La IA empezó con' : 'Empezaste con'}: <b>${esc(planNameOf(X.initial))}</b>${X.initial === X.best.key ? ' (lo mantuvo)' : ' · acabó adaptándose a otro estilo'}.</p>` : ''}
     <div class="nw-dm"><i class="ad" style="width:${Math.round(X.C.ad * 100)}%">${Math.round(X.C.ad * 100)}% físico</i><i class="ap" style="width:${Math.round(X.C.ap * 100)}%">${Math.round(X.C.ap * 100)}% mágico</i></div>
     <div class="chips">${X.C.flags.map((f) => `<span class="chip2 ${FLAGS[f].tone}">${FLAGS[f].name}</span>`).join('') || '<span class="chip2 mute">Equilibrada</span>'}</div>
     <p class="hint">${X.adv > 0 ? `Su estilo tiene <b>ventaja</b> sobre el de ${other2} según la matriz general.` : X.adv < 0 ? `Su estilo parte con <b>desventaja</b> frente al de ${other2} según la matriz general.` : `Sin ventaja clara de estilo frente a ${other2}.`}</p></div>`;
@@ -349,18 +368,27 @@ function resultView() {
     <h4 class="sub-h" style="margin-top:12px">¿Por qué? (opcional)</h4><div class="seg wrap">${TG.map(([k, l]) => `<button class="${V.tags.includes(k) ? 'on' : ''}" data-duel="vtag:${k}">${l}</button>`).join('')}</div>
     <p class="hint">Tu valoración se guarda en el marcador y en el historial de duelos.</p>`;
   const rv = review(st);
-  const bad = rv.bad.length ? rv.bad.map((h) => `<div class="rvd-i bad"><b>Pick ${esc(champ(h.id).name)}</b><p>${h.bestId ? `Con los datos de ese turno, <b>${esc(champ(h.bestId).name)}</b> como ${esc(ROLE_NAME[ROLES[h.bestRole]])} sumaba unos <b>+${f1(h.regret, 1)} pp</b> más de probabilidad.` : ''}</p></div>`).join('') : '<div class="empty sm">No he encontrado errores claros: tus picks estuvieron cerca de lo mejor de cada turno.</div>';
+  const bad = rv.bad.length ? rv.bad.map((h) => `<div class="rvd-i bad"><b>Pick ${esc(champ(h.id).name)}</b><p>${h.bestId ? `Con los datos de ese turno, <b>${esc(champ(h.bestId).name)}</b> como ${esc(ROLE_NAME[ROLES[h.bestRole]])} se valoraba <b>${f1(h.regret, 1)} puntos</b> por encima${h.bestWhy ? `: ${esc(h.bestWhy)}` : ''}.` : ''}</p></div>`).join('') : '<div class="empty sm">No he encontrado errores claros: tus picks estuvieron cerca de lo mejor de cada turno.</div>';
   const good = rv.good.length ? rv.good.map((h) => `<div class="rvd-i good"><b>Pick ${esc(champ(h.id).name)}</b><p>Una de las mejores opciones disponibles en ese turno.</p></div>`).join('') : '';
   const team = (side) => `<div class="rs-team"><h4>${side === me ? 'Tu draft' : 'Draft de la IA'}</h4>${ROLES.map((r, i) => `<div class="rs-p">${roleGlyph(r)}${st.picks[side][i] ? cimg(st.picks[side][i], 'sm') : ''}<span>${esc(champ(st.picks[side][i]).name)}</span>${side === me ? `<small>${esc(pname(i))}</small>` : ''}</div>`).join('')}<div class="rs-bans">${st.banLog[side].map((id) => cimg(id, 'xs')).join('')}</div></div>`;
 
-  return `<div class="cs-hero"><div><small>Resultado del duelo</small><h2>Compara los dos drafts</h2></div><div class="cs-keys"><span>La referencia estadística no es el veredicto</span><span>Tú decides quién drafteó mejor</span></div></div><section class="stage mini"><div class="st-fig"><img src="${coachImg(mood)}" alt="Coach"></div><div class="st-main"><div class="bubble big">${msg}</div><div class="st-actions"><button class="btn primary" data-duel="again">Nuevo duelo</button></div></div></section>
+  // el porqué de cada pick y ban, tal como se veía en ese turno
+  const list = (t, a) => (a && a.length ? `<p><b>${t}:</b> ${a.map(esc).join(' · ')}</p>` : '');
+  const reasons = (side) => `<div class="rs-team"><h4>${side === me ? 'Tus picks' : 'IA'}</h4>${st.history.filter((h) => h.side === side && h.kind === 'pick' && h.report).map((h) => {
+    const x = h.report, alts = (x.discarded || []).map((o) => `<li><b>${esc(champ(o.id).name)}</b> (${esc(ROLE_NAME[ROLES[o.role]])}): ${esc(o.text)}</li>`).join('');
+    return `<details class="why"><summary>${cimg(h.id, 'xs')} <b>${esc(champ(h.id).name)}</b> <small>${esc(x.why[0])}</small></summary>${list('Por qué', x.why)}${list('Aporta', x.brings)}${list('Sinergias', x.synergies)}${list('Responde a', x.answers)}${list('Debilidades que introduce', x.weak)}${alts ? `<p><b>Alternativas descartadas:</b></p><ul>${alts}</ul>` : ''}</details>`;
+  }).join('')}${side === me ? '' : `<h4 class="sub-h">Sus bans</h4>${st.history.filter((h) => h.side === side && h.kind === 'ban' && h.id != null).map((h) => `<p class="why-ban">${cimg(h.id, 'xs')} <b>${esc(champ(h.id).name)}</b> <small>${esc((h.why || []).join(' · '))}</small></p>`).join('')}`}</div>`;
+  const whyPanel = panel('El porqué de cada elección', 'Con lo que había en la mesa en ese turno', `<div class="rs-teams">${reasons(ai)}${reasons(me)}</div><p class="hint">Salen de las mismas reglas con las que la IA decide: funciones y mecánicas de cada campeón y datos de solo queue. Si un campeón no tiene una interacción registrada, aquí no se la inventa.</p>`);
+
+  return `<div class="cs-hero"><div><small>Resultado del duelo</small><h2>Compara los dos drafts</h2></div><div class="cs-keys"><span>El % de victoria es solo una estimación</span><span>Tú decides quién drafteó mejor</span></div></div><section class="stage mini"><div class="st-fig"><img src="${coachImg(mood)}" alt="Coach"></div><div class="st-main"><div class="bubble big">${msg}</div><div class="st-actions"><button class="btn primary" data-duel="again">Nuevo duelo</button></div></div></section>
     ${panel('Tipo de composición', 'Qué estilo es cada equipo y cómo se llevan', ct)}
     <div class="pg">${fights(st.picks[me].filter(Boolean), st.picks[ai].filter(Boolean))}${checklist(st.picks[me].filter(Boolean), st.picks[ai].filter(Boolean))}</div>
     ${panel('Tu valoración', 'Tú decides quién ha drafteado mejor', valuation)}
-    <div class="grid g2">${panel('Referencia estadística (no es el veredicto)', 'De 50% a la probabilidad según datos pro', wf)}${panel('Cuánto fiarse de la referencia', 'Fiabilidad medida con partidas reales', rel)}</div>
+    ${whyPanel}
+    <div class="grid g2">${panel('Estimación de victoria (no es el veredicto)', 'Orientativa: de 50% según datos de partidas pro', wf)}${panel('Cuánto fiarse de la referencia', 'Fiabilidad medida con partidas reales', rel)}</div>
     ${panel('Línea a línea', 'Solo queue y alto elo', laneTbl)}
     <div class="grid g2">${panel('Sinergias de dúo', 'Resultados históricos de las parejas de campeones', synTbl)}${panel('Observaciones de composición', 'Sentido común (no entran en el cálculo)', nt)}</div>
-    <div class="grid g2">${panel('Los dos drafts', '', `<div class="rs-teams">${team(me)}${team(ai)}</div>`)}${panel('Revisión de tus picks', 'Dónde dejaste probabilidad', `<h4 class="sub-h">Peores decisiones</h4>${bad}${good ? '<h4 class="sub-h" style="margin-top:12px">Aciertos</h4>' + good : ''}`)}</div>`;
+    <div class="grid g2">${panel('Los dos drafts', '', `<div class="rs-teams">${team(me)}${team(ai)}</div>`)}${panel('Revisión de tus picks', 'Valoración estratégica del evaluador; no son puntos de probabilidad', `<h4 class="sub-h">Peores decisiones</h4>${bad}${good ? '<h4 class="sub-h" style="margin-top:12px">Aciertos</h4>' + good : ''}`)}</div>`;
 }
 
 export function duelView() {

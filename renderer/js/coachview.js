@@ -1,7 +1,8 @@
 import { S, ROLES, ROLE_NAME, esc, pct, f1, champ, cimg, pimg, roleGlyph, pname, ago, tipAttr } from './core.js';
+import { playsRole } from './roomfit.js';
 import { bar, wrColor } from './charts.js';
 import { IC } from './views.js';
-import { champSplit, roleFits } from './analytics.js';
+import { champSplit } from './analytics.js';
 import { ARCH, archetype } from './meta.js';
 import { compIcon } from './compicons.js';
 import { stageHTML } from './voice.js';
@@ -115,14 +116,14 @@ export function meta() {
       let tag = '<span class="chip2 mute">No lo has jugado</span>';
       if (g >= 4 && wins / g >= 0.5) tag = '<span class="chip2 good">Lo dominas</span>';
       else if (g >= 1) tag = `<span class="chip2 ok">${g} partidas</span>`;
-      else if (!roleFits(c.id, S.profiles[i].role)) tag = '<span class="chip2 mute">Fuera de rol</span>';
+      else if (!playsRole(c.id, S.profiles[i].role)) tag = '<span class="chip2 mute">Fuera de rol</span>';
       return `<div class="mrow2">${cimg(c.id, 'sm')}<div class="mr2-n"><b>${esc(champ(c.id).name)}</b><small>${pct(c.pick)} pick · ${pct(c.ban)} ban</small></div><div class="mr2-w"><b style="color:${wrColor(c.wr)}">${pct(c.wr)}</b><small>${c.g} part.</small></div>${tag}</div>`;
     }).join('') || '<div class="empty sm">Sin datos</div>';
     return `<div class="mcol"><h4>${roleGlyph(r)} ${ROLE_NAME[r]} <small>${esc(pname(i))}</small></h4>${rows}</div>`;
   }).join('');
 
   const train = ROLES.map((r, i) => {
-    const pick = (M.byRole[r] || []).filter((c) => c.presence >= 0.12 && roleFits(c.id, S.profiles[i].role)).map((c) => ({ c, g: champSplit(i, c.id).solo.g + champSplit(i, c.id).prem.g, mas: (S.profiles[i].mastery || []).find((m) => m.championId === c.id) }))
+    const pick = (M.byRole[r] || []).filter((c) => c.presence >= 0.12 && playsRole(c.id, S.profiles[i].role)).map((c) => ({ c, g: champSplit(i, c.id).solo.g + champSplit(i, c.id).prem.g, mas: (S.profiles[i].mastery || []).find((m) => m.championId === c.id) }))
       .filter((x) => x.g < 3).sort((a, b) => (b.mas?.points || 0) - (a.mas?.points || 0) || b.c.presence - a.c.presence).slice(0, 2);
     return pick.length ? `<div class="tr-row"><div class="tr-p">${pimg(i, 'sm')}<b>${esc(pname(i))}</b><small>${ROLE_NAME[r]}</small></div><div class="tr-c">${pick.map((x) => `<div class="tr-i">${cimg(x.c.id, 'md')}<div><b>${esc(champ(x.c.id).name)}</b><small>${pct(x.c.presence)} presencia pro · ${pct(x.c.wr)} WR${x.mas ? ` · ${Math.round(x.mas.points / 1000)}k maestría` : ' · sin maestría'}</small></div></div>`).join('')}</div></div>` : '';
   }).join('') || '<div class="empty">Ya jugáis casi todo el meta de vuestras líneas.</div>';

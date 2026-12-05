@@ -15,6 +15,18 @@ export function canPlay(id, r) {
   const c = roleCounts(id), og = c.src === 'og';
   return c.tot >= (og ? 200 : 8) ? c.g[r] >= Math.max(og ? 100 : 5, 0.12 * c.tot) : roleFits(id, ROLES[r]);
 }
+export const playsRole = (id, role) => canPlay(id, ROLES.indexOf(role));
+// coloca «id» en un equipo (picks por línea) usando solo líneas que juega; si las suyas están ocupadas, mueve a quien pueda irse a otra
+// de las suyas. Devuelve { team, role } o null si no hay forma: entonces ese campeón no se puede elegir.
+export function seatPick(team, id) {
+  for (let r = 0; r < ROLES.length; r++) {
+    if (!canPlay(id, r)) continue;
+    const t = [...team], seen = new Set([r]);
+    const free = (x) => !t[x] || ROLES.some((_, s) => { if (seen.has(s) || !canPlay(t[x], s)) return false; seen.add(s); if (!free(s)) return false; t[s] = t[x]; t[x] = null; return true; });
+    if (free(r)) { t[r] = id; return { team: t, role: r }; }
+  }
+  return null;
+}
 // team: picks por posición. Cuenta los flex: sus campeones pueden cambiar de línea si la juegan.
 // Banear un tirador cuando el rival ya tiene el suyo no sirve de nada.
 export function hasRoomFor(team, id) {

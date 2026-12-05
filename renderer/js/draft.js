@@ -1,6 +1,7 @@
 // Draft personalizado: elegís campeones y la app analiza cómo los sabéis jugar
+import { playsRole } from './roomfit.js';
 import { S, ROLES, ROLE_NAME, esc, pct, f1, champ, cimg, pimg, roleGlyph, pname, clamp, sampleBadge } from './core.js';
-import { analyzeDraft, champProfile, roleFits, champSplit, counterPicks, backtest, roleData, roleOf, inParty } from './analytics.js';
+import { analyzeDraft, champProfile, champSplit, counterPicks, backtest, roleData, roleOf, inParty } from './analytics.js';
 import { ensureRoles, suggestRoleSwaps, isSolo } from './me.js';
 import { ring, bar, wrColor } from './charts.js';
 import { advise } from './advisor.js';
@@ -39,8 +40,8 @@ const panel = (t, s, b, c = '') => `<section class="panel ${c}"><header><h3>${t}
 // Recomendados de un jugador (para el selector y para huecos vacíos)
 export function recommended(pi, n = 4, role = S.profiles[pi].role) {
   const pool = new Map(), fixed = role === S.profiles[pi].role;
-  (fixed ? S.T.players[pi].champs : roleData(pi, role).champs).filter((c) => c.g >= 2).forEach((c) => pool.set(c.id, champProfile(pi, c.id, role)));
-  (S.profiles[pi].mastery || []).filter((m) => roleFits(m.championId, role)).slice(0, 5).forEach((m) => { if (!pool.has(m.championId)) pool.set(m.championId, champProfile(pi, m.championId, role)); });
+  (fixed ? S.T.players[pi].champs : roleData(pi, role).champs).filter((c) => c.g >= 2 && playsRole(c.id, role)).forEach((c) => pool.set(c.id, champProfile(pi, c.id, role)));
+  (S.profiles[pi].mastery || []).filter((m) => playsRole(m.championId, role)).slice(0, 5).forEach((m) => { if (!pool.has(m.championId)) pool.set(m.championId, champProfile(pi, m.championId, role)); });
   return [...pool.values()].sort((a, b) => b.sm - a.sm).slice(0, n);
 }
 

@@ -254,12 +254,12 @@ test('duelo contra la IA: la IA tiene en cuenta el plan de composición y el res
   S.PM = P.buildModel(raw); S.prof = {};
   const AI = await import('../renderer/js/duelai.js');
   const id = (n) => Object.values(S.champs).find((c) => c.id === n).key;
-  // el bonus de composición: un equipo coherente (engage) puntúa por encima de uno incoherente
+  // un equipo coherente con su plan se valora por encima de uno que no lo sirve
+  const E = await import('../renderer/js/drafteval.js');
   const foe = [id('Lux'), null, id('Syndra'), id('Jinx'), null];
-  const cohe = AI.compBonus([id('Ornn'), id('Sejuani'), null, null, id('Leona')], foe), mess = AI.compBonus([id('Ornn'), null, null, null, null], foe);
-  assert.ok(Number.isFinite(cohe) && Number.isFinite(mess) && cohe >= mess, 'más piezas del plan => más bonus');
-  assert.equal(AI.compBonus([null, null, null, null, null], foe), 0, 'sin picks no hay bonus');
-  assert.ok(AI.compBonus([id('Ornn'), id('Sejuani'), null, null, id('Leona')], foe) < 0.8, 'la composición guía a la IA sin tapar del todo los datos');
+  const cohe = E.teamEval([id('Ornn'), id('Sejuani'), null, null, id('Leona')], foe, 'engage'), mess = E.teamEval([id('Viktor'), id('Azir'), null, null, id('Karma')], foe, 'engage');
+  assert.ok(Number.isFinite(cohe.total) && cohe.total > mess.total, 'más piezas del plan => mejor valoración');
+  assert.equal(E.teamEval([null, null, null, null, null], foe).total, 0, 'sin picks no hay nada que valorar');
   // sigue completando drafts legales con la composición en juego
   const rng = AI.rngFrom(3), st = AI.newState('blue', 'hard', 3);
   while (!st.done) { const [k, s] = AI.SEQ[st.step]; if (k === 'ban') AI.apply(st, s, 'ban', AI.aiBan(st, s, 'hard', rng)); else { const m = AI.aiPick(st, s, 'hard', rng); AI.apply(st, s, 'pick', m.id, m.role); } }
@@ -409,7 +409,9 @@ test('duelo: la IA tiene un estilo inicial oculto, no se enseña durante el draf
   assert.equal(AI.currentPlan([id('Lux'), null, null, null, null], [null, null, null, null, null], 'engage'), 'engage');
   const adapted = AI.currentPlan([id('Lux'), id('Syndra'), id('Ashe'), id('Jinx'), null], [null, null, null, null, null], 'engage');
   assert.ok(PL.PLAN_KEYS.includes(adapted));
-  assert.ok(AI.compBonus([id('Ornn'), null, null, null, null], [null, null, null, null, null], 'engage') > AI.compBonus([id('Lux'), null, null, null, null], [null, null, null, null, null], 'engage'), 'con estilo inicial engage, un tanque de engage puntúa más que un mago');
+  const E = await import('../renderer/js/drafteval.js'), none = [null, null, null, null, null];
+  const value = (n) => { const v = E.pickValue(none, none, id(n), 0, { plan: 'engage' }); return v.parts.structure + v.parts.wincon; };
+  assert.ok(value('Ornn') > value('Lux'), 'con estilo inicial engage, un tanque de engage aporta más a la composición que un mago');
   // hints de baneo orientados a lo que perjudica el plan elegido
   st.myPlan = 'engage';
   const hints = AI.banHints(st, 'blue');

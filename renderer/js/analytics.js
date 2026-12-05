@@ -1,4 +1,5 @@
 // Motor de estadísticas del premade
+import { playsRole } from './roomfit.js';
 import { S, ROLES, ROLE_NAME, champ, clamp, pct, f1, pname, wilson } from './core.js';
 // muestra a la vista: cuántas partidas y entre qué valores puede estar el win rate real (un 40 % en 10 partidas no significa nada)
 const ciTxt = (wr, g) => { const [lo, hi] = wilson(Math.round(wr * g), g); return `${g} partidas, el real podría estar entre ${Math.round(lo * 100)}% y ${Math.round(hi * 100)}%`; };
@@ -399,10 +400,10 @@ function candidates(pi) {
   const p = S.profiles[pi], role = p.role, T = S.T;
   const map = new Map();
   const add = (id) => { if (!map.has(id)) map.set(id, champProfile(pi, id)); };
-  T.players[pi].champs.filter((c) => c.g >= 1).forEach((c) => add(c.id));
-  (p.mastery || []).filter((m) => roleFits(m.championId, role)).slice(0, 5).forEach((m) => add(m.championId));
+  T.players[pi].champs.filter((c) => c.g >= 1 && playsRole(c.id, role)).forEach((c) => add(c.id));
+  (p.mastery || []).filter((m) => playsRole(m.championId, role)).slice(0, 5).forEach((m) => add(m.championId));
   const metaRole = (S.M && S.M.byRole && S.M.byRole[role]) || [];
-  metaRole.slice(0, 8).filter((c) => roleFits(c.id, role)).forEach((c) => add(c.id));
+  metaRole.slice(0, 8).filter((c) => playsRole(c.id, role)).forEach((c) => add(c.id));
   return [...map.values()].map((x) => {
     const meta = metaRole.find((c) => c.id === x.id) || null;
     let score = x.sm;

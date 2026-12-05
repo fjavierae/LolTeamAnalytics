@@ -1,7 +1,8 @@
 // Mapa estratégico: pizarra táctica (dibujo, campeones, wards, visión con paredes, ruta con tiempo) y repaso de UNA partida.
 // Interfaz: barra arriba, herramientas a la izquierda, mapa en el centro y a la derecha solo lo que pide la herramienta elegida.
+import { playsRole } from './roomfit.js';
 import { S, ROLES, ROLE_NAME, esc, f1, champ, pname, mmss, ago } from './core.js';
-import { queueOk, roleFits } from './analytics.js';
+import { queueOk } from './analytics.js';
 import { watchBtn } from './recview.js';
 
 // Radios oficiales (wiki de LoL, página Sight): ward 900; campeón y torre 1350.
@@ -247,7 +248,7 @@ const seg = (name, cur, opts) => `<div class="mp-seg">${opts.map(([v, l, c]) => 
 const sw = (name, on, text) => `<label class="mp-sw"><span>${text}</span><input type="checkbox" data-mp="${name}" ${on ? 'checked' : ''}><i></i></label>`;
 function champGrid() {
   const q = B.q.toLowerCase(), mine = S.T ? S.T.players.map((p) => p.main) : [];
-  let ids = Object.values(S.champs).filter((c) => (!q || c.name.toLowerCase().includes(q)) && (q || B.role === 'ALL' || B.role === 'MINE' || roleFits(c.key, B.role))).sort((a, b) => a.name.localeCompare(b.name, 'es'));
+  let ids = Object.values(S.champs).filter((c) => (!q || c.name.toLowerCase().includes(q)) && (q || B.role === 'ALL' || B.role === 'MINE' || playsRole(c.key, B.role))).sort((a, b) => a.name.localeCompare(b.name, 'es'));
   if (B.role === 'MINE' && !q) ids = mine.map((id) => S.champs[id]).filter(Boolean);
   return ids.map((c) => `<button class="${B.armed === c.key ? 'on' : ''}" draggable="true" data-mp="champ:${c.key}" title="${esc(c.name)}"><img loading="lazy" crossorigin="anonymous" src="${cimgUrl(c.key)}" alt="${esc(c.name)}"></button>`).join('');
 }

@@ -1,11 +1,12 @@
 // Planificador de draft: dice a cada jugador del grupo qué le conviene pickear según el draft actual
 // (rivales ya elegidos, aleatorios, posiciones asignadas) y puede proponer cambios de posición y campeones flex.
 import { S, ROLES, ROLE_NAME, champ } from './core.js';
-import { champProfile, roleData, roleFits, analyzeDraft } from './analytics.js';
+import { champProfile, roleData, analyzeDraft } from './analytics.js';
 import { archetype, ARCH } from './meta.js';
 import { compProfile, fitAgainst } from './comp.js';
 import { evaluatePlans, activePlan, planBonus } from './plans.js';
-import { roleCounts } from './roomfit.js';
+import { roleCounts, canPlay } from './roomfit.js';
+import { teamEval, byRole, synergiesOf, threatsOf } from './drafteval.js';
 
 const K_PRO = 20, K_LANE = 12, K_SYN = 12;
 const sm = (o, K) => (o ? (o.w + K * 0.5) / (o.g + K) : 0.5);
@@ -47,9 +48,9 @@ export function suggestPlan(draft = S.draft, { max = 3, allowRoles = false } = {
     const role = ROLES[ri], set = new Set();
     const mine = role === S.profiles[i].role ? S.T.players[i].champs : roleData(i, role).champs;
     mine.filter((c) => c.g >= 1).forEach((c) => set.add(c.id));
-    (S.profiles[i].mastery || []).slice(0, 10).forEach((m) => { if (proIn(ri, m.championId).g >= 10 || roleFits(m.championId, role)) set.add(m.championId); });
+    (S.profiles[i].mastery || []).slice(0, 10).forEach((m) => { set.add(m.championId); });
     for (const k of PM.st.cr.keys()) { const [rr, id] = k.split(':'); if (+rr === ri && PM.st.cr.get(k).g >= 25) set.add(+id); } // lo que se juega en pro en esa posición
-    const rows = [...set].filter((id) => S.champs[id] && !enemy.has(id) && !taken.has(id)).map((id) => {
+    const rows = [...set].filter((id) => S.champs[id] && canPlay(id, ri) && !enemy.has(id) && !taken.has(id)).map((id) => {
       const P = champProfile(i, id, role), pr = proIn(ri, id);
       let pers = P.g ? 100 * (P.sm - P.base) + Math.min(P.g, 10) / 10 * 2 : (P.mas ? Math.min(P.mas.points, 200000) / 200000 * 2 - 3 : -4);
       if (P.offRole && P.roleG < 5) pers -= 6;
@@ -84,6 +85,11 @@ export function suggestPlan(draft = S.draft, { max = 3, allowRoles = false } = {
     rec(0, 0);
   }
   pool.sort((x, y) => y.total - x.total);
+  // las mejores se revisan con el evaluador del duelo (sinergias reales, amenazas rivales y riesgos); evaluarlas todas sería muy lento
+  const teamArr = (r) => { const a = [null, null, null, null, null]; others.forEach((i) => { if (draft.ours[i]) a[ROLES.indexOf(roleCur(i))] = draft.ours[i]; }); members.forEach((i, k) => { a[ROLES.indexOf(r.roles[k])] = r.picks[k].id; }); return a; };
+  pool.length = Math.min(pool.length, 150);
+  pool.forEach((r) => { r.total += 2 * teamEval(teamArr(r), b, PLAN).total; });
+  pool.sort((x, y) => y.total - x.total);
   if (!pool.length) return { ok: true, list: [], note: 'No hay datos suficientes de algún jugador para proponer un draft.', allowRoles };
 
   // elegir resultados distintos entre sí (al menos 2 diferencias en campeón o posición)
@@ -98,6 +104,7 @@ export function suggestPlan(draft = S.draft, { max = 3, allowRoles = false } = {
     const saved = S.draft && S.draft.role;
     let A;
     try { if (S.draft) S.draft.role = roles; A = analyzeDraft(ours, draft.theirs || [], true); } finally { if (S.draft) S.draft.role = saved; }
+    const team = byRole(ours, (i) => roles[i]), syn = synergiesOf(team), thr = threatsOf(team.filter(Boolean), b.filter(Boolean));
     const slots = members.map((i, k) => {
       const c = r.picks[k], ri = ROLES.indexOf(r.roles[k]), changed = r.roles[k] !== roleCur(i), reasons = [];
       if (c.P.g) reasons.push(`${c.P.g} partidas · ${Math.round(c.P.wr * 100)}% WR${c.P.offRole ? ' en ' + ROLE_NAME[r.roles[k]] : ''}`);
@@ -108,6 +115,8 @@ export function suggestPlan(draft = S.draft, { max = 3, allowRoles = false } = {
       const foe = b[ri];
       if (foe && ri < 3) { const o = PM.st.mu.get(`${ri}:${c.id}|${foe}`); if (o && o.g >= 3) reasons.push(`Contra ${champ(foe).name} (pro): ${Math.round(sm(o, K_LANE) * 100)}% en ${o.g}`); }
       reasons.push(...fitAgainst(c.id, EC).notes.map((t) => 'Contra su composición: ' + t));
+      const sy = syn.find((s) => s.ids.includes(c.id)); if (sy) reasons.push(sy.text);
+      const an = thr.filter((t) => t.key !== 'backline' && t.level >= 0.5 && t.who[0] === c.id).sort((x, y) => y.w * y.level - x.w * x.level)[0]; if (an) reasons.push(`Vuestra mejor respuesta a ${an.label}`);
       const fl = flexRoles(c.id);
       if (fl.length >= 2) reasons.push(`Flex: en pro también se juega en ${fl.filter((x) => x !== r.roles[k]).map((x) => ROLE_NAME[x]).join(' y ')}`);
       return { i, id: c.id, role: r.roles[k], changed, from: roleCur(i), reasons, flex: fl.length >= 2 };

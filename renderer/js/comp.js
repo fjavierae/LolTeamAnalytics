@@ -3,12 +3,10 @@
 // si faltan, se estiman con las etiquetas de Data Dragon. Las reglas de abajo son reglas generales del juego, NO estadísticas ajustadas:
 // por eso su peso en las recomendaciones es pequeño y siempre se muestra el motivo.
 import { S, champ } from './core.js';
-import { counterStyles, planContribution } from './plans.js';
-import { ogMeta, ogBanned } from './opggdata.js';
+import { rankBans, byRole } from './drafteval.js';
+import { roleOf } from './analytics.js';
 import { functionsOf } from './champroles.js';
 import { idKey } from './compsets.js';
-import { comboGain } from './wombo.js';
-import { hasRoomFor } from './roomfit.js';
 
 const TAGW = { Tank: { d: 1, u: 3, c: 2, m: 1, ut: 1 }, Fighter: { d: 2, u: 2, c: 1, m: 2, ut: 0 }, Assassin: { d: 3, u: 0, c: 0, m: 3, ut: 0 }, Mage: { d: 3, u: 0, c: 1, m: 1, ut: 1 }, Marksman: { d: 3, u: 0, c: 0, m: 1, ut: 0 }, Support: { d: 1, u: 1, c: 2, m: 1, ut: 3 } };
 
@@ -81,45 +79,13 @@ export function fitAgainst(id, C) {
   return { pp: Math.max(-1, Math.min(1, pp)), notes };
 }
 
-// Bans: popularidad en pro + lo que le falta al rival + lo que os cuesta a vosotros
-let presence = null, presenceFor = null;
-function proPresence() {
-  const PM = S.PM;
-  if (!PM) return new Map();
-  if (presenceFor === PM) return presence;
-  presence = new Map(); presenceFor = PM;
-  for (const [k, v] of PM.st.cr.entries()) { const id = +k.split(':')[1]; presence.set(id, (presence.get(id) || 0) + v.g); }
-  return presence;
-}
+// Bans
 export function banSuggest(enemyIds, ourIds, nemesis = [], n = 3, plan = null) {
-  const taken = new Set([...enemyIds, ...ourIds, ...((S.draft && S.draft.bans) || [])].filter(Boolean));
-  const E = compProfile(enemyIds), pres = proPresence(), mx = Math.max(1, ...pres.values());
-  const counters = plan ? counterStyles(plan) : []; // lo que perjudica al plan que queremos jugar
-  const nem = new Map(nemesis.map((x) => [x.id, x]));
-  const cands = new Set([...pres.keys()].filter((id) => pres.get(id) >= 15 && S.champs[id]));
-  nemesis.forEach((x) => { if (S.champs[x.id]) cands.add(x.id); });
-  ogBanned().slice(0, 25).forEach((x) => { if (S.champs[x.id]) cands.add(x.id); }); // lo más baneado en solo queue
-  const out = [];
-  for (const id of cands) {
-    if (taken.has(id) || !hasRoomFor(enemyIds, id)) continue; // si el rival ya tiene esa posición cubierta, banearlo no sirve
-    const p = profOf(id), why = [];
-    let s = 0;
-    const pr = pres.get(id) || 0;
-    s += 1.2 * Math.sqrt(pr / mx); if (pr >= 40) why.push(`muy jugado en pro (${pr} partidas)`);
-    if (E.n >= 2) {
-      if (E.ad >= 0.65 && p.ap >= 0.7 && p.d >= 2) { s += 1; why.push('les falta daño mágico y este se lo da'); }
-      if (E.ap >= 0.65 && p.ad >= 0.7 && p.d >= 2) { s += 1; why.push('les falta daño físico y este se lo da'); }
-      if (E.n >= 3 && E.tanky === 0 && p.u >= 2) { s += 1; why.push('les falta frontline y este se la da'); }
-      if (E.n >= 3 && E.engagers === 0 && p.c >= 2 && p.u >= 1) { s += 0.7; why.push('no tienen engage y este se lo da'); }
-    }
-    if (counters.length) { const h = Math.max(...counters.map((x) => planContribution(x, id))); if (h >= 2) { s += 1.8 * Math.min(3, h); why.push('perjudica a vuestro plan'); } }
-    const cg = comboGain(enemyIds, id); // si les completa un wombo-combo, merece ban
-    if (cg.gain >= 0.4) { s += 2 * cg.gain; why.push(`completaría su ${cg.text}`); }
-    const om = ogMeta(id);
-    if (om && om.ban >= 0.08) { s += 4 * Math.min(0.3, om.ban); why.push(`muy baneado en solo queue (${Math.round(om.ban * 100)} %)`); }
-    const nm = nem.get(id);
-    if (nm) { s += 1.4; why.unshift(`solo ganáis el ${Math.round(nm.wr * 100)}% contra él (${nm.g} partidas)`); }
-    out.push({ id, score: s, why, nem: !!nm });
-  }
-  return out.sort((a, b) => b.score - a.score).slice(0, n);
+  // mismo evaluador que el duelo contra la IA; aquí se añaden los campeones que a vosotros os ganan en vuestras partidas
+  const ours = byRole(ourIds, (i) => roleOf(i)), nem = new Map(nemesis.map((x) => [x.id, x]));
+  const st = { bans: (S.draft && S.draft.bans) || [], picks: { blue: ours, red: [0, 1, 2, 3, 4].map((i) => enemyIds[i] || null) } };
+  return rankBans(st, 'blue', { plan, extra: [...nem.keys()] }).map((x) => {
+    const m = nem.get(x.id);
+    return { id: x.id, score: x.score + (m ? 1.4 : 0), why: m ? [`solo ganáis el ${Math.round(m.wr * 100)}% contra él (${m.g} partidas)`, ...x.why] : x.why, nem: !!m };
+  }).sort((a, b) => b.score - a.score || a.id - b.id).slice(0, n);
 }

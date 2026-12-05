@@ -1,6 +1,7 @@
 // Asesor de selección: qué pick conviene a un jugador dado el draft actual (compañeros y rivales ya elegidos).
 // Combina (1) lo que dicen las partidas pro contra ese rival de línea y con esos compañeros, y (2) cómo os va a vosotros.
 // Devuelve dos listas: "mejor pick ahora" (lo que ya sabe jugar) y "para practicar" (poco jugado pero bueno en este contexto).
+import { canPlay } from './roomfit.js';
 import { S, ROLES, champ } from './core.js';
 import { champProfile, roleData } from './analytics.js';
 import { PAIRS, PAIR_NAME } from './promodel.js';
@@ -11,6 +12,7 @@ import { ogLane, ogSyn, ogMeta } from './opggdata.js';
 import { comboGain } from './wombo.js';
 import { comfortOf, wantsToTry, tierOf } from './team.js';
 import { flexRoles } from './draftplan.js';
+import { teamEval, pickValue, teamDelta, explain } from './drafteval.js';
 
 const K_LANE = 12, K_SYN = 12;
 const smv = (o, K) => (o ? (o.w + K * 0.5) / (o.g + K) : 0.5);
@@ -36,9 +38,10 @@ export function advise(pi, draft, { n = 4, plan = null } = {}) {
   for (const k of PM.st.cr.keys()) { const [rr, id] = k.split(':'); if (+rr === r && PM.st.cr.get(k).g >= 10) cand.add(+id); }
   pl.champs.forEach((c) => cand.add(c.id));
   ['S', 'A', 'B', 'T'].forEach((t) => Object.keys((S.tm && S.tm.data && S.tm.data[(S.profiles[pi].gameName + '#' + S.profiles[pi].tagLine).toLowerCase()] || { tier: {} }).tier).forEach((id) => { if (tierOf(pi, +id) === t) cand.add(+id); })); // lo que el jugador ha declarado
+  const baseEval = teamEval(a, b, plan); // mismo evaluador que el duelo: qué mejora cada campeón al equipo
   const rows = [];
   for (const id of cand) {
-    if (!champ(id) || !S.champs[id] || (draft.bans || []).includes(id)) continue;
+    if (!champ(id) || !S.champs[id] || !canPlay(id, r) || (draft.bans || []).includes(id)) continue; // solo lo que de verdad se juega en esa línea
     const a2 = [...a]; a2[r] = id;
     const f = PM.signals(a2, b), d = f.map((v, k) => v - base[k]);
     const pp = d.map((v, k) => 25 * PM.w[k + 1] * v); // aportación en puntos porcentuales
@@ -66,11 +69,13 @@ export function advise(pi, draft, { n = 4, plan = null } = {}) {
     const cf = fitAgainst(id, EC);
     const dPlan = plan ? planFit(plan, a2).fit - planFit(plan, a).fit : 0;
     const combo = comboGain(a.filter((x, k) => x && k !== r), id); // ¿completa un wombo-combo con los que ya están?
-    rows.push({ id, combo, comp: cf, dPlan, pc: plan ? planContribution(plan, id) : 0, pro: pp[0] + pp[1] + pp[2], pp, proN: cro.g, proWr: smv(cro, 20), lane: laneO, syn, og: ogMeta(id), P, mu: mu ? { g: mu.g, w: mu.w } : null });
+    const v = pickValue(a, b, id, r, { plan, base: baseEval }), ex = explain(v, a, b);
+    rows.push({ id, team: teamDelta(v), ev: ex, combo, comp: cf, dPlan, pc: plan ? planContribution(plan, id) : 0, pro: pp[0] + pp[1] + pp[2], pp, proN: cro.g, proWr: smv(cro, 20), lane: laneO, syn, og: ogMeta(id), P, mu: mu ? { g: mu.g, w: mu.w } : null });
   }
   // orden por prioridad: 1) composición (plan) 2) nivel del jugador con el campeón 3) fase de líneas
   if (plan && rows.length) {
     const ds = rows.map((x) => x.dPlan), lo = Math.min(...ds), hi = Math.max(...ds), span = hi - lo || 1;
+    const ts = rows.map((x) => x.team), tlo = Math.min(...ts), tspan = Math.max(...ts) - tlo || 1;
     const clamp01 = (v) => Math.max(0, Math.min(1, v));
     for (const x of rows) {
       x.planC = (x.dPlan - lo) / span;
@@ -80,17 +85,17 @@ export function advise(pi, draft, { n = 4, plan = null } = {}) {
       x.laneS = lw != null ? clamp01((lw - 0.44) / 0.12) : clamp01((x.proWr - 0.44) / 0.12) * 0.7;
       const cf = comfortOf(pi, x.id); // lo que el propio jugador dice dominar cuenta aunque aún no tenga partidas
       if (cf != null) { x.lvl = Math.max(x.lvl, 0.9 * cf); x.declared = true; }
-      // LA COMPOSICIÓN MANDA: encaje con el plan que queréis jugar (8) + cómo va contra la composición rival (5) frente a nivel (1.5) y línea (0.7)
-      const cn = x.comp ? Math.max(0, Math.min(1, (x.comp.pp + 1) / 2)) : 0.5;
-      x.score3 = 8 * x.planC + 5 * cn + 3 * x.combo.gain + 1.5 * x.lvl + 0.7 * x.laneS + (!foe && flexRoles(x.id).length >= 2 ? 0.2 : 0); // un flex esconde la línea mientras el rival no ha elegido la suya
+      // LA COMPOSICIÓN MANDA: encaje con el plan (5) + lo que mejora al equipo contra este rival según el evaluador (6) frente a nivel (1.5) y línea (0.7)
+      x.teamN = (x.team - tlo) / tspan;
+      x.score3 = 5 * x.planC + 6 * x.teamN + 1.5 * x.lvl + 0.7 * x.laneS + (!foe && flexRoles(x.id).length >= 2 ? 0.2 : 0); // un flex esconde la línea mientras el rival no ha elegido la suya
     }
   }
   const knows = (x) => x.P.g >= 3 || (x.P.mas && x.P.mas.points >= 30000) || comfortOf(pi, x.id) != null && !wantsToTry(pi, x.id);
   const persPP = (x) => (x.P.g ? 100 * x.P.delta : 0);
-  const best = rows.filter((x) => knows(x) && x.P.verdict !== 'risk' && x.proN >= 5).map((x) => ({ ...x, score: x.pro + x.comp.pp + 2 * x.combo.gain + 0.8 * persPP(x) })).sort((p, q) => q.score - p.score).slice(0, n);
+  const best = rows.filter((x) => knows(x) && x.P.verdict !== 'risk' && x.proN >= 5).map((x) => ({ ...x, score: x.pro + x.team + 0.8 * persPP(x) })).sort((p, q) => q.score - p.score).slice(0, n);
   const bestIds = new Set(best.map((x) => x.id));
   const practice = rows.filter((x) => ((x.P.g <= 2 && x.proN >= 20 && x.pro >= 0.5) || wantsToTry(pi, x.id)) && !bestIds.has(x.id))
-    .map((x) => ({ ...x, aff: tagShare[(champ(x.id).tags || [])[0]] || 0 })).map((x) => ({ ...x, score: x.pro + x.comp.pp + 2 * x.combo.gain + 1.5 * x.aff })).sort((p, q) => q.score - p.score).slice(0, n);
+    .map((x) => ({ ...x, aff: tagShare[(champ(x.id).tags || [])[0]] || 0 })).map((x) => ({ ...x, score: x.pro + x.team + 1.5 * x.aff })).sort((p, q) => q.score - p.score).slice(0, n);
   const ranked = plan ? rows.filter((x) => knows(x) && x.P.verdict !== 'risk').sort((p, q) => q.score3 - p.score3).slice(0, 5) : [];
   return { ok: true, all: rows, ranked, plan, role, offRole: !fixed, roleG: pl.g ?? pl.a.g, r, foe, allies: a.filter(Boolean).length, enemies: b.filter(Boolean).length, best, practice, EC, rep: PM.report };
 }

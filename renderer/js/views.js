@@ -1,10 +1,11 @@
 import { S, ROLES, ROLE_NAME, QUEUES, esc, pct, f1, champ, champIcon, splash, cimg, pimg, roleGlyph, rankEmblem, rankOf, rankLabel, pname, ago, mmss, profileIcon, TIER_ES, sampleBadge, tipAttr } from './core.js';
+import { playsRole } from './roomfit.js';
 import { homeHtml } from './home.js';
 import { sizeChart, gem, deltaChart } from './gfx.js';
 import { ogSettingsHtml } from './opggdata.js';
 import { macroCoachHtml, sugTrackHtml } from './macrocoach.js';
 import { radar, ring, spark, bar, wrColor } from './charts.js';
-import { RADAR_AXES, BENCH, champProfile, roleFits, splitInsights, champSplit } from './analytics.js';
+import { RADAR_AXES, BENCH, champProfile, splitInsights, champSplit } from './analytics.js';
 const sgn = (x) => (x >= 0 ? '+' : '−') + Math.abs(x * 100).toFixed(1) + ' pp';
 
 const P = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
@@ -169,7 +170,7 @@ export function champions() {
 
   const prof = new Map();
   pl.champs.forEach((c) => prof.set(c.id, champProfile(pi, c.id)));
-  (p.mastery || []).filter((m) => roleFits(m.championId, p.role)).slice(0, 8).forEach((m) => { if (!prof.has(m.championId)) prof.set(m.championId, champProfile(pi, m.championId)); });
+  (p.mastery || []).filter((m) => playsRole(m.championId, p.role)).slice(0, 8).forEach((m) => { if (!prof.has(m.championId)) prof.set(m.championId, champProfile(pi, m.championId)); });
   const allp = [...prof.values()];
   const worth = allp.filter((x) => x.verdict === 'strong' || (x.g >= 3 && x.delta >= 0.03)).sort((a, b) => b.delta - a.delta).slice(0, 5);
   const tryit = allp.filter((x) => x.g < 4 && x.mas && x.mas.points >= 100000 && x.verdict !== 'risk').sort((a, b) => b.mas.points - a.mas.points).slice(0, 4);

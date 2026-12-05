@@ -1,8 +1,9 @@
 // Pantalla de draft «como el LoL»: tu equipo a un lado, el rival al otro y en el centro solo la rejilla de campeones.
 // Todo lo demás (sugerencias, por qué, detalles, análisis del coach) está en botones junto a cada jugador y en paneles laterales.
 // Los campeones se colorean por comodidad (tu tier list y tus partidas) y por cómo van contra la composición rival.
+import { playsRole } from './roomfit.js';
 import { S, ROLES, ROLE_NAME, esc, champ, cimg, roleGlyph } from './core.js';
-import { roleOf, inParty, roleFits, analyzeDraft } from './analytics.js';
+import { roleOf, inParty, analyzeDraft } from './analytics.js';
 import { banSuggest } from './comp.js';
 import { advise } from './advisor.js';
 import { evaluatePlans, activePlan, contributes, planName, planIcon, PLAN_KEYS, styleOf, advantage } from './plans.js';
@@ -74,12 +75,14 @@ export function classifyFor(i) {
 }
 function whyLines(i, x) {
   const plan = planNow(), ap = plan ? contributes(plan, x.id) : [], why = [];
-  if (x.combo && x.combo.gain >= 0.4) why.push(x.combo.text);
+  if (x.ev) why.push(...x.ev.synergies.slice(0, 1), ...x.ev.answers.slice(0, 1));
+  else if (x.combo && x.combo.gain >= 0.4) why.push(x.combo.text);
   if (ap.length) why.push(`aporta ${ap[0]} al plan ${planName(plan)}`);
   const tr = tierOf(i, x.id); if (tr && tr !== 'T') why.push(`lo tienes en tu tier ${tr}`); else if (tr === 'T') why.push('querías probarlo');
   if (x.P.g) why.push(`${pc(x.P.wr)} en ${x.P.g} partidas tuyas`); else if (x.P.mas) why.push(`${Math.round(x.P.mas.points / 1000)}k de maestría`);
   if (x.lane && x.lane.g >= 3) why.push(`${x.lane.duo ? 'dúo contra ' + x.lane.duo.foes.map((i) => champ(i).name).join(' + ') : 'contra ' + champ(x.lane.foe).name}: ${pc(x.lane.wr)} en pro`);
   if (x.comp && x.comp.notes.length) why.push(x.comp.notes[0]);
+  if (x.ev && x.ev.weak.length) why.push('ojo: ' + x.ev.weak[0]);
   return why;
 }
 // sugerencias agrupadas por color
@@ -131,10 +134,7 @@ function card(side, i, act) {
 }
 
 // ---------- rejilla de campeones ----------
-const fitsRole = (id, role) => {
-  const PM = S.PM, r = ROLES.indexOf(role);
-  return (PM && (PM.st.cr.get(`${r}:${id}`) || { g: 0 }).g >= 8) || roleFits(id, role);
-};
+const fitsRole = (id, role) => playsRole(id, role);
 function grid(act, strip = '') {
   const U = S.dui, q = U.q.trim().toLowerCase(), taken = takenSet();
   const mine = act.side === 'ours' && inParty(act.i), cls = mine ? classifyFor(act.i) : new Map();
@@ -188,7 +188,7 @@ function banCenter() {
   const found = q ? Object.values(S.champs).filter((c) => c.name.toLowerCase().includes(q) || c.id.toLowerCase().includes(q)).slice(0, 14) : [];
   const search = `<input id="dq" type="search" class="lp-q" placeholder="Buscar otro campeón para marcarlo como baneado…" value="${esc(S.dui.q)}" autocomplete="off">${found.length ? `<div class="bn-found">${found.map((c) => `<button class="lp-c ${banned.includes(c.key) ? 'dead' : ''}" data-dui="ban:${c.key}" title="${esc(c.name)}">${cimg(c.key, 'md')}<small>${esc(c.name)}</small></button>`).join('')}</div>` : ''}`;
   return `<div class="lp-center"><div class="lp-top"><div class="lp-for"><small>Fase de baneos</small><b>Qué banear</b></div></div>
-    <p class="hint">${plan ? `Ordenados para el plan <b>${esc(planName(plan))}</b>: lo que más perjudica a vuestra composición, lo que el rival necesita y` : 'Sin plan elegido: lo más fuerte en competición, lo que el rival necesita y'} lo que más os cuesta. Es un consejo, no una regla.</p>
+    <p class="hint">${plan ? `Ordenados para el plan <b>${esc(planName(plan))}</b>: lo que más perjudica a vuestra composición, lo que el rival necesita y` : 'Sin plan elegido: lo más fuerte ahora, lo que daría sinergias al rival y'} lo que más os cuesta. Es un consejo, no una regla.</p>
     <div class="bn-list">${cards}</div>
     <div class="bn-have"><b>Baneados:</b> ${banned.length ? banned.map((id) => `<button class="bn-ic" data-dui="unban:${id}" title="${esc(champ(id).name)} · pulsa para quitarlo">${cimg(id, 'sm')}</button>`).join('') : '<span class="dim">ninguno todavía</span>'}</div>
     ${search}</div>`;

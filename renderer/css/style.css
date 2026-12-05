@@ -1561,3 +1561,6 @@ body:has(#view .cx) #dock{width:78px;height:92px}body:has(#view .cx) #dock .dk-i
 .cx-ban.done::after{left:50%;top:-12px;bottom:-12px;width:2px;transform:rotate(45deg);box-shadow:0 0 3px #000}
 .cx-ban.none::before{content:'';position:absolute;inset:0;background:rgba(232,64,87,.08)}
 @media (max-width:1250px){.cx-ban{width:40px;height:40px}}
+/* duelo: el porqué de cada elección */
+.why{border-bottom:1px solid var(--line2);padding:6px 0;font-size:12.5px}.why summary{display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none}.why summary::-webkit-details-marker{display:none}.why summary::after{content:'+';margin-left:auto;color:var(--mut);padding-left:8px}.why[open] summary::after{content:'−'}
+.why summary small,.why-ban small{color:var(--mut)}.why p{margin:6px 0 0;color:#b9c1d1}.why p b{color:#e6e9f0}.why ul{margin:4px 0 2px 18px;color:#b9c1d1}.why-ban{display:flex;align-items:center;gap:8px;font-size:12.5px;padding:4px 0}
