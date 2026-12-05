@@ -2,6 +2,7 @@
 // Top, jungla y mid se comparan 1 contra 1. La línea de bot SIEMPRE dúo contra dúo (nunca ADC con ADC ni support con support).
 import { S, ROLES, ROLE_NAME, esc, champ, cimg, pname } from './core.js';
 import { roleOf, inParty } from './analytics.js';
+import { lmLineHtml } from './lmdata.js';
 
 const data = new Map(); // key -> ficha de Data Dragon (o null mientras llega)
 function need(key, rerender) {
@@ -69,7 +70,7 @@ function block(m, rerender) {
   const cols = m.duo
     ? `<div class="cdg duo"><div>${m.a.map((k) => column(k, null, 'me', rerender)).join('')}</div><div>${m.b.map((k) => column(k, null, 'foe', rerender)).join('')}</div></div>`
     : `<div class="cdg">${column(m.a[0], m.b[0], 'me', rerender)}${column(m.b[0], m.a[0], 'foe', rerender)}</div>`;
-  return `<h4 class="sub-h">${title}${who}</h4>${cols}<ul class="cdt">${tip(m, rerender)}</ul>`;
+  return `<h4 class="sub-h">${title}${who}</h4>${m.duo || !m.mine ? '' : lmLineHtml(m.a[0], m.b[0], m.r, rerender)}${cols}<ul class="cdt">${tip(m, rerender)}</ul>`;
 }
 
 // html del panel; «loading» = el champ select ha terminado y la partida está cargando

@@ -456,6 +456,9 @@ ipcMain.handle('otp:start', async () => {
 
 // ---- ficha de campeón (Data Dragon + Community Dragon) con caché en disco ----
 const clean = (s) => String(s || '').replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+// matchups de lolmatchups.gg (uso personal): solo la ficha que se mira, con caché de unos días
+const LM = require('./src/lolmatchups');
+ipcMain.handle('lm:champion', (_e, id) => LM.champion({ dir: path.join(udata(), 'lolmatchups'), id: String(id) }));
 ipcMain.handle('champ:get', async (_e, id) => {
   if (!/^[A-Za-z0-9]{2,30}$/.test(String(id))) return { ok: false, message: 'campeón no válido' };
   try {
