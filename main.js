@@ -632,7 +632,8 @@ if (process.env.LTA_SHOT) {
         if (v === 'coach' || v === 'meta' || v === 'progress') { const sel = v === 'coach' ? '.cstrip' : v === 'meta' ? '.archs' : '.mapbox'; const t1 = Date.now(); while (!process.env.LTA_FAST && Date.now() - t1 < Number(process.env.LTA_WAIT || 600000) && !(await wc().executeJavaScript(`!!document.querySelector('${sel}')`))) await sleep(3000); await sleep(800); }
         if (v === 'draft') { await wc().executeJavaScript(`document.querySelector('[data-act="draft-suggest"]').click()`); await sleep(600); await wc().executeJavaScript(`document.querySelector('[data-act="flex-toggle"]')?.click()`); await sleep(2500); fs.writeFileSync(path.join(out, 'draft_flex.png'), (await win.capturePage()).toPNG()); }
         if (v === 'matches') await wc().executeJavaScript(`document.querySelector('.mrow')?.click()`);
-        await sleep(300);
+        if (process.env.LTA_FIND) await wc().executeJavaScript(`[...document.querySelectorAll('#view h3')].find((e) => e.textContent.includes(${JSON.stringify(process.env.LTA_FIND)}))?.scrollIntoView()`);
+        await sleep(process.env.LTA_FIND ? 1200 : 300);
         const img = await win.capturePage();
         fs.writeFileSync(path.join(out, v + '.png'), img.toPNG());
         const clk = async (sel) => { await wc().executeJavaScript(`document.querySelector('${sel}')?.click()`); await sleep(500); };

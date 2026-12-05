@@ -1,6 +1,6 @@
 import { S, ROLES, ROLE_NAME, QUEUES, esc, pct, f1, champ, champIcon, splash, cimg, pimg, roleGlyph, rankEmblem, rankOf, rankLabel, pname, ago, mmss, profileIcon, TIER_ES, sampleBadge, tipAttr } from './core.js';
 import { homeHtml } from './home.js';
-import { sizeChart, wrChart } from './gfx.js';
+import { sizeChart, gem, deltaChart } from './gfx.js';
 import { ogSettingsHtml } from './opggdata.js';
 import { macroCoachHtml, sugTrackHtml } from './macrocoach.js';
 import { radar, ring, spark, bar, wrColor } from './charts.js';
@@ -41,7 +41,7 @@ const panel = (title, sub, body, cls = '') => `<section class="panel ${cls}"><he
 const kpi = (label, value, sub, ic, color) => `<div class="kpi"${tipAttr(label)} ${color ? `style="--k:${color}"` : ''}><div class="kpi-i">${IC[ic] || ''}</div><div><small>${label}</small><b>${value}</b>${sub ? `<em>${sub}</em>` : ''}</div></div>`;
 const wrTxt = (wr, g) => (g ? `<b style="color:${wrColor(wr)}">${pct(wr)}</b>` : '<b class="dim">–</b>');
 
-const cols = (items) => wrChart(items);
+const cols = (items) => deltaChart(items);
 
 // ================= RESUMEN =================
 export function overview() {
@@ -77,9 +77,9 @@ export function players() {
   const rows = srows.map((r) => `<tr><td class="ch">${cimg(r.id, 'md')}<div><b>${esc(champ(r.id).name)}</b><small>${r.tot} partidas</small></div></td><td>${cell(r.solo)}</td><td>${cell(r.prem)}</td><td>${r.solo.g ? f1(r.solo.csm) : r.prem.g ? f1(r.prem.csm) : '–'}</td></tr>`).join('');
   const pool = srows.length ? `<table class="tbl"><thead><tr><th>Campeón</th><th>Solo Q <small>(individual)</small></th><th>Premade</th><th>CS/m</th></tr></thead><tbody>${rows}</tbody></table>` : empty();
 
-  const ref = { values: RADAR_AXES.map(() => 85), color: '#8a93a6', fill: 0.02, width: 1.2, dots: false };
-  const rad = `<div class="radar-wrap">${radar([ref, { values: pl.rad, color: acc(pi), fill: 0.28 }], { size: 320 })}</div>
-    <div class="legend"><span><i style="background:${acc(pi)}"></i>${esc(p.gameName)}</span><span><i style="background:#8a93a6"></i>Referencia de ${ROLE_NAME[p.role]}</span></div>`;
+  // perfil como barras de vida: la marca dorada es la referencia del rol
+  const rad = `<div class="prof-bars">${RADAR_AXES.map((l, k) => { const v = Math.round(pl.rad[k]); return `<div class="pbr"><span>${l}</span><div class="hp ${v < 60 ? 'r' : ''}"><i style="width:${Math.min(100, v)}%"></i><em style="left:85%"></em></div><b>${v}</b></div>`; }).join('')}</div>
+    <p class="hint">Sobre 100. La marca dorada es la referencia de ${ROLE_NAME[p.role]}.</p>`;
 
   const mas = (p.mastery || []).slice(0, 6).map((m) => `<div class="mas"><div class="mas-i">${cimg(m.championId, 'lg')}<i>${m.level}</i></div><b>${esc(champ(m.championId).name)}</b><small>${(m.points / 1000).toFixed(0)}k pts</small></div>`).join('') || empty('Sin datos de maestría');
   const mates = pl.withMates.filter(Boolean).filter((x) => x.g).sort((x, y) => y.wr - x.wr).map((x) => `<div class="hrow">${pimg(x.pj, 'xs')}<span>${esc(pname(x.pj))}</span>${bar(x.wr, { h: 8 })}<b style="color:${wrColor(x.wr)}">${pct(x.wr)}</b><em>${x.g}</em></div>`).join('') || empty();
@@ -94,7 +94,7 @@ export function players() {
       <div><div class="ph-role">${roleGlyph(p.role)} ${ROLE_NAME[p.role]} · ${esc(champ(pl.main).name)} main</div>
         <h2>${esc(p.gameName)}<small>#${esc(p.tagLine)}</small></h2><div class="ranks">${ranks}</div></div>
     </div>
-    <div class="ph-ring">${ring(a.wr, { size: 118, color: wrColor(a.wr), label: a.g ? pct(a.wr) : '–', sub: 'WR' })}</div>
+    <div class="ph-ring">${gem('Victorias', a.wr, a.g)}</div>
   </section>
   <div class="tiles">${tiles}</div>
   <div class="grid g-pl" style="--accent:${acc(pi)}">
@@ -122,7 +122,7 @@ export function synergy() {
   }
   m += '</div>';
 
-  const lane = (a, b, name) => { const c = T.duo[a][b]; return `<div class="lane"><div class="lane-p">${pimg(a, 'md')}<span class="plus">+</span>${pimg(b, 'md')}</div><h5>${name}</h5>${c.g ? `<b style="color:${wrColor(c.w / c.g)}">${pct(c.w / c.g)}</b><small>${c.g} partidas</small>` : '<small>Sin datos</small>'}</div>`; };
+  const lane = (a, b, name) => { const c = T.duo[a][b]; return `<div class="lane"><div class="lane-p">${pimg(a, 'md')}<span class="plus">+</span>${pimg(b, 'md')}</div>${gem(name, c.g ? c.w / c.g : 0, c.g)}</div>`; };
   const lanes = `<div class="lanes">${lane(3, 4, 'Línea de bot')}${lane(2, 1, 'Mid + Jungla')}${lane(0, 1, 'Top + Jungla')}${lane(1, 4, 'Jungla + Support')}</div>`;
 
   const duos = T.duoList.filter((d) => d.g >= 2).map((d) => `<div class="hrow big">${pimg(d.i, 'xs')}<span class="plus">+</span>${pimg(d.j, 'xs')}<span class="grow">${esc(pname(d.i))} · ${esc(pname(d.j))}</span>${bar(d.wr, { h: 8 })}<b style="color:${wrColor(d.wr)}">${pct(d.wr)}</b>${sampleBadge(d.w, d.g)}<em>${d.g}</em></div>`).join('') || empty();
@@ -134,8 +134,9 @@ export function synergy() {
 
   return `<div class="grid g-sy">
     ${panel('Mapa de sinergias', 'Win rate cuando los dos jugáis la misma partida', m, 'mxp')}
-    <div class="stack">${panel('Duos de línea', '', lanes)}${panel('Ranking de dúos', 'Win rate juntos', duos)}</div>
+    ${panel('Ranking de dúos', 'Win rate juntos', duos)}
   </div>
+  ${panel('Dúos de línea', '', lanes)}
   ${panel('Mejores combos de campeones', 'Parejas de campeones con más victorias (mín. 2 partidas)', best)}
   <div class="grid g2">${panel('Combos a evitar', 'Menos de 45% en 3+ partidas', worst)}${panel('Más gente, más victorias', 'Win rate según jugadores premade', sizes)}</div>`;
 }

@@ -3,6 +3,7 @@ import { S, ROLE_NAME, esc, pct, f1, champ, cimg, pimg, pname, mmss, sampleBadge
 import { facts, zTest, mean } from './facts.js';
 import { teamDrivers, driversPanel, playerDrivers } from './drivers.js';
 import { wrColor, bar } from './charts.js';
+import { deltaChart } from './gfx.js';
 
 const panel = (t, s, b, c = '') => `<section class="panel ${c}"><header><h3>${t}</h3>${s ? `<span>${s}</span>` : ''}</header>${b}</section>`;
 const empty = (t) => `<div class="empty">${t}</div>`;
@@ -123,7 +124,7 @@ export function macroDeep() {
   const cpNote = nr ? `<p class="hint"><b>Punto de no retorno:</b> si a los ${nr.k} min vais 1.000 por debajo solo ganáis ${pct(nr.wb)} (${nr.b} partidas). Antes de ese minuto hay que cambiar de plan.</p>` : '<p class="hint">Aún no hay un minuto a partir del cual perder el oro sea casi definitivo con esta muestra.</p>';
   // dragones y barones
   const dr = [0, 1, 2, 3, 4].map((k) => { const v = F.filter(({ m }) => (k === 4 ? m.ourTeam.obj.dragon >= 4 : m.ourTeam.obj.dragon === k)).map((q) => q.m); return { k, n: v.length, wr: wrOf(v) }; });
-  const drHtml = `<div class="cols short">${dr.map((d) => `<div class="col"><div class="col-v">${d.n >= 3 ? pct(d.wr) : '–'}</div><div class="col-b"><i style="height:${d.n >= 3 ? Math.max(4, d.wr * 100) : 0}%;background:${wrColor(d.wr)}"></i></div><div class="col-l">${d.k === 4 ? '4+' : d.k} dragones</div><div class="col-g">${d.n} part.</div></div>`).join('')}</div>`;
+  const drHtml = deltaChart(dr.map((d) => ({ label: `${d.k === 4 ? '4+' : d.k} drag.`, g: d.n >= 3 ? d.n : 0, wr: d.wr })));
   const baronUs = F.filter(({ f }) => f.t.baronUs != null).map((q) => q.m), baronThem = F.filter(({ f }) => f.t.baronThem != null && f.t.baronUs == null).map((q) => q.m), none = F.filter(({ f }) => f.t.baronUs == null && f.t.baronThem == null).map((q) => q.m);
   const baronHtml = `<div class="tiles2"><div class="tile"><small>Tomáis barón</small><b style="color:${wrColor(wrOf(baronUs))}">${baronUs.length >= 3 ? pct(wrOf(baronUs)) : '–'}</b><em>${baronUs.length} partidas</em></div><div class="tile"><small>Solo lo toma el rival</small><b style="color:${wrColor(wrOf(baronThem))}">${baronThem.length >= 3 ? pct(wrOf(baronThem)) : '–'}</b><em>${baronThem.length} partidas</em></div><div class="tile"><small>Nadie lo toma</small><b>${none.length >= 3 ? pct(wrOf(none)) : '–'}</b><em>${none.length} partidas</em></div></div>`;
   // peleas por fase

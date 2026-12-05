@@ -1,6 +1,7 @@
 // Coach de macro por RESULTADO: de todas las partidas del jugador con línea de tiempo, busca qué errores concretos se repiten
 // y cuántas partidas le cuestan de verdad (win rate cuando ocurre frente a cuando no), y se queda con los tres que más pesan.
 // Cada debilidad trae ejemplos con el minuto exacto (y el botón de vídeo si hay grabación) y una cosa concreta que hacer.
+import { gem } from './gfx.js';
 import { S, ROLE_NAME, esc, pct, f1, champ, cimg, pimg, pname, mmss } from './core.js';
 import { zTest } from './facts.js';
 import { territory, TERR, diag } from './diagnosis.js';
@@ -102,12 +103,12 @@ export function macroCoachHtml() {
     const sure = Math.abs(r.z) >= 1.64;
     const trend = r.bRate == null ? '' : r.rHit / r.rN < r.bRate - 0.1 ? `<span class="chip2 good">mejorando: ${r.rHit} de las últimas ${r.rN} partidas</span>` : r.rHit / r.rN > r.bRate + 0.1 ? `<span class="chip2 bad">empeorando: ${r.rHit} de las últimas ${r.rN} partidas</span>` : `<span class="chip2 mute">estable: ${r.rHit} de las últimas ${r.rN}</span>`;
     const ex = r.ex.map((q) => `<li><span class="cl">${cimg(q.c.p.championId, 'xs')}</span> <b style="color:${q.c.m.win ? 'var(--win)' : 'var(--loss)'}">${q.c.m.win ? 'Victoria' : 'Derrota'}</b> · ${esc(champ(q.c.p.championId).name)} · ${esc(q.r.text)} ${watchBtn(q.c.m.id, q.r.t, '▶ vídeo')}</li>`).join('');
-    return `<div class="mc-c"><div class="mc-n">${k + 1}</div><div class="mc-b">
+    return `<article class="mc-c"><span class="cl-hex mc-n"><span>${['I', 'II', 'III'][k]}</span></span><div class="mc-b">
       <h4>${esc(r.W.title)}</h4>
-      <p>Te pasa en <b>${r.hit} de ${r.n}</b> partidas (${pct(r.hit / r.n)}). Cuando pasa ganas <b style="color:var(--loss)">${pct(r.wr1)}</b>; cuando no, <b style="color:var(--win)">${pct(r.wr0)}</b>. Diferencia asociada: unas <b>${Math.max(1, Math.round(r.cost))} derrotas</b> ${sure ? '' : '<span class="chip2 warn">indicio, muestra corta</span>'}</p>
-      ${trend}
-      <p class="mc-fix"><b>Qué hacer:</b> ${esc(r.W.fix)}</p>
-      <ul class="mc-ex">${ex}</ul></div></div>`;
+      <p>Te pasa en <b>${r.hit} de ${r.n}</b> partidas (${pct(r.hit / r.n)}) · unas <b>${Math.max(1, Math.round(r.cost))} derrotas</b> asociadas ${sure ? '' : '<span class="chip2 warn">indicio, muestra corta</span>'} ${trend}</p>
+      <p class="mc-fix"><b>Qué hacer</b>${esc(r.W.fix)}</p>
+      <ul class="mc-ex">${ex}</ul></div>
+      <div class="mc-g">${gem('Cuando pasa', r.wr1, r.hit)}<em>VS</em>${gem('Cuando no', r.wr0, r.n - r.hit)}</div></article>`;
   }).join('');
   const none = !ranked.length ? '<div class="empty sm">Ningún error repetido tiene un efecto claro en tus resultados con las partidas actuales. Es buena señal: probablemente pierdes por otras cosas (composición, línea) que no se ven en la línea de tiempo.</div>' : '';
   const strong = R.rows.filter((r) => !r.skip && r.gap <= -0.05 && r.hit >= 8).sort((a, b) => a.gap - b.gap)[0];

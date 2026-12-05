@@ -26,7 +26,6 @@ export function mountCharts(root) {
 
 const axis = (extra = {}) => ({ axisLine: { show: false }, axisTick: { show: false }, axisLabel: { color: MUT, fontSize: 11 }, splitLine: { lineStyle: { color: GRID } }, ...extra });
 const base = (extra) => ({ backgroundColor: 'transparent', animationDuration: 500, textStyle: { fontFamily: 'Inter, Segoe UI, sans-serif' }, grid: { left: 46, right: 14, top: 18, bottom: 26 }, tooltip: { trigger: 'axis', backgroundColor: '#010a13', borderColor: GOLD, borderWidth: 1, textStyle: { color: TXT, fontSize: 12 } }, ...extra });
-const fadeBar = (color) => ({ type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color }, { offset: 1, color: `${color}33` }] });
 const fade = (color) => ({ type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: `${color}66` }, { offset: 1, color: `${color}05` }] });
 
 // oro de ventaja medio minuto a minuto, separando victorias y derrotas
@@ -72,15 +71,25 @@ export function formChart(matches, win = 30) {
   }), 230);
 }
 
-// columnas de win rate: azul por encima del 50%, rojo por debajo
-export function wrChart(items, height = 220) {
+// porcentajes sueltos: un hexágono por dato, con el borde relleno hasta el win rate (azul gana, rojo pierde)
+const HEX = '50,4 92,27 92,73 50,96 8,73 8,27';
+export function gem(label, wr, g, sub) {
+  const has = g > 0, v = has ? Math.round(wr * 100) : 0;
+  return `<div class="gem ${has ? '' : 'off'}"><svg viewBox="0 0 100 100"><polygon points="${HEX}" class="gem-bg"/>${has ? `<polygon points="${HEX}" fill="none" stroke="${wr >= 0.5 ? BLUE : RED}" stroke-width="7" pathLength="100" stroke-dasharray="${v} 100"/>` : ''}<text x="50" y="59" text-anchor="middle">${has ? `${v}%` : '–'}</text></svg><b>${label}</b><small>${sub ?? `${g} partidas`}</small></div>`;
+}
+export const gems = (items) => (items.some((x) => x.g) ? `<div class="gems">${items.map((x) => gem(x.label, x.wr, x.g, x.sub)).join('')}</div>` : '<div class="empty sm">Sin datos.</div>');
+
+// categorías en orden (duración, día, hora): columnas desde el 50%, arriba se gana y abajo se pierde
+export function deltaChart(items, height = 250) {
   if (!items.some((x) => x.g)) return '<div class="empty sm">Sin datos.</div>';
+  const data = items.map((x) => { const v = x.g ? Math.round(x.wr * 100) : null, up = v >= 50; return { value: v == null ? null : v - 50, g: x.g, wr: v, itemStyle: { color: up ? BLUE : RED, opacity: x.g < 40 ? 0.45 : 1 }, label: { position: up ? 'top' : 'bottom' } }; });
+  const span = Math.max(8, ...data.map((d) => Math.abs(d.value || 0))) + 6;
   return chart(base({
-    grid: { left: 8, right: 8, top: 26, bottom: 40 },
-    tooltip: { trigger: 'item', backgroundColor: '#010a13', borderColor: GOLD, textStyle: { color: TXT, fontSize: 12 }, formatter: (p) => `${p.name.replace('\n', ' · ')}<br><b>${p.data.value ?? '–'}%</b>` },
-    xAxis: axis({ type: 'category', splitLine: { show: false }, axisLabel: { color: MUT, fontSize: 10.5, interval: 0, lineHeight: 14, width: 90, overflow: 'break' }, data: items.map((x) => `${x.label}\n${x.g} part.`) }),
-    yAxis: { type: 'value', min: 0, max: (v) => Math.min(100, Math.max(70, Math.ceil(v.max / 10) * 10)), show: false },
-    series: [{ type: 'bar', barMaxWidth: 34, data: items.map((x) => ({ value: x.g ? Math.round(x.wr * 100) : null, itemStyle: { color: fadeBar(x.wr >= 0.5 ? BLUE : RED) } })), label: { show: true, position: 'top', color: TXT, fontWeight: 700, fontSize: 12, formatter: '{c}%' }, markLine: { silent: true, symbol: 'none', lineStyle: { color: GOLD, type: 'dashed', opacity: 0.5 }, label: { show: false }, data: [{ yAxis: 50 }] } }],
+    grid: { left: 6, right: 6, top: 8, bottom: 38 },
+    tooltip: { trigger: 'item', backgroundColor: '#010a13', borderColor: GOLD, textStyle: { color: TXT, fontSize: 12 }, formatter: (p) => `${items[p.dataIndex].label}<br><b>${p.data.wr}%</b> de victorias · ${p.data.g} partidas` },
+    xAxis: { type: 'category', data: items.map((x) => `{a|${x.label}}\n{b|${x.g}}`), axisLine: { show: false }, axisTick: { show: false }, position: 'bottom', axisLabel: { interval: 0, margin: 6, rich: { a: { color: TXT, fontSize: 11, lineHeight: 16 }, b: { color: MUT, fontSize: 10 } } } },
+    yAxis: { type: 'value', min: -span, max: span, show: false },
+    series: [{ type: 'bar', barMaxWidth: 30, data, label: { show: true, color: TXT, fontWeight: 700, fontSize: 12, formatter: (p) => `${p.data.wr}%` }, markLine: { silent: true, symbol: 'none', lineStyle: { color: GOLD, type: 'solid', width: 1 }, label: { show: false }, data: [{ yAxis: 0 }] } }],
   }), height);
 }
 
@@ -96,12 +105,5 @@ export function trendChart(labels, values, games, show) {
 }
 
 export function sizeChart(sizes) {
-  const l = sizes.filter((s) => s.g);
-  if (!l.length) return '<div class="empty sm">Sin datos.</div>';
-  return chart(base({
-    grid: { left: 92, right: 60, top: 6, bottom: 6 }, tooltip: { show: false },
-    xAxis: { type: 'value', max: 100, show: false },
-    yAxis: axis({ type: 'category', inverse: true, data: l.map((s) => `${s.n} del grupo`), splitLine: { show: false } }),
-    series: [{ type: 'bar', barWidth: 12, showBackground: true, backgroundStyle: { color: 'rgba(255,255,255,.05)' }, data: l.map((s) => ({ value: Math.round(s.wr * 100), g: s.g, itemStyle: { color: s.wr >= 0.5 ? BLUE : RED } })), label: { show: true, position: 'right', color: TXT, fontWeight: 700, formatter: (p) => `${p.value}%  {s|${p.data.g}}`, rich: { s: { color: MUT, fontSize: 10, fontWeight: 400 } } } }],
-  }), 40 + l.length * 34);
+  return gems(sizes.map((s) => ({ ...s, label: `${s.n} del grupo` })));
 }

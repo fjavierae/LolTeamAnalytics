@@ -6,13 +6,14 @@ import { profOf, compProfile } from './comp.js';
 import { LESSONS, MATRIX } from './learn.js';
 import { womboOf } from './wombo.js';
 import { ENCHANTERS, idKey } from './compsets.js';
+import { compIcon } from './compicons.js';
 import { functionsOf, strategyOf, FUNCS } from './champroles.js';
 
 // planes que se pueden elegir; el resto de estilos (escalado, wombo, sustain) se usan para reconocer al rival
 export const PLAN_KEYS = ['engage', 'poke', 'protect', 'pick', 'dive', 'split'];
 const lesson = (k) => LESSONS.find((l) => l.id === k);
 export const planName = (k) => (lesson(k) ? lesson(k).name : k);
-export const planIcon = (k) => (lesson(k) ? lesson(k).icon : '');
+export const planIcon = (k) => compIcon(k);
 
 const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 let exSets = null;

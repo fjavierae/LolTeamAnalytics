@@ -1,5 +1,5 @@
 // "Qué decide vuestras partidas": compara el win rate con y sin cada factor y ordena por fuerza estadística.
-import { S, pct, esc, wilson, pname, ROLE_NAME, sampleBadge } from './core.js';
+import { S, pct, esc, wilson, pname, ROLE_NAME } from './core.js';
 import { facts, zTest, mean, median, laneDiff } from './facts.js';
 
 const hour = (m) => new Date(m.start).getHours();
@@ -62,10 +62,10 @@ export function driversPanel(drivers, limit = 8) {
   const SIG = ['sin evidencia clara', 'indicio', 'evidencia clara', 'evidencia fuerte'];
   const rows = drivers.slice(0, limit).map((d) => {
     const dp = Math.round(d.delta * 100);
-    return `<div class="drv s${d.sig}"><div class="dv-h"><b>${esc(d.label)}</b><span class="dv-d ${d.delta >= 0 ? 'up' : 'dn'}">${dp >= 0 ? '+' : '−'}${Math.abs(dp)} pp</span></div>
-      <div class="dv-b"><div class="dv-bar"><span>Con</span><i style="width:${d.wr1 * 100}%;background:${d.wr1 >= 0.5 ? 'var(--win)' : 'var(--loss)'}"></i><b>${pct(d.wr1)}</b><em>${d.n1} part.</em>${sampleBadge(d.w1, d.n1)}</div>
-      <div class="dv-bar"><span>Sin</span><i style="width:${d.wr0 * 100}%;background:rgba(255,255,255,.28)"></i><b>${pct(d.wr0)}</b><em>${d.n0} part.</em>${sampleBadge(d.w0, d.n0)}</div></div>
-      <p class="dv-t"><span class="dv-s">${SIG[d.sig]}</span> ${d.sig >= 2 ? esc(d.advice) : 'Diferencia pequeña o con poca muestra: no actuéis sobre esto todavía.'}</p></div>`;
+    const side = (l, wr, n, c) => `<div class="dv-l" title="${n} partidas"><span>${l}</span><div class="hp ${c}"><i style="width:${Math.round(wr * 100)}%"></i></div><b>${pct(wr)}</b><em>${n}</em></div>`;
+    return `<div class="drv s${d.sig}"><div class="dv-d ${d.delta >= 0 ? 'up' : 'dn'}">${dp >= 0 ? '+' : '−'}${Math.abs(dp)}<small>puntos</small></div>
+      <div class="dv-m"><b>${esc(d.label)}</b><p>${d.sig >= 2 ? esc(d.advice) : 'Diferencia pequeña o con poca muestra: no actuéis sobre esto todavía.'}</p><span class="dv-s" title="${SIG[d.sig]}">${[1, 2, 3].map((k) => `<i class="${d.sig >= k ? 'on' : ''}"></i>`).join('')}${SIG[d.sig]}</span></div>
+      <div class="dv-b">${side('Cuando pasa', d.wr1, d.n1, d.wr1 >= 0.5 ? '' : 'r')}${side('Cuando no', d.wr0, d.n0, 'n')}</div></div>`;
   }).join('');
   return `<div class="drvs">${rows}</div><p class="hint">Se compara el win rate de las partidas premade con y sin cada factor. La evidencia usa una prueba estadística de diferencia de proporciones (clara ≥ 95 %, fuerte ≥ 99 %). Correlación no es causa: el factor puede ser consecuencia de ir ganando.</p>`;
 }

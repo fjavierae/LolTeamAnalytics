@@ -101,9 +101,16 @@ function nav() {
 // Filtros visibles solo donde afectan a los datos de la pestaña
 const FILTER_QUEUE = ['overview', 'progress', 'coach', 'players', 'synergy', 'champions', 'draft', 'matches', 'macro'];
 const FILTER_MIN = ['overview', 'coach', 'matches', 'macro'];
+const HERO = { home: 'Garen', squad: 'Braum', bible: 'Ryze', games: 'Draven', maps: 'Teemo', train: 'LeeSin', settings: 'Heimerdinger' };
+// la cabecera con arte se encoge al bajar para dejar sitio (solo si hay recorrido de sobra, para que no parpadee)
+function onViewScroll() {
+  const v = $('#view'), on = document.body.classList.contains('scrolled');
+  if (!on && v.scrollTop > 90 && v.scrollHeight - v.clientHeight > 320) document.body.classList.add('scrolled');
+  else if (on && v.scrollTop < 8) document.body.classList.remove('scrolled');
+}
 function topbar() {
   // en el draft y en el duelo la cabecera con filtros sobra: pantalla limpia, como el champ select del juego
-  const bare = S.view === 'draft' || S.view === 'duel';
+  const bare = S.view === 'draft' || S.view === 'duel' || S.view === 'learn';
   $('#top').style.display = bare ? 'none' : '';
   if (bare) { $('#top').innerHTML = ''; return; }
   const [t, s] = TITLES[S.view];
@@ -114,6 +121,8 @@ function topbar() {
   const patch = q && pset.length > 1 ? `<select class="sel" id="patchSel" title="Parche"><option value="all">Todos los parches</option>${pset.map((v) => `<option value="${v}" ${S.filters.patch === v ? 'selected' : ''}>Parche ${v}</option>`).join('')}</select>` : '';
   const min = m ? `<div class="seg" title="Mínimo de jugadores del premade en la partida"><span class="seg-l">Premade ≥</span>${[2, 3, 4, 5].map((n) => `<button class="${S.filters.min === n ? 'on' : ''}" data-min="${n}">${n}</button>`).join('')}</div>` : '';
   const refresh = S.view === 'meta' ? '<button class="icon-btn" data-act="reload-meta" title="Actualizar meta">' + V.icon('refresh') + '</button>' : S.view === 'settings' ? '' : '<button class="icon-btn" data-act="refresh" title="Actualizar datos">' + V.icon('refresh') + '</button>';
+  const art = HERO[sectionOf(S.view).id];
+  $('#top').style.setProperty('--art', art ? `url(https://ddragon.leagueoflegends.com/cdn/img/champion/splash/${art}_0.jpg)` : 'none');
   const sec = sectionOf(S.view), subtabs = false ? `<div class="subtabs">${sec.tabs.map(([v, l]) => `<button class="${S.view === v ? 'on' : ''}" data-view="${v}">${l}</button>`).join('')}</div>` : '';
   $('#top').innerHTML = `<div class="tt"><small class="kick">${esc(sec.label)}</small><h1>${t}</h1><p>${s}</p></div><div class="filters">${queue}${range}${patch}${min}${refresh}</div>${subtabs}`;
 }
@@ -164,6 +173,8 @@ export async function render(keep) {
   if (S.view === 'rec') { enterRec(); initRecView(); }
   renderDock();
   el.scrollTop = keep ? prevScroll : 0;
+  if (!keep) document.body.classList.remove('scrolled');
+  el.onscroll = onViewScroll;
 }
 
 function deepExtra(v) {

@@ -104,7 +104,16 @@ async function champion({ dir, id, fetcher = fetch, now = Date.now }) {
 }
 
 // ---------- consejos completos de cada enfrentamiento ----------
-const tipsUrl = (id) => `${BASE}/bulk-tips/${id}?full=1&languageCode=es`;
+const tipsUrl = (id, lang = 'es') => `${BASE}/bulk-tips/${id}?full=1&languageCode=${lang}`;
+// los de español primero; de cada rival sin ninguno en español, los de inglés (casi todos están en inglés)
+function mergeTips(es, en) {
+  const opponents = {};
+  for (const foe of new Set([...Object.keys(es.opponents), ...Object.keys(en.opponents)])) {
+    const a = (es.opponents[foe] || []).map((x) => ({ ...x, lang: 'es' })), b = (en.opponents[foe] || []).map((x) => ({ ...x, lang: 'en' }));
+    opponents[foe] = [...a, ...b];
+  }
+  return { opponents };
+}
 // texto enriquecido de la web -> bloques simples { li, parts: [[texto, negrita]] }; los iconos se omiten
 function blocksOf(doc) {
   const out = [];
@@ -139,15 +148,19 @@ function parseTips(json) {
 async function tips({ dir, id, fetcher = fetch, now = Date.now }) {
   if (!/^[A-Za-z]{2,20}$/.test(String(id))) return { ok: false, message: 'campeón no válido' };
   fs.mkdirSync(dir, { recursive: true });
-  const file = path.join(dir, `${id}.tips2.json`);
+  const file = path.join(dir, `${id}.tips3.json`);
   let old = null;
   try { old = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { /* sin caché */ }
   if (old && now() - old.at < TTL) return { ok: true, data: old };
   try {
-    const r = await polite(() => fetcher(tipsUrl(id), { headers: { 'User-Agent': 'PremadeAnalytics (uso personal)' }, signal: AbortSignal.timeout(30000) }));
-    if (!r.ok) throw new Error(`la web responde ${r.status}`);
-    const data = parseTips(await r.json());
-    if (!data) throw new Error('los consejos no vienen en el formato esperado');
+    const get = async (lang) => {
+      const r = await polite(() => fetcher(tipsUrl(id, lang), { headers: { 'User-Agent': 'PremadeAnalytics (uso personal)' }, signal: AbortSignal.timeout(30000) }));
+      if (!r.ok) throw new Error(`la web responde ${r.status}`);
+      const d = parseTips(await r.json());
+      if (!d) throw new Error('los consejos no vienen en el formato esperado');
+      return d;
+    };
+    const data = mergeTips(await get('es'), await get('en'));
     Object.assign(data, { at: now(), url: urlOf(id) });
     fs.writeFileSync(file, JSON.stringify(data));
     return { ok: true, data };
@@ -157,4 +170,4 @@ async function tips({ dir, id, fetcher = fetch, now = Date.now }) {
   }
 }
 
-module.exports = { champion, parse, urlOf, tips, parseTips, tipsUrl, embedded };
+module.exports = { champion, parse, urlOf, tips, parseTips, mergeTips, tipsUrl, embedded };

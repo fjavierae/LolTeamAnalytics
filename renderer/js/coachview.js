@@ -3,6 +3,7 @@ import { bar, wrColor } from './charts.js';
 import { IC } from './views.js';
 import { champSplit, roleFits } from './analytics.js';
 import { ARCH, archetype } from './meta.js';
+import { compIcon } from './compicons.js';
 import { stageHTML } from './voice.js';
 import { reviewPanel } from './review.js';
 import { coachImg } from './core.js';
@@ -33,6 +34,7 @@ const dcard = (d) => `<div class="dg ${d.kind}"><div class="dg-h"><span class="c
 
 import { soloPanel } from './solo.js';
 import { isSolo } from './me.js';
+import { deltaChart } from './gfx.js';
 
 // Coach: tu entrenamiento individual primero; el análisis del equipo, salvo que juegues solo (entonces es opcional)
 export function coach() {
@@ -76,7 +78,7 @@ function coachTeam() {
     ${stageHTML()}
     ${reviewPanel()}
     <div class="grid g2">${panel('Curva de ventaja de oro', 'Media del equipo por minuto (ganadas vs perdidas)', curveSvg(C.curve))}
-    ${panel('Ventaja a los 15 min vs resultado', 'Win rate según la diferencia de oro', `<div class="cols">${C.buckets.map((b) => `<div class="col"><div class="col-v">${b.g ? pct(b.wr) : '–'}</div><div class="col-b"><i style="height:${b.g ? Math.max(4, b.wr * 100) : 0}%;background:${wrColor(b.wr)}"></i></div><div class="col-l">${b.label}</div><div class="col-g">${b.g} part.</div></div>`).join('')}</div>`)}</div>
+    ${panel('Ventaja a los 15 min vs resultado', 'Win rate según la diferencia de oro', deltaChart(C.buckets.map((b) => ({ label: b.label, g: b.g, wr: b.wr }))))}</div>
     ${panel('Partidas tiradas', `Perdidas tras ir +3.000 de oro · ${C.throws.length} de ${C.winnable} ganables`, throws)}
     <div class="grid g2">${panel('Fase de líneas por jugador', 'Diferencia vs su rival directo', `<div class="lrows">${lane}</div>`)}
     ${panel('Muertes por fase', 'Media por partida', deaths + dl)}</div>
@@ -99,7 +101,7 @@ export function meta() {
   });
   const arch = M.archetypes.map((a) => {
     const A = ARCH[a.key], o = ourArch[a.key] || { g: 0, w: 0 }, v = vsArch[a.key] || { g: 0, w: 0 };
-    return `<div class="arch"><div class="ar-h"><h4>${A.name}</h4><span class="chip2 mute">${pct(a.usage)} de las partidas pro</span></div>
+    return `<div class="arch"><div class="ar-h"><h4>${compIcon(a.key)} ${A.name}</h4><span class="chip2 mute">${pct(a.usage)} de las partidas pro</span></div>
       <p class="ar-d">${A.desc}</p>
       <div class="ar-ex">${a.example.map((id) => cimg(id, 'sm')).join('')}</div>
       <div class="ar-s"><div><small>WR en pro</small><b style="color:${wrColor(a.wr)}">${pct(a.wr)}</b></div><div><small>Vuestro WR jugándola</small><b style="color:${o.g ? wrColor(o.w / o.g) : 'var(--mut)'}">${o.g ? pct(o.w / o.g) : '–'}</b><em>${o.g} part.</em></div><div><small>Vuestro WR contra ella</small><b style="color:${v.g ? wrColor(v.w / v.g) : 'var(--mut)'}">${v.g ? pct(v.w / v.g) : '–'}</b><em>${v.g} part.</em></div></div>

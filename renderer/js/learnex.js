@@ -2,6 +2,7 @@
 // Orden de cada draft: top, jungla, mid, ADC, support (identificadores de Data Dragon).
 import { S, ROLES, esc, champ, cimg, roleGlyph } from './core.js';
 import { idKey } from './compsets.js';
+import { compIcon } from './compicons.js';
 
 export const EXAMPLES = {
   engage: ['Malphite', 'JarvanIV', 'Orianna', 'MissFortune', 'Leona'],
@@ -62,7 +63,7 @@ export function examplesHtml(k, matrix, nameOf) {
   const { wins, loses } = relations(k, matrix);
   const block = (other, win) => {
     const why = WHY[win ? `${k}>${other}` : `${other}>${k}`];
-    return `<div class="lx-m ${win ? 'good' : 'bad'}"><h5>${win ? 'Gana a' : 'Sufre contra'} <button class="chip2 mute lr-pill" data-learn="${other}">${esc(nameOf(other))}</button></h5>
+    return `<div class="lx-m ${win ? 'good' : 'bad'}"><h5>${win ? 'Gana a' : 'Sufre contra'} <button class="chip2 mute lr-pill" data-learn="${other}">${compIcon(other)} ${esc(nameOf(other))}</button></h5>
       <div class="lx-vs">${draftHtml(k, esc(nameOf(k)), 'us')}<b>VS</b>${draftHtml(other, esc(nameOf(other)), 'foe')}</div>
       ${why ? `<p><b>Por qué:</b> ${esc(why[0])}</p><p class="lx-h"><b>${win ? 'Qué intentará el rival' : 'Qué puedes hacer'}:</b> ${esc(why[1])}</p>` : ''}</div>`;
   };

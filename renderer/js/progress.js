@@ -1,9 +1,9 @@
 // Pestaña Progreso: evolución, comparativa, tilt/sesiones, parches, lados, visión e informe semanal
-import { S, ROLE_NAME, esc, pct, f1, champ, cimg, pimg, pname, sampleBadge, mmss } from './core.js';
+import { S, ROLE_NAME, esc, pct, f1, champ, cimg, pimg, pname, mmss } from './core.js';
 import { queueOk } from './analytics.js';
 import { METRICS, fmt, loadGoals, evaluate, goalTitle, goalWho } from './plan.js';
 import { wrColor } from './charts.js';
-import { wrChart, trendChart } from './gfx.js';
+import { gems, trendChart } from './gfx.js';
 
 S.prog = S.prog || { pi: 0, metric: 'wr', mapP: 'all', phase: 'all' };
 const DAY = 864e5;
@@ -73,7 +73,7 @@ function sessions() {
       losses = m.win ? 0 : losses + 1;
     });
   }
-  const col = (arr, labels) => wrChart(arr.map((x, i) => ({ label: labels[i], g: x.g, wr: x.g ? x.w / x.g : 0 })));
+  const col = (arr, labels) => gems(arr.map((x, i) => ({ label: labels[i], g: x.g, wr: x.g ? x.w / x.g : 0 })));
   const wr = (x) => (x.g ? x.w / x.g : NaN), base = wr(after[0]), tilt = after.slice(2).reduce((a, x) => ({ g: a.g + x.g, w: a.w + x.w }), { g: 0, w: 0 });
   let msg = `Sesiones detectadas: <b>${sess.length}</b> (hueco de más de 90 min entre partidas).`;
   if (tilt.g >= 8 && !Number.isNaN(base) && tilt.w / tilt.g < base - 0.08) msg += ` <b>Tilt detectado:</b> tras 2 o más derrotas seguidas ganáis ${pct(tilt.w / tilt.g)} frente a ${pct(base)} tras una victoria. Plantead parar o cambiar de plan tras la segunda derrota.`;
@@ -91,8 +91,8 @@ function patches() {
   for (const m of g) { const e = by.get(m.version) || { v: m.version, g: 0, w: 0, blue: 0, bw: 0, red: 0, rw: 0 }; e.g++; if (m.win) e.w++; if (m.us === 100) { e.blue++; if (m.win) e.bw++; } else { e.red++; if (m.win) e.rw++; } by.set(m.version, e); }
   const rows = [...by.values()].sort((a, b) => parseFloat(b.v.replace('.', '')) - parseFloat(a.v.replace('.', ''))).slice(0, 7);
   const tot = [...by.values()].reduce((a, e) => ({ blue: a.blue + e.blue, bw: a.bw + e.bw, red: a.red + e.red, rw: a.rw + e.rw }), { blue: 0, bw: 0, red: 0, rw: 0 });
-  const side = `<div class="tiles2"><div class="tile"><small>Lado azul</small><b style="color:${wrColor(tot.bw / (tot.blue || 1))}">${tot.blue ? pct(tot.bw / tot.blue) : '–'}</b><em>${tot.blue} partidas</em></div><div class="tile"><small>Lado rojo</small><b style="color:${wrColor(tot.rw / (tot.red || 1))}">${tot.red ? pct(tot.rw / tot.red) : '–'}</b><em>${tot.red} partidas</em></div></div>`;
-  const tbl = rows.length ? `<table class="tbl dense"><thead><tr><th>Parche</th><th>Partidas</th><th>Win rate</th><th>Azul</th><th>Rojo</th></tr></thead><tbody>${rows.map((e) => `<tr><td>${esc(e.v)}</td><td>${e.g}</td><td><b style="color:${wrColor(e.w / e.g)}">${pct(e.w / e.g)}</b>${sampleBadge(e.w, e.g)}</td><td>${e.blue ? pct(e.bw / e.blue) : '–'}</td><td>${e.red ? pct(e.rw / e.red) : '–'}</td></tr>`).join('')}</tbody></table>` : empty();
+  const side = gems([{ label: 'Lado azul', g: tot.blue, wr: tot.bw / (tot.blue || 1) }, { label: 'Lado rojo', g: tot.red, wr: tot.rw / (tot.red || 1) }]);
+  const tbl = rows.length ? `<div class="hprows">${rows.map((e) => { const wr = e.w / e.g; return `<div class="hprow" title="Azul ${e.blue ? pct(e.bw / e.blue) : '–'} · Rojo ${e.red ? pct(e.rw / e.red) : '–'}"><b>${esc(e.v)}</b><small>${e.g} partidas</small><div class="hp ${wr < 0.5 ? 'r' : ''}"><i style="width:${Math.round(wr * 100)}%"></i></div><b class="${wr < 0.5 ? 'l' : 'w'}">${pct(wr)}</b></div>`; }).join('')}</div>` : empty();
   return side + tbl;
 }
 
