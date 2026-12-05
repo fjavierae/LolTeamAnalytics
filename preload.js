@@ -45,6 +45,7 @@ contextBridge.exposeInMainWorld('api', {
   onRecCmd: (cb) => ipcRenderer.on('rec-cmd', (_e, p) => cb(p)),
   onRecDone: (cb) => ipcRenderer.on('rec-done', (_e, p) => cb(p)),
   lcuSession: () => ipcRenderer.invoke('lcu:session'),
+  lcuAction: (req) => ipcRenderer.invoke('lcu:action', req),
   open: (u) => ipcRenderer.invoke('open', u),
   onProgress: (cb) => ipcRenderer.on('progress', (_e, p) => cb(p)),
 });

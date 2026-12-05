@@ -76,6 +76,7 @@ let timer = null, liveRerender = () => {}, liveGo = null, simTimer = null;
 // vacía el draft y lo que dependía de él (para que no se mezcle una partida con la siguiente)
 export function clearDraft() {
   ensureDraft();
+  if (S.load) { S.load.open = false; S.load.foe = null; S.load.opt = null; S.load.msg = null; }
   S.draft.ours = [null, null, null, null, null]; S.draft.theirs = [null, null, null, null, null]; S.draft.flex = [false, false, false, false, false]; S.draft.bans = []; S.draft.banMine = null; S.draft.planChosen = false;
   S.dplan = 'auto';
   if (S.dui) { S.dui.sg = null; S.dui.coach = false; S.dui.side = null; S.dui.i = null; S.dui.dismiss = []; S.dui.phaseSel = null; S.dui.q = ''; }
@@ -96,6 +97,7 @@ function applyState(r) {
     const M = mapSession(r);
     if (was !== 'select') { snap = null; S.cdSnap = null; S.preview = false; }
     if (M.mePi != null) lastMe = M.mePi;
+    S.lcu.mePi = M.mePi; S.lcu.locked = !!r.locked;
     if (!(S.lcu.sim && S.lcu.sim.on)) watchSuggestions(M.mePi); // lo que se sugería con lo que había ANTES de tu pick
     M.ours.forEach((id, i) => { if (id) S.draft.ours[i] = id; });
     S.draft.theirs = M.theirs.slice(); // el rival se lee entero de cada sesión (así no quedan picks de una partida anterior)

@@ -18,6 +18,7 @@ import { byRole } from './drafteval.js';
 import { reportHtml } from './draftreport.js';
 import { lolBoard, sgDrawer, coachDrawer, planNow } from './lolpick.js';
 import { evaluatePlans, activePlan, planName } from './plans.js';
+import { loDrawer } from './loadout.js';
 
 export function ensureDraft() {
   if (S.draft) return;
@@ -232,7 +233,7 @@ export function draft() {
   if (S.preview && (ours.some(Boolean) || theirs.some(Boolean))) return `${pregameHtml({ ours, theirs, mePi: live, loading: false, rerender: rr })}${ckPanel(rr)}`;
   const full = ours.filter(Boolean).length + theirs.filter(Boolean).length >= 6 ? '<div class="btns"><button class="btn primary" data-act="pre-open">Ver el informe completo antes de la partida</button></div>' : '';
   const liveCd = !sn && ours[live] ? cooldownPanel({ ours, theirs, mePi: live, rerender: rr }) : '';
-  return `${lolBoard(banner, bodies)}${full}${liveCd}${sgDrawer()}${ckPanel(rr)}`;
+  return `${lolBoard(banner, bodies, rr)}${full}${liveCd}${sgDrawer()}${loDrawer(rr)}${ckPanel(rr)}`;
 }
 
 // ---------- selector ----------

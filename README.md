@@ -63,6 +63,7 @@ Menú lateral, todo a la vista:
 - Pantalla tipo champ select: tu equipo a la izquierda, el rival a la derecha, con el arte de cada campeón.
 - Orden de prioridades: **1) composición** (plan: engage, poke, protect, pick, dive, split), **2) nivel de cada jugador con sus campeones** y **3) fase de líneas**. Te propone qué banear, qué pickear y con qué runas, hechizos y objetos.
 - Detecta el **champ select del cliente de League** (opcional) y te lleva solo al draft. Si el cliente no da la posición de los rivales, la deduce.
+- **Llevar al juego** desde el draft: preselecciona tu campeón (sin bloquearlo) e importa runas, hechizos y objetos del cruce o los habituales, con el detalle del matchup y los consejos al lado.
 - **Picks flex**: marca un campeón como «línea por decidir» y la app propone la mejor línea entre los del premade (nunca mueve a los jugadores aleatorios).
 - Ficha rápida de cualquier campeón con atajos: `I` tu pick, `←` `→` recorrer campeones, `1`–`4` pestañas, `Esc` cerrar.
 - **Duelo contra IA**: draftea con el orden real de baneos y picks contra una IA que también juega a un plan de composición (oculto hasta el final). La IA, las pistas, los bans y los picks del draft en vivo y «Sugerir draft» salen del mismo evaluador (funciones, mecánicas, sinergias, amenazas del rival y riesgos), con el porqué de cada elección; solo se propone un campeón en líneas que de verdad juega. Es una valoración estratégica: el % de victoria que aparece es una estimación orientativa aparte.
@@ -90,7 +91,7 @@ Menú lateral, todo a la vista:
 ## Datos y privacidad
 
 - Todo se guarda **en tu ordenador**: configuración y caché en `%APPDATA%\Premade Analytics`, grabaciones en `Vídeos\Premade Analytics`. No hay servidor propio ni telemetría.
-- La app habla con: la API de Riot, Data Dragon y Community Dragon (datos estáticos), las notas de parche de Riot, Leaguepedia (meta pro) y, en local, con la Live Client Data API y el cliente de League si activas la lectura del champ select.
+- La app habla con: la API de Riot, Data Dragon y Community Dragon (datos estáticos), las notas de parche de Riot, Leaguepedia (meta pro) y, en local, con la Live Client Data API y el cliente de League si activas el champ select en vivo (lo lee y, solo cuando tú lo pides, preselecciona tu campeón sin bloquearlo e importa hechizos, runas y objetos).
 - La clave de API queda en tu `config.json`, no se envía a ningún sitio salvo a Riot.
 
 ## Estado y limitaciones

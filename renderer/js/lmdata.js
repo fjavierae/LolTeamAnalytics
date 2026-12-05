@@ -67,20 +67,24 @@ const blocksHtml = (blocks) => {
   return out + (list ? '</ul>' : '');
 };
 
+// los consejos escritos de un cruce (con el destacado de la tabla si no hay lista)
+export function lmTipsHtml(key, foe, rerender) {
+  const stats = lmGet(key, rerender), r = lmRow(stats, foe), d = tipsGet(key, rerender), list = lmTipsOf(d, foe);
+  const fallback = r && r.take ? `<article class="lm-tip"><header><b>Consejo destacado</b><span class="chip2 mute">en inglés</span></header><p>${esc(r.take)}</p></article>` : '';
+  const body = !d ? '<div class="empty sm">Descargando los consejos…</div>' : d.error ? `<div class="empty sm">No se han podido leer: ${esc(d.error)}</div>` : !list.length ? fallback || '<div class="empty sm">Nadie ha escrito consejos de este cruce: mira la build y la comparativa de habilidades.</div>'
+    : list.map((x) => `<article class="lm-tip"><header><b>${esc(x.author)}</b>${x.tier ? `<span class="chip2 mute">${esc(x.tier)}</span>` : ''}${x.rating ? chip({ diff: x.rating }) : ''}${x.lang === 'en' ? '<span class="chip2 mute">en inglés</span>' : ''}<small>${esc(x.date)}</small></header>${blocksHtml(x.blocks)}</article>`).join('');
+  return `${body}<p class="hint">Cada consejo es de su autor y se muestra tal como está en lolmatchups.gg. La valoración de dificultad es la suya.</p><div class="btns">${link(key)}</div>`;
+}
 // página de detalle de un enfrentamiento
 export function lmDetailHtml(rerender) {
   const D = S.lm.detail;
   if (!D) return '';
-  const { key, foe } = D, stats = lmGet(key, rerender), r = lmRow(stats, foe), d = tipsGet(key, rerender), list = lmTipsOf(d, foe);
+  const { key, foe } = D, stats = lmGet(key, rerender), r = lmRow(stats, foe);
   const stat = (l, v) => `<div class="og-stat"><b>${v}</b><span>${l}</span></div>`;
   const head = `<div class="btns" style="margin-bottom:12px"><button class="btn" data-lm="back">‹ Volver</button></div>
     <section class="panel"><header><h3>${esc(champ(key).name)} contra ${esc(champ(foe).name)}</h3><span>lolmatchups.gg · Master+</span></header>
     <div class="lm-vs">${cimg(key, 'lg')}<b>VS</b>${cimg(foe, 'lg')}<div class="og-stats">${r ? stat('victorias', wrb(r.wr)) + stat('oro al 15', gold(r.gold15)) + stat('partidas', r.games.toLocaleString('es-ES')) + stat('dificultad', chip(r)) : '<span class="mu-g">Sin cifras de este cruce.</span>'}</div></div></section>`;
-  // si la lista completa no lo trae, al menos el destacado de la tabla
-  const fallback = r && r.take ? `<article class="lm-tip"><header><b>Consejo destacado</b><span class="chip2 mute">en inglés</span></header><p>${esc(r.take)}</p></article>` : '';
-  const body = !d ? '<div class="empty sm">Descargando los consejos…</div>' : d.error ? `<div class="empty sm">No se han podido leer: ${esc(d.error)}</div>` : !list.length ? fallback || '<div class="empty sm">Nadie ha escrito consejos de este cruce: arriba tienes la build contra este rival y la comparativa de habilidades.</div>'
-    : list.map((x) => `<article class="lm-tip"><header><b>${esc(x.author)}</b>${x.tier ? `<span class="chip2 mute">${esc(x.tier)}</span>` : ''}${x.rating ? chip({ diff: x.rating }) : ''}${x.lang === 'en' ? '<span class="chip2 mute">en inglés</span>' : ''}<small>${esc(x.date)}</small></header>${blocksHtml(x.blocks)}</article>`).join('');
-  return `${head}${matchupHtml(key, foe, rerender)}<section class="panel"><header><h3>Consejos del enfrentamiento</h3><span>Escritos por jugadores</span></header>${body}<p class="hint">Cada consejo es de su autor y se muestra tal como está en lolmatchups.gg. La valoración de dificultad es la suya.</p><div class="btns">${link(key)}</div></section>`;
+  return `${head}${matchupHtml(key, foe, rerender)}<section class="panel"><header><h3>Consejos del enfrentamiento</h3><span>Escritos por jugadores</span></header>${lmTipsHtml(key, foe, rerender)}</section>`;
 }
 
 export function lmPanelHtml(key, rerender) {

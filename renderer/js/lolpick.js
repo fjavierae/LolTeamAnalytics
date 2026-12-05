@@ -10,6 +10,7 @@ import { evaluatePlans, activePlan, contributes, planName, planIcon, PLAN_KEYS, 
 import { LESSONS } from './learn.js';
 import { tierOf, setTier } from './team.js';
 import { timeLeft } from './lcu.js';
+import { loadBar } from './loadout.js';
 
 S.dui = S.dui || { side: null, i: null, q: '', role: 'ALL', sg: null, coach: false, ctab: 'now', sort: 'sug', only: null, dismiss: [] };
 S.dui.dismiss = S.dui.dismiss || [];
@@ -32,7 +33,7 @@ export function speak(text) {
 export const stopSpeak = () => { try { window.speechSynthesis.cancel(); } catch { /* sin voz */ } };
 
 // ---------- estado auxiliar ----------
-const myPi = () => { if (S.me != null) return S.me; const k = S.profiles.findIndex((_, x) => inParty(x)); return k >= 0 ? k : 0; };
+const myPi = () => { if (S.lcu && S.lcu.state === 'select' && S.lcu.mePi != null && inParty(S.lcu.mePi)) return S.lcu.mePi; if (S.me != null) return S.me; const k = S.profiles.findIndex((_, x) => inParty(x)); return k >= 0 ? k : 0; };
 export function planEval() {
   const members = S.party && S.party.length ? S.party : [myPi()];
   const ev = evaluatePlans(S.draft.ours, S.draft.theirs, members);
@@ -44,7 +45,8 @@ export function activeSlot() {
   const d = S.draft, U = S.dui;
   if (U.side && U.i != null) return { side: U.side, i: U.i };
   const me = myPi();
-  if (!d.ours[me]) return { side: 'ours', i: me };
+  // en un champ select de verdad, mientras no bloquees, la rejilla sigue siendo para tu campeón
+  if (!d.ours[me] || (S.lcu && S.lcu.state === 'select' && S.lcu.mePi === me && !S.lcu.locked)) return { side: 'ours', i: me };
   const free = S.profiles.findIndex((_, k) => !d.ours[k] && inParty(k));
   if (free >= 0) return { side: 'ours', i: free };
   const fe = d.theirs.findIndex((x) => !x);
@@ -124,7 +126,8 @@ function card(side, i, act) {
   const flex = side === 'ours' && S.draft.flex && S.draft.flex[i];
   const ic = (attr, glyph, title, enabled) => `<button class="lp-i ${enabled ? '' : 'off'}" ${enabled ? attr : 'tabindex="-1"'} title="${title}">${glyph}</button>`;
   const icons = [
-    ic(`data-dui="sg:ours:${i}"`, '💡', 'Sugerir: qué elegir (con colores) y escucharlo en voz alta', side === 'ours' && party),
+    side === 'theirs' && id && S.draft.ours[myPi()] ? ic(`data-lo="vs:${id}"`, '⚔', 'Ver tu matchup contra él: runas, build y consejos', true)
+      : ic(`data-dui="sg:ours:${i}"`, '💡', 'Sugerir: qué elegir (con colores) y escucharlo en voz alta', side === 'ours' && party),
     ic(`data-ck="why:${id}"`, '?', 'Por qué: cómo encaja con tu equipo y contra el rival', !!id),
     ic(`data-ck="${id}"`, 'i', 'Ficha: habilidades, consejos, runas y build', !!id),
     ic(`data-clear="${side}:${i}"`, '×', 'Quitar este campeón', !!id),
@@ -227,7 +230,7 @@ function analysisCenter(bodies) {
   return `<div class="lp-center lp-an"><div class="lp-tabs">${tabs}</div><div class="lp-anb">${bodies && bodies[U.ctab] ? bodies[U.ctab]() : ''}</div></div>`;
 }
 
-export function lolBoard(extraBanner, bodies) {
+export function lolBoard(extraBanner, bodies, rerender = () => {}) {
   const act = activeSlot(), ph = draftPhase();
   const left = S.profiles.map((_, i) => card('ours', i, act)).join('');
   const right = ROLES.map((_, i) => card('theirs', i, act)).join('');
@@ -238,7 +241,7 @@ export function lolBoard(extraBanner, bodies) {
   const slots = [bans.slice(0, mineN), bans.slice(mineN)].flatMap((side) => Array.from({ length: 5 }, (_, i) => slot(side[i])));
   const left2 = timeLeft();
   const head = `<header class="cx-top lv"><div class="cx-bans mine"><small>Baneados</small><div>${slots.slice(0, 5).join('')}</div></div><div class="cx-head"><small>Selección de campeón</small><h2>${ph === 'ban' ? 'Fase de baneos' : ph === 'analysis' ? 'Análisis del coach' : 'Elige campeón'}</h2>${left2 != null ? `<div class="cx-time"><b id="lv-time">${left2}</b></div>` : ''}</div><div class="cx-bans foe"><small>&nbsp;</small><div>${slots.slice(5).join('')}</div></div></header>`;
-  return `<div class="lp-wrap lp-live">${extraBanner || ''}${head}${phaseTabs(ph)}${adaptPopup()}
+  return `<div class="lp-wrap lp-live">${extraBanner || ''}${head}${phaseTabs(ph)}${loadBar(rerender)}${adaptPopup()}
     <div class="lp-layout"><aside class="lp-col"><h4>Tu equipo</h4>${left}</aside>${center}<aside class="lp-col foe"><h4>Rival</h4>${right}</aside></div></div>${planChooser()}`;
 }
 

@@ -70,7 +70,7 @@ async function loadDDragon() {
   try {
     const versions = await (await fetch('https://ddragon.leagueoflegends.com/api/versions.json')).json();
     const version = versions[0];
-    const f = path.join(dir, `ddragon4-${version}.json`);
+    const f = path.join(dir, `ddragon5-${version}.json`);
     let data = readJSON(f, null);
     if (!data) {
       const j = await (await fetch(`https://ddragon.leagueoflegends.com/cdn/${version}/data/es_ES/champion.json`)).json();
@@ -82,14 +82,14 @@ async function loadDDragon() {
       data = { version, champions: {}, runes: {}, items: {}, runeEn: {}, itemEn: {} };
       for (const tree of runesEn) { data.runeEn[tree.name] = tree.id; for (const slot of tree.slots) for (const r of slot.runes) data.runeEn[r.name] = r.id; }
       for (const [id, it] of Object.entries(itemEn.data)) data.itemEn[it.name] = id;
-      for (const tree of runesJ) { data.runes[tree.id] = { name: tree.name, icon: tree.icon }; for (const slot of tree.slots) for (const r of slot.runes) data.runes[r.id] = { name: r.name, icon: r.icon, desc: String(r.shortDesc || '').replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim() }; }
+      for (const tree of runesJ) { data.runes[tree.id] = { name: tree.name, icon: tree.icon }; for (const slot of tree.slots) for (const r of slot.runes) data.runes[r.id] = { name: r.name, icon: r.icon, tree: tree.id, desc: String(r.shortDesc || '').replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim() }; }
       for (const [id, it] of Object.entries(itemJ.data)) data.items[id] = { name: it.name };
       for (const c of Object.values(j.data)) data.champions[c.key] = { key: +c.key, id: c.id, name: c.name, nameEn: en.data[c.id]?.name || c.name, title: c.title, tags: c.tags };
       fs.writeFileSync(f, JSON.stringify(data));
     }
     return data;
   } catch (e) {
-    const cached = fs.readdirSync(dir).filter((x) => x.startsWith('ddragon4-')).sort().pop();
+    const cached = fs.readdirSync(dir).filter((x) => /^ddragon[45]-/.test(x)).sort().pop();
     if (cached) return readJSON(path.join(dir, cached), null);
     throw e;
   }
@@ -512,6 +512,8 @@ ipcMain.handle('patch:get', async (_e, version) => {
 });
 // champ select en vivo: solo si el usuario lo activó en Ajustes (desactivado por defecto)
 ipcMain.handle('lcu:session', async () => { const c = loadConfig(); if (!c.lcuEnabled) return { state: 'off' }; return require('./src/lcu').session(c.lolPath); });
+// escribir en el cliente (preselección, hechizos, runas, objetos): siempre a partir de una acción del usuario
+ipcMain.handle('lcu:action', async (_e, req) => { const c = loadConfig(); if (!c.lcuEnabled) return { ok: false, message: 'Activa «Champ select en vivo» en Ajustes.' }; return require('./src/lcu').act(c.lolPath, req); });
 
 // Una sola ventana de la app: dos copias a la vez pelean por la misma caché de Chromium y salen errores «disk_cache ... Critical error found -8»
 // las pruebas por capturas también piden el candado: si la app está abierta no arrancan (compartirían datos y podrían grabar la partida)

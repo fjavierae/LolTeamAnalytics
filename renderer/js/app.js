@@ -18,6 +18,7 @@ import { openCk, closeCk, cycleCk, ckForMe, CK_TABS } from './champdock.js';
 import { duiAction, speak } from './lolpick.js';
 import { loadOg } from './opggdata.js';
 import { lmOpen, lmClose } from './lmdata.js';
+import { loAction, syncHover, myChamp } from './loadout.js';
 import { mountCharts } from './gfx.js';
 import { evaluatePlans, activePlan } from './plans.js';
 import { patchesView, startPatches, selectPatch } from './patchview.js';
@@ -194,6 +195,7 @@ async function boot(force) {
   setLoading(true, 'Conectando con Riot…', 3);
   cfg = await window.api.getConfig();
   S.sugLog = cfg.sugLog || [];
+  S.cfgLcu = { hover: cfg.lcuHover !== false };
   S.lcu.on = !!cfg.lcuEnabled; startLive(() => { if (S.view === 'draft') render(true); }, () => { S.view = 'draft'; S.dtab = 'now'; render(); });
   startRecorder(() => { if (S.view === 'rec') render(true); render(true); });
   refreshRec().then(() => nav()).catch(() => {}); // estado de la grabación para el interruptor del menú
@@ -323,7 +325,7 @@ function showSearch(q) {
 // ---------- eventos ----------
 document.addEventListener('click', async (e) => {
   if (e.target.id === 'modal') return closeModal();
-  const t = e.target.closest('[data-view],[data-go],[data-queue],[data-range],[data-min],[data-role],[data-act],[data-toggle],[data-pick],[data-set],[data-clear],[data-use],[data-dock],[data-ck],[data-dui],[data-stage],[data-plan],[data-prog],[data-dload],[data-ddel],[data-match],[data-ml],[data-duel],[data-section],[data-learn],[data-pt],[data-rc],[data-ce],[data-mcp],[data-lm],[data-tm],[data-nt],[data-gs]');
+  const t = e.target.closest('[data-view],[data-go],[data-queue],[data-range],[data-min],[data-role],[data-act],[data-toggle],[data-pick],[data-set],[data-clear],[data-use],[data-dock],[data-ck],[data-dui],[data-stage],[data-plan],[data-prog],[data-dload],[data-ddel],[data-match],[data-ml],[data-duel],[data-section],[data-learn],[data-pt],[data-rc],[data-ce],[data-mcp],[data-lm],[data-lo],[data-tm],[data-nt],[data-gs]');
   if (!t) return;
   const d = t.dataset;
   if (d.gs) { const [k, v] = d.gs.split(':'); if (k === 'view') S.view = v; else { S.view = 'encyc'; S.ce.sel = +v; S.ce.error = ''; } const g = document.getElementById('gs'); if (g) g.value = ''; showSearch(''); render(); }
@@ -369,7 +371,8 @@ document.addEventListener('click', async (e) => {
     else { openCk(d.ck, 'tips'); S.ck.forRole = null; }
     render(true);
   }
-  else if (d.dui) { ensureDraft(); duiAction(d.dui, { save: saveDraft, closeCk }); render(true); }
+  else if (d.lo) { ensureDraft(); loAction(d.lo, () => { if (S.view === 'draft') render(true); }); }
+  else if (d.dui) { ensureDraft(); const was = myChamp(); duiAction(d.dui, { save: saveDraft, closeCk }); render(true); syncHover(was, () => { if (S.view === 'draft') render(true); }); }
   else if (d.stage) stageAction(d.stage);
   else if (d.plan) planAction(d.plan);
   else if (d.pick) { const [side, i] = d.pick.split(':'); openModal(side, +i); }
@@ -380,7 +383,7 @@ document.addEventListener('click', async (e) => {
   else if (d.act === 'session-ok') { closeModal(); render(true); if (!S.demo && !(S.sync && S.sync.running)) startExtras(); }
   else if (d.act && d.act.startsWith('swaprole:')) { ensureDraft(); const R = suggestRoleSwaps(S.draft), s = R.ok && R.list[+d.act.slice(9)]; if (s) { s.moves.forEach((m) => { S.draft.role[m.i] = m.to; }); saveDraft(); } render(true); }
   else if (d.act && d.act.startsWith('adv:')) { S.adv = { pi: +d.act.slice(4) }; render(true); }
-  else if (d.set) { const [side, i, id] = d.set.split(':'); ensureDraft(); S.draft[side][+i] = +id; saveDraft(); closeModal(); if (S.dui) S.dui.sg = null; render(true); }
+  else if (d.set) { const [side, i, id] = d.set.split(':'); ensureDraft(); const was = myChamp(); S.draft[side][+i] = +id; saveDraft(); closeModal(); if (S.dui) S.dui.sg = null; render(true); syncHover(was, () => { if (S.view === 'draft') render(true); }); }
   else if (d.clear) { const [side, i] = d.clear.split(':'); ensureDraft(); S.draft[side][+i] = null; saveDraft(); render(true); }
   else if (d.act === 'close-modal') closeModal();
   else if (d.act === 'draft-clear') { ensureDraft(); S.draft.ours = [null, null, null, null, null]; saveDraft(); render(true); }
@@ -415,6 +418,7 @@ document.addEventListener('click', async (e) => {
   else if (d.act === 'sim-start') { ensureDraft(); S.lcu.on = true; startSim(); S.view = 'draft'; }
   else if (d.act === 'sim-stop') { stopSim(); }
   else if (d.act === 'voice-test') { const ok = speak('Hola, soy tu coach. Para top te sugiero Ornn: encaja con vuestro plan de engage y lo dominas. Evita a Jax contra esta composición.'); if (!ok) notice = { kind: 'warn', text: 'Este equipo no tiene voces de texto a voz instaladas.' }; }
+  else if (d.act === 'lcu-hover') { cfg.lcuHover = cfg.lcuHover === false; S.cfgLcu = { hover: cfg.lcuHover }; window.api.setConfig({ lcuHover: cfg.lcuHover }); }
   else if (d.act === 'lcu-toggle') { S.lcu.on = !S.lcu.on; S.lcu.last = ''; S.lcu.state = 'off'; cfg.lcuEnabled = S.lcu.on; window.api.setConfig({ lcuEnabled: S.lcu.on }); }
   else if (d.act === 'devkey') window.api.open('https://developer.riotgames.com/');
   else if (d.act === 'demo') { S.demo = true; const dm = makeDemo(); S.profiles = dm.profiles; S.matches = dm.matches; prepare(); compute(); S.C = computeCoach(); S.tl = { done: 0, total: 0, running: false }; await accents(); notice = { kind: 'info', text: '<b>Modo DEMO.</b> Estás viendo datos sintéticos.' }; S.view = 'overview'; render(); }
@@ -476,7 +480,7 @@ document.addEventListener('keydown', (e) => {
   const tag = (e.target && e.target.tagName) || '';
   if (S.view !== 'draft' || pickCtx || e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(tag)) return;
   const k = e.key.toLowerCase();
-  if (k === 'escape' && (S.ck.open || (S.dui && (S.dui.sg || S.dui.coach)))) { closeCk(); if (S.dui) { S.dui.sg = null; S.dui.coach = false; } render(true); }
+  if (k === 'escape' && (S.ck.open || (S.load && S.load.open) || (S.dui && (S.dui.sg || S.dui.coach)))) { closeCk(); if (S.load) S.load.open = false; if (S.dui) { S.dui.sg = null; S.dui.coach = false; } render(true); }
   else if (k === 'i') { const pi = S.me != null ? S.me : 0; if (S.ck.open && S.ck.id === S.draft.ours[pi]) closeCk(); else ckForMe(pi, activePlan(evaluatePlans(S.draft.ours, S.draft.theirs, S.party && S.party.length ? S.party : [pi])).cur.key); render(true); }
   else if (S.ck.open && ['1', '2', '3', '4', '5'].includes(k)) { S.ck.tab = CK_TABS[+k - 1][0]; render(true); }
   else if (S.ck.open && (k === 'arrowright' || k === 'arrowleft')) { e.preventDefault(); cycleCk(k === 'arrowright' ? 1 : -1); render(true); }
