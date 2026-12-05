@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Maqueta A · estilo cliente</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--g1:#f0e6d2;--g3:#c8aa6e;--g5:#785a28;--g6:#463714;--b:#010a13;--b2:#0a1428;--hx:#0ac8b9;--hx2:#005a82;--tx:#a09b8c;--win:#0acbe6;--los:#e84057;
+--frame:linear-gradient(180deg,#c8aa6e,#785a28 55%,#463714)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1520px;height:950px;overflow:hidden;background:var(--b);color:var(--tx);font:13px/1.35 'Nunito Sans',Segoe UI,sans-serif}
+.bg{position:absolute;inset:0;background:url(https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Renekton_26.jpg),url(https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Renekton_0.jpg);background-size:cover;background-position:center 20%;filter:saturate(.7) blur(2px);transform:scale(1.03)}
+.veil{position:absolute;inset:0;background:radial-gradient(120% 90% at 35% 20%,rgba(1,10,19,.55),rgba(1,10,19,.94) 62%,#010a13),linear-gradient(180deg,transparent 40%,#010a13 92%)}
+.app{position:relative;height:100%;display:grid;grid-template-columns:1fr 292px;grid-template-rows:80px 1fr}
+header{grid-column:1/-1;display:flex;align-items:center;background:linear-gradient(180deg,#010a13 40%,rgba(1,10,19,.75));border-bottom:1px solid var(--g6);box-shadow:0 6px 24px #000;padding-left:18px}
+.play{position:relative;width:196px;height:42px;margin-right:34px;display:flex;align-items:center;justify-content:center;clip-path:polygon(0 0,88% 0,100% 50%,88% 100%,0 100%,6% 50%);background:linear-gradient(180deg,#c8aa6e,#785a28);}
+.play span{position:absolute;inset:2px;display:flex;align-items:center;justify-content:center;clip-path:polygon(0 0,88% 0,100% 50%,88% 100%,0 100%,6% 50%);background:linear-gradient(180deg,#0e4a5c,#0a2230);color:var(--g1);font:700 15px Cinzel;letter-spacing:.16em;text-shadow:0 0 12px var(--hx);box-shadow:inset 0 0 22px rgba(10,200,185,.55)}
+.gem{width:52px;height:52px;margin-right:-26px;z-index:2;border-radius:50%;background:radial-gradient(circle at 50% 40%,#0ac8b9,#005a82 55%,#02131c);border:3px solid var(--g3);box-shadow:0 0 18px rgba(10,200,185,.6),inset 0 0 8px #000}
+nav{display:flex;height:100%;margin-left:6px}
+nav a{position:relative;display:flex;align-items:center;padding:0 20px;font:700 13.5px Cinzel;letter-spacing:.13em;color:#cdbe91}
+nav a.on{color:var(--g1);text-shadow:0 0 10px rgba(240,230,210,.6)}
+nav a.on::before{content:'';position:absolute;left:8px;right:8px;top:0;height:46px;background:radial-gradient(60% 100% at 50% 0,rgba(200,170,110,.38),transparent)}
+nav a.on::after{content:'';position:absolute;left:50%;bottom:-6px;width:11px;height:11px;background:#010a13;border:2px solid var(--g3);transform:translateX(-50%) rotate(45deg)}
+.prof{margin-left:auto;display:flex;align-items:center;gap:12px;width:292px;height:100%;padding:0 16px;border-left:1px solid var(--g6)}
+.ico{position:relative;width:56px;height:56px;border-radius:50%;padding:3px;background:conic-gradient(var(--g3),var(--g6),var(--g3),var(--g6),var(--g3))}
+.ico img{width:100%;height:100%;border-radius:50%;border:2px solid #010a13}
+.ico i{position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);font:800 10px 'Nunito Sans';font-style:normal;color:var(--g1);background:#010a13;border:1px solid var(--g5);padding:0 7px;border-radius:8px}
+.prof b{display:block;color:var(--g1);font:700 14px Cinzel}.prof small{color:var(--hx);font-weight:700;font-size:11.5px}
+main{display:flex;flex-direction:column;min-width:0;padding:0 26px}
+.tabs{display:flex;gap:34px;padding:16px 4px 0;border-bottom:1px solid rgba(120,90,40,.45)}
+.tabs a{position:relative;padding-bottom:12px;font:700 12px Cinzel;letter-spacing:.18em;color:var(--tx)}
+.tabs a.on{color:var(--g1)}.tabs a.on::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:2px;background:linear-gradient(90deg,transparent,var(--g3),transparent)}
+.title{display:flex;align-items:flex-end;justify-content:space-between;margin:18px 0 16px}
+h1{font:900 30px Cinzel;letter-spacing:.08em;background:linear-gradient(180deg,#f7efd9,#c8aa6e);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 6px #000)}
+.title p{margin-top:2px;letter-spacing:.04em}
+.sum{display:flex;gap:30px}.sum div{text-align:right}.sum b{display:block;font:700 24px Cinzel;color:var(--g1)}.sum small{font:700 10px 'Nunito Sans';letter-spacing:.18em;text-transform:uppercase}
+.cards{display:grid;grid-template-columns:repeat(5,1fr);gap:16px}
+.card{position:relative;height:452px;padding:2px;background:var(--frame);box-shadow:0 14px 34px rgba(0,0,0,.65)}
+.card::before{content:'';position:absolute;inset:6px;border:1px solid rgba(200,170,110,.35);z-index:3;pointer-events:none}
+.card .in{position:relative;height:100%;overflow:hidden;background:#06101c}
+.card .art{position:absolute;inset:0;background-size:cover;background-position:center top}
+.card .in::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(1,10,19,.15),transparent 30%,rgba(1,10,19,.55) 55%,#010a13 80%)}
+.card.me{background:linear-gradient(180deg,#f0e6d2,#c8aa6e 40%,#0ac8b9);box-shadow:0 0 30px rgba(10,200,185,.4),0 14px 34px rgba(0,0,0,.65)}
+.pos{position:absolute;z-index:4;left:50%;top:-17px;width:36px;height:36px;transform:translateX(-50%) rotate(45deg);background:#010a13;border:2px solid var(--g3);display:flex;align-items:center;justify-content:center}
+.pos img{width:22px;height:22px;transform:rotate(-45deg)}
+.info{position:absolute;z-index:2;left:0;right:0;bottom:0;padding:0 14px 16px;text-align:center}
+.crest{width:70px;height:70px;margin-bottom:-4px;filter:drop-shadow(0 0 10px rgba(0,0,0,.9))}
+.name{font:700 15.5px Cinzel;color:var(--g1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 6px #000}
+.rank{font:700 10.5px 'Nunito Sans';letter-spacing:.16em;text-transform:uppercase;color:var(--g3)}
+.rule{display:flex;align-items:center;gap:8px;margin:10px 4px}.rule::before,.rule::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--g5))}.rule::after{transform:scaleX(-1)}.rule i{width:5px;height:5px;background:var(--g3);transform:rotate(45deg)}
+.nums{display:grid;grid-template-columns:1fr 1fr 1fr}.nums b{display:block;font:700 18px Cinzel;color:var(--g1)}.nums b.w{color:var(--win)}.nums b.l{color:var(--los)}.nums small{font:700 9px 'Nunito Sans';letter-spacing:.16em;text-transform:uppercase}
+.pool{display:flex;justify-content:center;gap:7px;margin-top:11px}.pool span{padding:1px;background:var(--frame);border-radius:50%}.pool img{display:block;width:30px;height:30px;border-radius:50%;border:1px solid #010a13}
+.mvp{position:absolute;z-index:4;right:12px;top:26px;font:700 10px Cinzel;letter-spacing:.2em;color:#010a13;background:linear-gradient(180deg,#f0e6d2,#c8aa6e);padding:3px 10px}
+h2{display:flex;align-items:center;gap:14px;margin:20px 0 10px;font:700 13px Cinzel;letter-spacing:.2em;color:var(--g1)}h2::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--g5),transparent)}
+.mis{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.m{display:flex;gap:14px;align-items:center;padding:14px 16px;background:linear-gradient(135deg,rgba(30,35,40,.94),rgba(10,20,40,.9));border:1px solid var(--g6);border-top-color:var(--g5)}
+.hex{flex:none;width:54px;height:62px;display:flex;align-items:center;justify-content:center;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:var(--frame)}
+.hex span{width:48px;height:56px;display:flex;align-items:center;justify-content:center;clip-path:inherit;background:radial-gradient(circle,#3a1520,#12060b);font:900 20px Cinzel;color:#f4b6bf}
+.m b{display:block;color:var(--g1);font-size:13.5px}.m p{font-size:11.5px;margin:2px 0 7px}
+.prg{height:5px;background:#05080f;border:1px solid var(--g6)}.prg i{display:block;height:100%;background:linear-gradient(90deg,#7a1f2c,#e84057)}
+aside{position:relative;background:linear-gradient(180deg,rgba(10,20,40,.9),#010a13 70%);border-left:1px solid var(--g6);padding:16px 0}
+aside h3{padding:0 16px 10px;font:700 12px Cinzel;letter-spacing:.2em;color:var(--g1);border-bottom:1px solid var(--g6)}
+.r{display:grid;grid-template-columns:4px 42px 1fr auto;gap:11px;align-items:center;padding:9px 14px 9px 0;border-bottom:1px solid rgba(70,55,20,.45)}
+.r i{height:42px;background:var(--win)}.r.d i{background:var(--los)}.r img{width:42px;height:42px;border:1px solid var(--g5)}
+.r b{display:block;font:700 12px Cinzel;letter-spacing:.1em;color:var(--win)}.r.d b{color:var(--los)}.r small{font-size:11.5px}.r em{font-style:normal;text-align:right;font-size:11.5px}.r em strong{display:block;color:var(--g1);font-size:12.5px}
+.btn{position:absolute;left:18px;right:18px;bottom:18px;padding:2px;background:linear-gradient(180deg,#c8aa6e,#785a28)}
+.btn span{display:block;text-align:center;padding:11px;background:#1e2328;color:#cdbe91;font:700 12px Cinzel;letter-spacing:.18em}
+</style></head><body>
+<div class="bg"></div><div class="veil"></div>
+<div class="app">
+<header><div class="gem"></div><div class="play"><span>DRAFT</span></div>
+<nav><a class="on">INICIO</a><a>EQUIPO</a><a>CAMPEONES</a><a>PARTIDAS</a><a>MAPA</a><a>APRENDER</a></nav>
+<div class="prof"><div class="ico"><img src="https://ddragon.leagueoflegends.com/cdn/16.23.1/img/champion/Renekton.png" alt=""><i>854</i></div><div><b>AhogandoPenas</b><small>● En vivo · EUW</small></div></div></header>
+<main>
+<div class="tabs"><a class="on">RESUMEN</a><a>PROGRESO</a><a>SINERGIAS</a><a>MACRO</a><a>GRABACIONES</a></div>
+<div class="title"><div><h1>VUESTRO EQUIPO</h1><p>Flex y normales · todas las temporadas cargadas</p></div>
+<div class="sum"><div><b>737</b><small>Partidas juntos</small></div><div><b style="color:var(--win)">50%</b><small>Victorias</small></div><div><b>2,32</b><small>KDA de equipo</small></div><div><b>31:15</b><small>Duración media</small></div></div></div>
+<div class="cards" id="cards"></div>
+<h2>LO QUE OS CUESTA PARTIDAS</h2>
+<div class="mis">
+<div class="m"><div class="hex"><span>I</span></div><div style="flex:1"><b>Morir antes de un objetivo</b><p>Pasa en el 45% de las partidas · ganáis el 26%</p><div class="prg"><i style="width:45%"></i></div></div></div>
+<div class="m"><div class="hex"><span>II</span></div><div style="flex:1"><b>Perder la línea de top</b><p>Pasa en el 32% de las partidas · ganáis el 34%</p><div class="prg"><i style="width:32%"></i></div></div></div>
+<div class="m"><div class="hex"><span>III</span></div><div style="flex:1"><b>Peleas sin nadie cerca</b><p>Pasa en el 26% de las partidas · ganáis el 36%</p><div class="prg"><i style="width:26%"></i></div></div></div>
+</div>
+</main>
+<aside><h3>HISTORIAL RECIENTE</h3><div id="hist"></div><div class="btn"><span>VER TODAS LAS PARTIDAS</span></div></aside>
+</div>
+<script>
+const D='https://ddragon.leagueoflegends.com/cdn/16.23.1/img/champion/';
+const L='https://ddragon.leagueoflegends.com/cdn/img/champion/loading/';
+const CD='https://raw.communitydragon.org/latest/plugins/';
+const pos=(p)=>`${CD}rcp-fe-lol-champ-select/global/default/svg/position-${p}.svg`;
+const crest=(t)=>`${CD}rcp-fe-lol-static-assets/global/default/images/ranked-mini-crests/${t}.svg`;
+const team=[['Renekton','top','AhogandoPenas','Platino IV','platinum',52,'2,1',463,['Renekton','Jax','Shen'],1],
+['XinZhao','jungle','ReportaMiVida','Oro II','gold',52,'2,6',353,['XinZhao','Vi','LeeSin'],0,1],
+['Galio','middle','Thairy','Oro IV','gold',53,'2,3',15,['Galio','Ahri','Orianna']],
+['Ashe','bottom','Ondoo89','Oro III','gold',49,'2,4',429,['Ashe','Quinn','Kalista']],
+['Yuumi','utility','TURUTA GALÁCTICA','Plata IV','silver',56,'2,7',41,['Yuumi','Soraka','Pyke']]];
+document.getElementById('cards').innerHTML=team.map(p=>`<div class="card ${p[9]?'me':''}"><div class="pos"><img src="${pos(p[1])}" alt=""></div>${p[10]?'<div class="mvp">MVP</div>':''}<div class="in"><div class="art" style="background-image:url(${L}${p[0]}_0.jpg)"></div><div class="info"><img class="crest" src="${crest(p[4])}" alt=""><div class="name">${p[2]}</div><div class="rank">${p[3]}</div><div class="rule"><i></i></div><div class="nums"><div><b class="${p[5]>=50?'w':'l'}">${p[5]}%</b><small>Victorias</small></div><div><b>${p[6]}</b><small>KDA</small></div><div><b>${p[7]}</b><small>Partidas</small></div></div><div class="pool">${p[8].map(c=>`<span><img src="${D}${c}.png" alt=""></span>`).join('')}</div></div></div></div>`).join('');
+const h=[['Gnar',0,'2 / 7 / 4','27:34','Flex'],['Renekton',1,'9 / 3 / 8','31:02','Flex'],['Camille',0,'4 / 6 / 5','24:11','Flex'],['Renekton',1,'7 / 2 / 11','29:48','Normal'],['Shen',1,'2 / 3 / 19','35:20','Flex'],['Jax',0,'5 / 8 / 2','22:57','Solo'],['Renekton',1,'11 / 4 / 6','33:15','Flex'],['Ivern',0,'1 / 7 / 9','28:40','Flex'],['Shen',1,'3 / 2 / 14','26:05','Normal'],['Mordekaiser',0,'6 / 6 / 4','30:12','Flex']];
+document.getElementById('hist').innerHTML=h.map(g=>`<div class="r ${g[1]?'':'d'}"><i></i><img src="${D}${g[0]}.png" alt=""><div><b>${g[1]?'VICTORIA':'DERROTA'}</b><small>${g[4]}</small></div><em><strong>${g[2]}</strong>${g[3]}</em></div>`).join('');
+</script></body></html>
