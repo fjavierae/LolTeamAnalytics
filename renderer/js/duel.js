@@ -136,7 +136,7 @@ function setupView() {
       <div class="st-actions"><button class="btn primary big" data-duel="start" ${ready ? '' : 'disabled'}>${ready ? 'Empezar duelo' : 'Cargando datos profesionales…'}</button></div></div></section>
     <div class="grid g2">${panel('Tu lado', 'Elige con qué equipo juegas', `<div class="dl-opts">${opt('side', 'blue', 'Equipo azul', 'Elige primero', 'blue')}${opt('side', 'red', 'Equipo rojo', 'Elige último', 'red')}</div>
       <h4 class="sub-h" style="margin-top:16px">Dificultad de la IA</h4><div class="dl-opts three">${opt('diff', 'easy', 'Fácil', 'Entre sus 12 mejores opciones')}${opt('diff', 'normal', 'Normal', 'Casi siempre de las 4 mejores')}${opt('diff', 'hard', 'Difícil', 'Siempre la mejor y te niega picks')}</div>
-      <p class="hint">La IA maximiza el mismo modelo con el que se juzga el resultado y, además, elige y banea pensando en su plan de composición.</p>`)}
+      <p class="hint">La IA draftea con la solo queue (OP.GG; si no está descargada, con partidas pro), por composición y escogiendo la línea de bot como pareja. La referencia estadística del resultado sigue siendo la del modelo profesional.</p>`)}
       ${panel('Tus valoraciones', tot ? `${tot} duelos valorados` : 'Aún sin duelos', `<div class="tiles2"><div class="tile"><small>Mejor mi draft</small><b style="color:var(--win)">${r.w}</b></div><div class="tile"><small>Parejos</small><b>${r.d}</b></div><div class="tile"><small>Mejor el de la IA</small><b style="color:var(--loss)">${r.l}</b></div></div>`)}</div>`;
 }
 

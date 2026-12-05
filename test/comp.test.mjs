@@ -143,3 +143,12 @@ test('posiciones: manda la solo queue (OP.GG) sobre el competitivo', async () =>
   S.og = { data: null };
   assert.equal(canPlay(990, 4), true, 'sin OP.GG se usa el competitivo');
 });
+
+test('bot: la pareja se puntúa por sinergia, no por separado', async () => {
+  const { botSynergy } = await import('../renderer/js/botsyn.js');
+  mk(1001, 'Jinx', ['Marksman']); mk(1002, 'Lulu', ['Support']); mk(1003, 'Samira', ['Marksman']); mk(1004, 'Rell', ['Tank', 'Support']); mk(1005, 'Pyke', ['Support']);
+  S.og = { data: null };
+  assert.ok(botSynergy(1001, 1002).v > botSynergy(1001, 1005).v, 'Jinx quiere peel');
+  assert.ok(botSynergy(1003, 1004).v > botSynergy(1003, 1002).v, 'Samira quiere a alguien que entre');
+  assert.ok(botSynergy(1003, 1004).why);
+});

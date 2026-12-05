@@ -6,7 +6,8 @@ import { PAIRS, PAIR_NAME } from './promodel.js';
 import { evaluatePlans, planContribution, planFit, styleOf, coverage, PLAN_KEYS } from './plans.js';
 import { comboGain } from './wombo.js';
 import { hasRoomFor, canPlay } from './roomfit.js';
-import { ogShares } from './opggdata.js';
+import { ogShares, ogLaneList, ogLane } from './opggdata.js';
+import { botSynergy } from './botsyn.js';
 export { canPlay, hasRoomFor } from './roomfit.js';
 import { MATRIX, LESSONS } from './learn.js';
 const LESSONS_BY = Object.fromEntries(LESSONS.map((l) => [l.id, l.name]));
@@ -22,15 +23,34 @@ export const modelReady = () => !!S.PM;
 
 export function rngFrom(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
-// ---------- índices del modelo ----------
-let ixModel = null, ix = null;
+// ---------- qué es fuerte en cada línea ----------
+// La IA draftea con la solo queue (OP.GG): muchas más partidas y lo que de verdad se juega. El competitivo solo si no hay esos datos.
+export const soloQ = () => ogLaneList('BOTTOM').length > 0;
+let ixModel = null, ixOg = null, ix = null;
 function index() {
-  if (ix && ixModel === S.PM) return ix;
-  const per = ROLES.map(() => []);
-  S.PM.st.cr.forEach((o, k) => { const [r, id] = k.split(':'); if (o.g >= 3) per[+r].push({ id: +id, g: o.g, sm: (o.w + 20 * 0.5) / (o.g + 20) }); });
-  per.forEach((l) => l.sort((a, b) => b.sm - a.sm));
-  ix = per; ixModel = S.PM;
+  const og = (S.og && S.og.data) || null;
+  if (ix && ixModel === S.PM && ixOg === og) return ix;
+  let per;
+  if (soloQ()) {
+    per = ROLES.map((r) => ogLaneList(r).map((e) => ({ id: e.id, g: e.play, sm: (e.wr * e.play + 0.5 * 3000) / (e.play + 3000), pick: e.pick, tier: e.tier })));
+    per.forEach((l) => l.sort((a, b) => power(b) - power(a)));
+  } else {
+    per = ROLES.map(() => []);
+    S.PM.st.cr.forEach((o, k) => { const [r, id] = k.split(':'); if (o.g >= 3) per[+r].push({ id: +id, g: o.g, sm: (o.w + 20 * 0.5) / (o.g + 20) }); });
+    per.forEach((l) => l.sort((a, b) => b.sm - a.sm));
+  }
+  ix = per; ixModel = S.PM; ixOg = og;
   return ix;
+}
+// fuerza de un campeón en su línea en solo queue (unidades de logit): victorias, cuánto se juega y su tier
+function power(e) { return 4 * (e.sm - 0.5) + 0.06 * Math.min(1, (e.pick || 0) / 0.1) + 0.025 * (3 - Math.min(5, e.tier || 3)); }
+// lo que aporta el dúo de bot; si falta la pareja, cuenta el mejor compañero que aún quedaría libre
+function botBonus(team, i, id, un) {
+  if (i !== 3 && i !== 4) return 0;
+  const mate = team[i === 3 ? 4 : 3], pair = (a, b) => botSynergy(i === 3 ? a : b, i === 3 ? b : a).v;
+  if (mate) return 0.16 * pair(id, mate);
+  const others = index()[i === 3 ? 4 : 3].filter((c) => !un.has(c.id) && c.id !== id).slice(0, 14);
+  return others.length ? 0.04 * Math.max(...others.map((c) => pair(id, c.id))) : 0;
 }
 export function fits(id, role) {
   if (!S.PM) return roleFits(id, role);
@@ -128,12 +148,16 @@ export function pickOptions(st, side, opts = {}) {
     // además de los fuertes en pro, entran los que encajan con la composición aunque estén más abajo
     const free = index()[i].filter((c) => !un.has(c.id) && (!ogShares(c.id) || canPlay(c.id, i))), // la línea, según la solo queue
        fitting = opts.sanity ? free.slice(limit, limit + 25).filter((c) => me.filter(Boolean).length && compBonus([...me.slice(0, i), c.id, ...me.slice(i + 1)], foe, opts.initial) - compBonus(me, foe, opts.initial) > 0.2).slice(0, 6) : [];
-    for (const e of [...free.slice(0, limit), ...fitting]) {
+    // y los compañeros de bot que de verdad combinan con el que ya está
+    const mate = (i === 3 || i === 4) && me[i === 3 ? 4 : 3], partners = opts.sanity && mate ? free.slice(limit).filter((c) => botSynergy(i === 3 ? c.id : mate, i === 3 ? mate : c.id).v >= 1.4).slice(0, 6) : [];
+    for (const e of [...new Set([...free.slice(0, limit), ...fitting, ...partners])]) {
       const t = [...me]; t[i] = e.id;
-      let score = scoreLogit(side, t, foe) - z0;
+      const vs = soloQ() && i < 3 && foe[i] ? ogLane(e.id, ROLES[i], foe[i]) : null; // el duelo 1 contra 1 nunca en bot
+      let score = soloQ() ? power(e) + (vs ? 2 * (vs.wr - 0.5) : 0) : scoreLogit(side, t, foe) - z0;
+      if (opts.sanity) score += botBonus(me, i, e.id, un);
       if (opts.sanity) score += sanity(t) + compBonus(t, foe, opts.initial) - compBonus(me, foe, opts.initial) + 0.04 * comboGain(me.filter(Boolean), e.id).gain; // composición ante todo; un combo solo desempata
       if (opts.deny) { // negar al rival el pick que más le conviene
-        const f2 = [...foe]; if (!f2[i]) { f2[i] = e.id; score += 0.35 * Math.max(0, scoreLogit(other(side), f2, me) - scoreLogit(other(side), foe, me)); }
+        const f2 = [...foe]; if (!f2[i]) { f2[i] = e.id; score += 0.35 * Math.max(0, soloQ() ? power(e) + botBonus(foe, i, e.id, un) : scoreLogit(other(side), f2, me) - scoreLogit(other(side), foe, me)); }
       }
       out.push({ id: e.id, role: i, score, g: e.g });
     }
@@ -143,7 +167,10 @@ export function pickOptions(st, side, opts = {}) {
 
 function choose(scored, diff, rng) {
   if (!scored.length) return null;
-  if (diff === 'hard') return scored[0];
+  if (diff === 'hard') { // lo mejor, sin ser siempre idéntico: entre opciones prácticamente empatadas elige una
+    const val = (x) => (x.score != null ? x.score : x.s), close = scored.filter((x) => val(scored[0]) - val(x) <= 0.05).slice(0, 3);
+    return close[Math.floor(rng() * close.length)];
+  }
   if (diff === 'easy') return scored[Math.floor(rng() * Math.min(12, scored.length))];
   const top = scored.slice(0, 4), w = top.map((_, i) => Math.exp(-i * 0.9));
   let r = rng() * w.reduce((s, v) => s + v, 0);
@@ -202,18 +229,22 @@ export function banHints(st, humanSide) {
 // por qué es buena una jugada: solo datos del modelo
 export function explainPick(st, side, o) {
   const why = [], me = st.picks[side], foe = st.picks[other(side)], r = o.role, m = S.PM.st, nm = ROLE_NAME[ROLES[r]];
+  const sq = soloQ() ? index()[r].find((x) => x.id === o.id) : null;
   const c = m.cr.get(`${r}:${o.id}`);
-  if (c && c.g >= 5) why.push(`${Math.round((100 * c.w) / c.g)}% de victorias como ${nm} en ${c.g} partidas pro`);
+  if (sq) why.push(`${Math.round(sq.sm * 100)}% de victorias como ${nm} en solo queue (${sq.g.toLocaleString('es-ES')} partidas)`);
+  else if (c && c.g >= 5) why.push(`${Math.round((100 * c.w) / c.g)}% de victorias como ${nm} en ${c.g} partidas pro`);
+  if ((r === 3 || r === 4) && me[r === 3 ? 4 : 3]) { const mate = me[r === 3 ? 4 : 3], syn = botSynergy(r === 3 ? o.id : mate, r === 3 ? mate : o.id); if (syn.why) why.unshift(`Con ${champ(mate).name}: ${syn.why}`); }
   const rival = foe[r];
-  if (rival && r < 3) { const l = m.mu.get(`${r}:${o.id}|${rival}`); if (l && l.g >= 3) why.push(`${Math.round((100 * l.w) / l.g)}% contra ${champ(rival).name} en línea (${l.g} partidas)`); }
+  if (rival && r < 3 && soloQ()) { const l = ogLane(o.id, ROLES[r], rival); if (l) why.push(`${Math.round(l.wr * 100)}% contra ${champ(rival).name} en línea (solo queue)`); }
+  if (rival && r < 3 && !soloQ()) { const l = m.mu.get(`${r}:${o.id}|${rival}`); if (l && l.g >= 3) why.push(`${Math.round((100 * l.w) / l.g)}% contra ${champ(rival).name} en línea (${l.g} partidas)`); }
   const cg = comboGain(me.filter((x) => x && x !== o.id), o.id);
   if (cg.gain >= 0.7) why.unshift(cg.text);
-  PAIRS.forEach(([x, y], pi) => {
+  if (!soloQ()) PAIRS.forEach(([x, y], pi) => {
     const partner = x === r ? me[y] : y === r ? me[x] : null; if (!partner) return;
     const key = x === r ? `${pi}:${o.id}|${partner}` : `${pi}:${partner}|${o.id}`, s = m.sy.get(key);
     if (s && s.g >= 4) why.push(`${PAIR_NAME[pi]} con ${champ(partner).name}: ${Math.round((100 * s.w) / s.g)}% en ${s.g} partidas`);
   });
-  return why.length ? why.slice(0, 3) : ['Pocas partidas pro con este pick: efecto casi neutro'];
+  return why.length ? why.slice(0, 3) : ['Pocas partidas con este pick: efecto casi neutro'];
 }
 
 export function bestRoleFor(st, side, id) {

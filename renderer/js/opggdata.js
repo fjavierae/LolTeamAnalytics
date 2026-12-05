@@ -38,6 +38,10 @@ export function ogShares(id) {
   const g = ROLES.map((r) => ((S.og.data.meta[r] || []).find((e) => e.id === id) || { play: 0 }).play || 0);
   return g.some((v) => v > 0) ? g : null;
 }
+// lo que se juega en una posición en solo queue: [{ id, play, wr, pick, tier }]
+export function ogLaneList(role) {
+  return ogReady() && S.og.data.meta && S.og.data.meta[role] ? S.og.data.meta[role].filter((e) => e.id != null && e.pick_rate >= 0.008).map((e) => ({ id: e.id, play: e.play || 0, wr: e.win_rate || 0.5, pick: e.pick_rate || 0, tier: e.tier || 3 })) : [];
+}
 export const ogRoles = (key) => ROLES.filter((r) => ogRec(key, r)).sort((a, b) => ((ogRec(key, b).all || {}).summary?.average_stats?.play || 0) - ((ogRec(key, a).all || {}).summary?.average_stats?.play || 0));
 const nameKey = (n) => (S.og && S.og.byName ? S.og.byName.get(norm(n)) : null);
 
