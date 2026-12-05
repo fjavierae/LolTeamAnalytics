@@ -282,7 +282,7 @@ test('duelo completo: el resultado muestra el tipo de composición de cada equip
       if (h.includes('Confirmar') || h.includes('Referencia estadística')) break;
       const free = keys.find((k) => h.includes(`data-duel="champ:${k}"`));
       if (free == null || ++guard > 60) break;
-      DU.duelAction('champ:' + free);
+      DU.duelAction('champ:' + free); DU.duelAction('lock');
     }
     DU.duelAction('confirm');
     const html = DU.duelView();
@@ -436,9 +436,9 @@ test('duelo: los bans de cada equipo salen en su lado (los tuyos a la izquierda 
     for (const side of ['blue', 'red']) {
       DU.duelAction('side:' + side); DU.duelAction('start');
       const h = DU.duelView();
-      const iMine = h.indexOf('Tus bans'), iFoe = h.indexOf('Bans de la IA'), iCol = h.indexOf('· Tú</h4>');
+      const iMine = h.indexOf('Tus bans'), iFoe = h.indexOf('Bans de la IA'), iCol = h.indexOf('· Tu equipo</h4>');
       assert.ok(iMine > 0 && iFoe > iMine, 'tus bans a la izquierda y los de la IA a la derecha');
-      assert.ok(h.includes(`bn-strip ${side}`) && h.includes(`${side === 'blue' ? 'Equipo azul' : 'Equipo rojo'} · Tú`), `jugando ${side}`);
+      assert.ok(h.includes('cx-bans mine') && h.includes(`${side === 'blue' ? 'Equipo azul' : 'Equipo rojo'} · Tu equipo`), `jugando ${side}`);
       assert.ok(iCol > 0);
       DU.duelAction('reset');
     }
@@ -805,4 +805,21 @@ test('análisis individual de la partida: sale de los números de cada partida, 
   const m0 = { ...withTl[0], tl: null };
   const R0 = G.gameReport(m0);
   assert.ok(!R0.hasTimeline); assert.doesNotThrow(() => G.reportHtml(m0)); assert.doesNotThrow(() => G.reviewQuestions(m0));
+});
+
+test('duelo con reloj: marcar no fija, y al acabarse el tiempo se pierde el ban o se fija lo marcado', async () => {
+  const DU = await import('../renderer/js/duel.js');
+  const realST = globalThis.setTimeout, realCT = globalThis.clearTimeout;
+  globalThis.setTimeout = () => 1; globalThis.clearTimeout = () => {};
+  try {
+    DU.duelAction('time:30'); DU.duelAction('side:blue'); DU.duelAction('start');
+    const D = S.duel, key = Object.values(S.champs)[0].key;
+    assert.ok(DU.duelView().includes('id="cs-time"'));
+    DU.timeUp(); // primer turno: ban azul sin marcar nada
+    assert.equal(D.st.step, 1); assert.deepEqual(D.st.banLog.blue, [null]); assert.equal(D.st.bans.length, 0);
+    DU.duelAction('reset'); DU.duelAction('start');
+    DU.duelAction('champ:' + key); assert.equal(D.st.step, 0, 'marcar no fija');
+    DU.timeUp(); assert.deepEqual(D.st.banLog.blue, [key]);
+    DU.duelAction('reset'); assert.equal(D.clock, null);
+  } finally { globalThis.setTimeout = realST; globalThis.clearTimeout = realCT; }
 });

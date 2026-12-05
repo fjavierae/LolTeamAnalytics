@@ -16,7 +16,8 @@ const REC = 'duel_rec_v3', HIST = 'duel_hist_v1';
 const rec = () => { try { return JSON.parse(localStorage.getItem(REC) || '{"w":0,"l":0,"d":0}'); } catch { return { w: 0, l: 0, d: 0 }; } };
 const saveRec = (r) => { try { localStorage.setItem(REC, JSON.stringify(r)); } catch { /* ignore */ } };
 
-S.duel = S.duel || { mode: 'setup', side: 'blue', diff: 'normal', st: null, slot: null, role: 'ALL', q: '', hints: false, log: [], timer: null, asg: null, sel: null };
+const savedTime = () => { try { const v = localStorage.getItem('duel_time'); return v == null ? 30 : +v; } catch { return 30; } };
+S.duel = S.duel || { time: savedTime(), left: 0, hover: null, clock: null, armed: -1, mode: 'setup', side: 'blue', diff: 'normal', st: null, slot: null, role: 'ALL', q: '', hints: false, log: [], timer: null, asg: null, sel: null };
 const D = S.duel;
 const panel = (t, s, b, c = '') => `<section class="panel ${c}"><header><h3>${t}</h3>${s ? `<span>${s}</span>` : ''}</header>${b}</section>`;
 const actor = () => (D.st && !D.st.done ? SEQ[D.st.step] : null);
@@ -30,16 +31,45 @@ function startDuel() {
   if (!modelReady()) return;
   const seed = (Date.now() ^ (Math.random() * 1e9)) >>> 0;
   D.st = newState(D.side, D.diff, seed); D.rng = rngFrom(seed);
-  D.mode = 'draft'; D.slot = null; D.log = []; D.hints = false; D.role = 'ALL'; D.q = ''; D.asg = null; D.sel = null; D.result = null;
+  D.mode = 'draft'; D.slot = null; D.log = []; D.hints = false; D.role = 'ALL'; D.q = ''; D.asg = null; D.sel = null; D.result = null; D.hover = null; D.armed = -1;
   schedule();
 }
 function say(t, kind) { D.log.unshift({ t, kind }); D.log = D.log.slice(0, 8); }
 function schedule() {
   if (D.timer) { clearTimeout(D.timer); D.timer = null; }
-  if (D.mode !== 'draft' || !D.st) return;
-  if (D.st.done) { enterAssign(); return; }
-  if (humanTurn()) return;
-  D.timer = setTimeout(() => { D.timer = null; aiMove(); if (S.render) S.render(true); schedule(); }, 850);
+  if (D.mode !== 'draft' || !D.st) { stopClock(); return; }
+  if (D.st.done) { stopClock(); enterAssign(); return; }
+  if (humanTurn()) { arm(); return; }
+  stopClock();
+  D.timer = setTimeout(() => { D.timer = null; aiMove(); if (S.render) S.render(true); schedule(); }, 1300);
+}
+// reloj de tu turno, como en el cliente: al llegar a cero se fija lo que tengas marcado
+function stopClock() { if (D.clock) clearInterval(D.clock); D.clock = null; }
+function arm() {
+  if (D.armed !== D.st.step) { D.armed = D.st.step; D.left = D.time; D.hover = null; }
+  stopClock();
+  if (!D.time) return;
+  D.clock = setInterval(tick, 1000);
+  if (D.clock && D.clock.unref) D.clock.unref(); // en las pruebas no debe dejar el proceso abierto
+}
+function tick() {
+  if (D.mode !== 'draft' || !humanTurn()) { stopClock(); return; }
+  if (S.view && S.view !== 'duel') return; // si te vas a otra pantalla, el reloj espera
+  D.left--;
+  if (D.left <= 0) { timeUp(); if (S.render) S.render(true); return; }
+  if (typeof document === 'undefined') return;
+  const n = document.getElementById('cs-time'), b = document.getElementById('cs-bar');
+  if (n) { n.textContent = D.left; n.parentElement.classList.toggle('low', D.left <= 5); }
+  if (b) b.style.width = `${(D.left / D.time) * 100}%`;
+}
+export function timeUp() {
+  const a = actor();
+  if (!a || !humanTurn()) return;
+  if (D.hover != null && !unavailable().has(D.hover)) { humanChoose(D.hover); return; }
+  const st = D.st, [kind, side] = a;
+  if (kind === 'ban') { apply(st, side, 'ban', null, null); say('Se te acabó el tiempo: te quedas sin ese ban.', 'me'); D.hints = false; schedule(); return; }
+  const best = pickOptions(st, side, { limit: 1, roles: D.slot != null && !st.picks[side][D.slot] ? [D.slot] : undefined })[0] || fallbackPick(st, side);
+  D.slot = best.role; say('Se te acabó el tiempo: se fija la mejor opción.', 'me'); humanChoose(best.id);
 }
 function aiMove() {
   const st = D.st, [kind, side] = actor();
@@ -75,7 +105,7 @@ function humanChoose(id) {
     say(`Eliges <b>${esc(champ(id).name)}</b> (${esc(ROLE_NAME[ROLES[role]])}). Después podrás cambiar las posiciones.`, 'me');
     D.slot = null;
   }
-  D.hints = false;
+  D.hints = false; D.hover = null;
   schedule();
 }
 
@@ -112,9 +142,11 @@ function setVerdict(v) {
 export function duelAction(a) {
   const [k, v] = a.split(':');
   if (k === 'side') D.side = v; else if (k === 'diff') D.diff = v;
-  else if (k === 'start') startDuel();
+  else if (k === 'start') { startDuel(); if (S.dock) S.dock.open = false; } // con el reloj en marcha el globo no tapa nada: el coach sigue ahí y habla al pulsarlo
   else if (k === 'slot') D.slot = D.slot === +v ? null : +v;
-  else if (k === 'champ') humanChoose(+v);
+  else if (k === 'champ') { if (humanTurn() && !unavailable().has(+v)) D.hover = +v; } // marcar; se confirma con el botón
+  else if (k === 'lock') { if (D.hover != null) humanChoose(D.hover); }
+  else if (k === 'time') { D.time = +v; try { localStorage.setItem('duel_time', v); } catch { /* sin guardar */ } }
   else if (k === 'hint') D.hints = !D.hints;
   else if (k === 'myplan') { if (D.st) D.st.myPlan = v === 'none' ? null : v; }
   else if (k === 'role') D.role = v;
@@ -125,7 +157,7 @@ export function duelAction(a) {
   else if (k === 'confirm') confirmAssign();
   else if (k === 'verdict') setVerdict(v);
   else if (k === 'vtag') { const t = D.result.tags, i = t.indexOf(v); if (i >= 0) t.splice(i, 1); else t.push(v); if (D.result.verdict) setVerdict(D.result.verdict) || setVerdict(D.result.verdict); }
-  else if (k === 'reset' || k === 'again') { if (D.timer) clearTimeout(D.timer); D.mode = 'setup'; D.st = null; D.result = null; D.asg = null; }
+  else if (k === 'reset' || k === 'again') { stopClock(); D.hover = null; if (D.timer) clearTimeout(D.timer); D.mode = 'setup'; D.st = null; D.result = null; D.asg = null; }
   if (S.render) S.render(true);
 }
 
@@ -138,31 +170,41 @@ function setupView() {
     <section class="stage mini"><div class="st-fig"><img src="${coachImg('smug')}" alt="Coach"></div><div class="st-main"><div class="bubble big">¿Te atreves con un <b>duelo de draft</b>? Tú y la IA baneáis y elegís por turnos con el orden real de un draft. Al terminar podrás <b>intercambiar las posiciones</b> de tus picks. Yo no decido quién gana: te enseño los <b>datos de partidas profesionales</b> de cada línea y de cada dúo, y el veredicto lo pones tú.</div>
       <div class="st-actions"><button class="btn primary big" data-duel="start" ${ready ? '' : 'disabled'}>${ready ? 'Empezar duelo' : 'Cargando datos profesionales…'}</button></div></div></section>
     <div class="grid g2">${panel('Tu lado', 'Elige con qué equipo juegas', `<div class="dl-opts">${opt('side', 'blue', 'Equipo azul', 'Elige primero', 'blue')}${opt('side', 'red', 'Equipo rojo', 'Elige último', 'red')}</div>
+      <h4 class="sub-h" style="margin-top:16px">Tiempo por turno</h4><div class="seg wrap">${[[0, 'Sin límite'], [60, '60 s'], [30, '30 s · como el cliente'], [15, '15 s · relámpago']].map(([v, l]) => `<button class="${D.time === v ? 'on' : ''}" data-duel="time:${v}">${l}</button>`).join('')}</div>
       <h4 class="sub-h" style="margin-top:16px">Dificultad de la IA</h4><div class="dl-opts three">${opt('diff', 'easy', 'Fácil', 'Entre sus 12 mejores opciones')}${opt('diff', 'normal', 'Normal', 'Casi siempre de las 4 mejores')}${opt('diff', 'hard', 'Difícil', 'Siempre la mejor y te niega picks')}</div>
       <p class="hint">La IA primero se queda con los campeones que sirven a su composición y, entre esos, elige al de mejor línea contra el tuyo (la bot, como pareja). Usa la solo queue de OP.GG; si no está descargada, partidas pro. La referencia estadística del resultado sigue siendo la del modelo profesional.</p>`)}
       ${panel('Tus valoraciones', tot ? `${tot} duelos valorados` : 'Aún sin duelos', `<div class="tiles2"><div class="tile"><small>Mejor mi draft</small><b style="color:var(--win)">${r.w}</b></div><div class="tile"><small>Parejos</small><b>${r.d}</b></div><div class="tile"><small>Mejor el de la IA</small><b style="color:var(--loss)">${r.l}</b></div></div>`)}</div>`;
 }
 
-// una columna de equipo con tarjetas de campeón (arte de carga), como el champ select
+// columnas de equipo como en la selección de campeón: una banda por jugador con el arte del elegido
+const centered = (c) => `https://ddragon.leagueoflegends.com/cdn/img/champion/centered/${esc(c.id)}_0.jpg`;
+const POS_ICON = { TOP: 'top', JUNGLE: 'jungle', MIDDLE: 'middle', BOTTOM: 'bottom', UTILITY: 'utility' };
+const posIcon = (r) => `<img src="https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-champ-select/global/default/svg/position-${POS_ICON[r]}.svg" alt="${ROLE_NAME[r]}">`;
 function teamColumn(side) {
-  const st = D.st, mine = side === st.humanSide, picks = st.picks[side], a = actor();
-  const cards = ROLES.map((r, i) => {
-    const id = picks[i], open = !id, humanPick = a && a[0] === 'pick' && a[1] === side && mine && open, sel = D.slot === i && humanPick;
-    const attr = humanPick ? `data-duel="slot:${i}"` : '';
-    if (!id) return `<button class="cs-card empty dl-c ${humanPick ? 'can' : ''} ${sel ? 'me' : ''}" ${attr}><span class="cs-r">${roleGlyph(r)}</span><span class="cs-q">?</span><span class="cs-n"><b>${ROLE_NAME[r]}</b><small>${humanPick ? (sel ? 'Línea elegida' : 'Elegir esta línea') : mine ? 'Libre' : 'Por elegir'}</small></span></button>`;
-    const c = champ(id);
-    return `<div class="lp-slot"><div class="cs-card dl-c" style="background-image:linear-gradient(180deg,rgba(1,10,19,0) 35%,rgba(1,10,19,.92)),url(https://ddragon.leagueoflegends.com/cdn/img/champion/loading/${esc(c.id)}_0.jpg)"><span class="cs-r">${roleGlyph(r)}</span><div class="lp-ic"><button class="lp-i" data-ck="${id}" title="Ficha: habilidades, consejos y build">i</button></div><span class="cs-n"><b>${esc(c.name)}</b><small>${ROLE_NAME[r]}</small></span></div></div>`;
+  const st = D.st, mine = side === st.humanSide, picks = st.picks[side], a = actor(), turn = !!a && a[1] === side, picking = turn && a[0] === 'pick';
+  // la banda donde aparece lo que estás marcando
+  const target = mine && picking && D.hover != null ? (D.slot != null && !picks[D.slot] ? D.slot : bestRoleFor(st, side, D.hover)) : null;
+  const rows = ROLES.map((r, i) => {
+    const id = picks[i], pre = target === i, show = id || (pre ? D.hover : null), c = show ? champ(show) : null;
+    const can = !id && mine && picking, sel = can && D.slot === i;
+    const who = mine ? (S.profiles[i] ? S.profiles[i].gameName : ROLE_NAME[r]) : `IA · ${i + 1}`;
+    const state = id ? ROLE_NAME[r] : pre ? 'Marcado' : sel ? 'Línea elegida' : picking && !mine ? 'Eligiendo…' : can ? 'Pulsa para elegir línea' : 'Esperando';
+    return `<li class="cx-p ${id ? 'done' : ''} ${pre ? 'pre' : ''} ${can ? 'can' : ''} ${sel ? 'sel' : ''}" ${can ? `data-duel="slot:${i}"` : ''}>
+      ${c ? `<span class="cx-art" style="background-image:url(${centered(c)})"></span>` : ''}
+      <span class="cx-face">${show ? cimg(show, 'lg') : posIcon(r)}</span>
+      <span class="cx-n"><b>${c ? esc(c.name) : mine ? esc(who) : ROLE_NAME[r]}</b><small>${c && mine ? `${esc(who)} · ` : ''}${state}</small></span>
+      ${id ? `<button class="lp-i" data-ck="${id}" title="Ficha: habilidades, consejos y build">i</button>` : ''}</li>`;
   }).join('');
-  const turn = a && a[1] === side;
-  return `<aside class="cs-col dl-colx ${side === st.humanSide ? '' : 'foe'} ${turn ? 'turn' : ''}"><h4>${side === 'blue' ? 'Equipo azul' : 'Equipo rojo'} · ${mine ? 'Tú' : 'IA'}</h4>${cards}</aside>`;
+  return `<ol class="cx-team ${mine ? 'mine' : 'foe'} ${turn ? 'turn' : ''}"><h4>${side === 'blue' ? 'Equipo azul' : 'Equipo rojo'} · ${mine ? 'Tu equipo' : 'IA'}</h4>${rows}</ol>`;
 }
-// bans de los dos equipos en una franja superior
-function banStrip() {
-  const st = D.st, cell = (side, i) => { const id = st.banLog[side][i]; return `<span class="bn ${side}">${id ? `${cimg(id, 'md')}<i></i>` : ''}</span>`; };
-  const row = (side) => Array.from({ length: 5 }, (_, i) => cell(side, i)).join('');
-  // cada equipo ve sus bans en SU lado: los tuyos a la izquierda (encima de tu columna) y los de la IA a la derecha
-  const me = st.humanSide, ai = other(me);
-  return `<div class="bn-strip ${me}"><div class="bn-side mine"><small>Tus bans</small><div>${row(me)}</div></div><div class="bn-vs">VS</div><div class="bn-side foe"><small>Bans de la IA</small><div>${row(ai)}</div></div></div>`;
+// los cinco bans de un equipo; el que toca ahora parpadea
+function banRow(side) {
+  const st = D.st, a = actor(), log = st.banLog[side];
+  return Array.from({ length: 5 }, (_, i) => {
+    const done = i < log.length, id = log[i], now = a && a[0] === 'ban' && a[1] === side && i === log.length;
+    const ghost = now && side === st.humanSide && D.hover != null;
+    return `<span class="cx-ban ${done ? 'done' : ''} ${now ? 'now' : ''} ${done && !id ? 'none' : ''}">${done && id ? cimg(id, 'md') : ghost ? cimg(D.hover, 'md') : ''}</span>`;
+  }).join('');
 }
 // estilo inicial opcional del jugador: solo orienta las pistas de baneo (no se decide nada por ti ni se enseña el de la IA)
 function styleSel() {
@@ -177,7 +219,7 @@ function gridHtml() {
     const dead = un.has(c.key);
     let badge = '';
     if (player != null && !dead) { const p = champProfile(player, c.key); if (p.g) badge = `<em style="color:${wrColor(p.wr)}" title="Dato informativo de ${esc(pname(player))}: no cuenta en el veredicto">${Math.round(p.wr * 100)}%</em>`; }
-    return `<button class="pk ${dead ? 'dead' : ''}" ${dead || !human ? 'disabled' : `data-duel="champ:${c.key}"`} title="${esc(c.name)}">${cimg(c.key, 'md')}<small>${esc(c.name)}</small>${badge}</button>`;
+    return `<button class="pk ${dead ? 'dead' : ''} ${D.hover === c.key ? 'on' : ''}" ${dead || !human ? 'disabled' : `data-duel="champ:${c.key}"`} title="${esc(c.name)}">${cimg(c.key, 'md')}<small>${esc(c.name)}</small>${badge}</button>`;
   }).join('') || '<div class="empty sm">Sin resultados</div>';
 }
 function hintHtml() {
@@ -190,19 +232,26 @@ function hintHtml() {
   return `<div class="dl-hint"><b>Pista del coach: elige…</b>${top.map((x) => `<button class="dl-h" data-duel="champ:${x.id}">${cimg(x.id, 'sm')}<span><b>${esc(champ(x.id).name)}</b> <small>(${esc(ROLE_NAME[ROLES[x.role]])})</small><small>${esc(explainPick(st, st.humanSide, x).join(' · '))}</small></span></button>`).join('')}</div>`;
 }
 function draftView() {
-  const st = D.st, a = actor(), n = Math.min(SEQ.length, st.step + 1);
-  let banner;
-  if (!a) banner = 'Draft completado';
-  else if (humanTurn()) banner = a[0] === 'ban' ? 'Tu turno: <b>banea un campeón</b>' : `Tu turno: <b>elige un campeón</b>${D.slot != null ? ` para ${esc(ROLE_NAME[ROLES[D.slot]])}` : ''}`;
-  else banner = a[0] === 'ban' ? 'La IA está eligiendo su ban…' : 'La IA está eligiendo su pick…';
-  const tabs = [['ALL', 'Todos'], ...ROLES.map((r) => [r, ROLE_NAME[r]])].map(([r, l]) => `<button class="${D.role === r ? 'on' : ''}" data-duel="role:${r}">${l}</button>`).join('');
+  const st = D.st, a = actor(), me = st.humanSide, human = humanTurn(), n = Math.min(SEQ.length, st.step + 1);
+  const kind = a ? a[0] : null;
+  const title = !a ? 'Draft completado' : human ? (kind === 'ban' ? 'Banea un campeón' : 'Elige tu campeón') : kind === 'ban' ? 'La IA está baneando' : 'La IA está eligiendo';
+  const phase = !a ? 'Fin del draft' : kind === 'ban' ? 'Fase de baneos' : 'Fase de selección';
+  const clock = human && D.time ? `<div class="cx-time ${D.left <= 5 ? 'low' : ''}"><b id="cs-time">${D.left}</b></div><div class="cx-bar"><i id="cs-bar" style="width:${(D.left / D.time) * 100}%"></i></div>` : `<div class="cx-time idle"><b>${human ? '∞' : '…'}</b></div><div class="cx-bar"><i style="width:${human ? 100 : 0}%"></i></div>`;
+  const tabs = [['ALL', 'Todos'], ...ROLES.map((r) => [r, ROLE_NAME[r]])].map(([r, l]) => `<button class="${D.role === r ? 'on' : ''}" data-duel="role:${r}" title="${l}">${r === 'ALL' ? 'Todos' : posIcon(r)}</button>`).join('');
   const log = D.log.map((q) => `<div class="dl-lg ${q.kind}">${q.t}</div>`).join('') || '<div class="dl-lg dim">El registro del draft aparecerá aquí.</div>';
-  const phase = !a ? 'Fin del draft' : a[0] === 'ban' ? 'Fase de baneos' : 'Fase de picks';
-  return `<div class="cs-hero"><div><small>${phase} · turno ${n}/${SEQ.length}</small><h2 class="${humanTurn() ? 'me' : 'ai'}">${banner}</h2>${humanTurn() && a[0] === 'pick' && D.slot == null ? '<p class="cs-sub">Opcional: marca antes una línea libre en tu columna; podrás cambiarla al final.</p>' : ''}</div><div class="btns"><button class="btn" data-duel="hint" ${humanTurn() ? '' : 'disabled'}>${D.hints ? 'Ocultar pista' : 'Pista del coach'}</button><button class="btn" data-duel="reset">Abandonar</button></div></div>
-    ${banStrip()}${styleSel()}
-    ${D.hints ? hintHtml() : ''}
-    <div class="cs-layout dl-board2">${teamColumn(st.humanSide)}<div class="cs-main"><div class="seg wrap">${tabs}</div><input class="sel" id="dl-q" type="search" placeholder="Buscar campeón…" value="${esc(D.q)}" style="width:100%;margin:8px 0"><div class="pk-grid dl-grid">${gridHtml()}</div></div>${teamColumn(aiSide())}</div>
-    <section class="panel"><header><h3>Registro del draft</h3><span>Lo último primero</span></header><div class="dl-log">${log}</div></section>`;
+  const lockTxt = kind === 'ban' ? 'Banear' : 'Fijar';
+  return `<div class="cx ${human ? 'my-turn' : ''} ${kind === 'ban' ? 'banning' : 'picking'}">
+    <header class="cx-top"><div class="cx-bans mine"><small>Tus bans</small><div>${banRow(me)}</div></div>
+      <div class="cx-head"><small>${phase} · turno ${n}/${SEQ.length}</small><h2>${title}</h2>${clock}</div>
+      <div class="cx-bans foe"><small>Bans de la IA</small><div>${banRow(aiSide())}</div></div></header>
+    <div class="cx-body">${teamColumn(me)}
+      <section class="cx-mid"><div class="cx-filter"><div class="cx-roles">${tabs}</div><input id="dl-q" type="search" placeholder="Buscar" value="${esc(D.q)}" autocomplete="off"></div>
+        ${D.hints ? hintHtml() : ''}<div class="pk-grid dl-grid">${gridHtml()}</div>
+        <div class="cx-foot"><button class="btn" data-duel="hint" ${human ? '' : 'disabled'}>${D.hints ? 'Ocultar pista' : 'Pista del coach'}</button>
+          <button class="cx-lock ${kind === 'ban' ? 'ban' : ''}" data-duel="lock" ${human && D.hover != null ? '' : 'disabled'}>${lockTxt}${human && D.hover != null ? ` ${esc(champ(D.hover).name)}` : ''}</button>
+          <button class="btn" data-duel="reset">Abandonar</button></div></section>
+      ${teamColumn(aiSide())}</div></div>
+    ${styleSel()}<details class="dmore"><summary>Registro del draft</summary><div class="dl-log">${log}</div></details>`;
 }
 
 // ---- asignación de posiciones ----
@@ -219,7 +268,7 @@ function assignView() {
   return `<div class="cs-hero"><div><small>Draft terminado</small><h2>Elige las posiciones</h2></div><div class="cs-keys"><span>Pulsa dos campeones para intercambiarlos</span><span>La IA reparte las suyas a ciegas</span></div></div><section class="stage mini"><div class="st-fig"><img src="${coachImg('think')}" alt="Coach"></div><div class="st-main"><div class="bubble big">El draft ha terminado. Ahora decide las <b>posiciones</b>: pulsa un campeón y luego otro para <b>intercambiarlos</b>. Las líneas importan (cada campeón rinde distinto según dónde juegue, y los matchups dependen de la línea). La IA ya ha repartido las suyas sin ver las tuyas; se revelarán al confirmar.</div>
       <div class="st-actions"><button class="btn" data-duel="optimal">Asignar posiciones óptimas</button><button class="btn primary" data-duel="confirm">Confirmar posiciones</button></div></div></section>
     <div class="grid g2">${panel('Tus posiciones', 'Pulsa dos campeones para intercambiarlos', `${rows}<p class="hint">Valor propio de tu reparto (campeones y sinergias en esas líneas, sin conocer al rival): <b class="${ownS >= 0 ? 'up' : 'dn'}">${pp(ownS)} pp</b>. «Óptimas» elige el reparto que más lo maximiza.</p>`)}
-      ${panel('Draft de la IA', 'Sus 5 campeones', `${aiList}<div class="rs-bans" style="margin-top:10px">${st.banLog[ai].map((id) => cimg(id, 'xs')).join('')}</div>`)}</div>`;
+      ${panel('Draft de la IA', 'Sus 5 campeones', `${aiList}<div class="rs-bans" style="margin-top:10px">${st.banLog[ai].filter(Boolean).map((id) => cimg(id, 'xs')).join('')}</div>`)}</div>`;
 }
 
 // ---- resultado ----

@@ -42,7 +42,8 @@ function trimSession(s) {
   // fase actual: baneos mientras quede alguna acción de baneo sin hacer; después, picks
   const acts = [].concat(...(Array.isArray(s.actions) ? s.actions : [])).filter((a) => a && typeof a === 'object');
   const pend = acts.find((a) => !a.completed), ph = pend ? (pend.type === 'ban' ? 'ban' : 'pick') : 'pick';
-  return { ph, me: s.localPlayerCellId, phase: (s.timer && s.timer.phase) || '', myTeam: s.myTeam.map(t), theirTeam: (s.theirTeam || []).map(t), bans: ids((b.myTeamBans || []).concat(b.theirTeamBans || [])) };
+  const ms = s.timer && Number(s.timer.adjustedTimeLeftInPhase);
+  return { ph, ...(ms > 0 ? { left: Math.round(ms / 1000) } : {}), me: s.localPlayerCellId, phase: (s.timer && s.timer.phase) || '', myTeam: s.myTeam.map(t), theirTeam: (s.theirTeam || []).map(t), bans: ids((b.myTeamBans || []).concat(b.theirTeamBans || [])) };
 }
 
 async function session(extraDir) {

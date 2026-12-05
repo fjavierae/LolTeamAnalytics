@@ -639,15 +639,18 @@ if (process.env.LTA_SHOT) {
         const clk = async (sel) => { await wc().executeJavaScript(`document.querySelector('${sel}')?.click()`); await sleep(500); };
         if (v === 'coach') { await clk('[data-stage="next"]'); await clk('[data-stage="next"]'); await clk('[data-stage="add"]'); fs.writeFileSync(path.join(out, 'coach2.png'), (await win.capturePage()).toPNG()); }
         if (v === 'plan') { await clk('[data-plan="review"]'); fs.writeFileSync(path.join(out, 'plan2.png'), (await win.capturePage()).toPNG()); await clk('[data-plan="rend"]'); await clk('[data-plan="new"]'); fs.writeFileSync(path.join(out, 'plan3.png'), (await win.capturePage()).toPNG()); await clk('[data-act="close-modal"]'); }
-        if (v === 'draft') { await wc().executeJavaScript(`document.querySelector('[data-pick="ours:3"]').click()`); await sleep(900); fs.writeFileSync(path.join(out, 'modal.png'), (await win.capturePage()).toPNG()); await wc().executeJavaScript(`document.querySelector('[data-act="close-modal"]').click()`); }
+        if (v === 'draft') { await wc().executeJavaScript(`document.querySelector('[data-pick="ours:3"]')?.click()`); await sleep(900); fs.writeFileSync(path.join(out, 'modal.png'), (await win.capturePage()).toPNG()); await wc().executeJavaScript(`document.querySelector('[data-act="close-modal"]')?.click()`); }
         if (v === 'duel') {
           for (let i = 0; i < 40; i++) { if (await wc().executeJavaScript(`!!document.querySelector('[data-duel="start"]:not([disabled])')`)) break; await sleep(1000); }
           await wc().executeJavaScript(`document.querySelector('[data-duel="start"]')?.click()`); await sleep(1200);
           fs.writeFileSync(path.join(out, 'duel_a.png'), (await win.capturePage()).toPNG());
+          let hovered = false;
           for (let i = 0; i < 90; i++) {
             if (await wc().executeJavaScript(`!!document.querySelector('.wf2')`)) break;
             if (await wc().executeJavaScript(`!!document.querySelector('[data-duel="confirm"]')`)) { await wc().executeJavaScript(`document.querySelector('[data-duel="swap:0"]').click()`); await sleep(300); await wc().executeJavaScript(`document.querySelector('[data-duel="swap:2"]').click()`); await sleep(500); fs.writeFileSync(path.join(out, 'duel_assign.png'), (await win.capturePage()).toPNG()); await wc().executeJavaScript(`document.querySelector('[data-duel="confirm"]').click()`); await sleep(800); continue; }
             await wc().executeJavaScript(`(() => { const b = [...document.querySelectorAll('.dl-grid .pk')].find((x) => !x.disabled && !x.classList.contains('dead')); if (b) b.click(); })()`);
+            if (!hovered && i > 8 && await wc().executeJavaScript(`!!document.querySelector('[data-duel="lock"]:not([disabled])')`)) { hovered = true; await sleep(300); fs.writeFileSync(path.join(out, 'duel_hover.png'), (await win.capturePage()).toPNG()); }
+            await wc().executeJavaScript(`document.querySelector('[data-duel="lock"]:not([disabled])')?.click()`);
             await sleep(1100);
             if (i === 9) fs.writeFileSync(path.join(out, 'duel_b.png'), (await win.capturePage()).toPNG());
           }

@@ -8,6 +8,7 @@ import { advise } from './advisor.js';
 import { evaluatePlans, activePlan, contributes, planName, planIcon, PLAN_KEYS, styleOf, advantage } from './plans.js';
 import { LESSONS } from './learn.js';
 import { tierOf, setTier } from './team.js';
+import { timeLeft } from './lcu.js';
 
 S.dui = S.dui || { side: null, i: null, q: '', role: 'ALL', sg: null, coach: false, ctab: 'now', sort: 'sug', only: null, dismiss: [] };
 S.dui.dismiss = S.dui.dismiss || [];
@@ -120,7 +121,7 @@ function card(side, i, act) {
     ic(`data-ck="${id}"`, 'i', 'Ficha: habilidades, consejos, runas y build', !!id),
     ic(`data-clear="${side}:${i}"`, '×', 'Quitar este campeón', !!id),
   ].join('');
-  const art = id ? `style="background-image:linear-gradient(180deg,rgba(1,10,19,0) 38%,rgba(1,10,19,.94)),url(https://ddragon.leagueoflegends.com/cdn/img/champion/loading/${esc(champ(id).id)}_0.jpg)"` : '';
+  const art = id ? `style="background-image:linear-gradient(180deg,rgba(1,10,19,0) 38%,rgba(1,10,19,.94)),url(https://ddragon.leagueoflegends.com/cdn/img/champion/centered/${esc(champ(id).id)}_0.jpg)"` : '';
   return `<div class="lp-slot ${on ? 'on' : ''} ${me ? 'me' : ''}">
     <div class="lp-card ${id ? '' : 'empty'}" data-dui="slot:${side}:${i}" ${art} title="${id ? esc(champ(id).name) : 'Pulsa para rellenar esta línea con la rejilla'}">
       <span class="cs-r">${roleGlyph(role)}</span><div class="lp-ic">${icons}</div>${id ? '' : '<span class="cs-q">?</span>'}
@@ -213,7 +214,10 @@ export function lolBoard(extraBanner, bodies) {
   const left = S.profiles.map((_, i) => card('ours', i, act)).join('');
   const right = ROLES.map((_, i) => card('theirs', i, act)).join('');
   const center = ph === 'ban' ? banCenter() : ph === 'analysis' ? analysisCenter(bodies) : pickCenter(act);
-  return `<div class="lp-wrap">${extraBanner || ''}${phaseTabs(ph)}${adaptPopup()}
+  const bans = S.draft.bans || [], slots = Array.from({ length: 10 }, (_, i) => `<span class="cx-ban ${bans[i] ? 'done' : ''}">${bans[i] ? cimg(bans[i], 'md') : ''}</span>`);
+  const left2 = timeLeft();
+  const head = `<header class="cx-top lv"><div class="cx-bans mine"><small>Baneados</small><div>${slots.slice(0, 5).join('')}</div></div><div class="cx-head"><small>Selección de campeón</small><h2>${ph === 'ban' ? 'Fase de baneos' : ph === 'analysis' ? 'Análisis del coach' : 'Elige campeón'}</h2>${left2 != null ? `<div class="cx-time"><b id="lv-time">${left2}</b></div>` : ''}</div><div class="cx-bans foe"><small>&nbsp;</small><div>${slots.slice(5).join('')}</div></div></header>`;
+  return `<div class="lp-wrap">${extraBanner || ''}${head}${phaseTabs(ph)}${adaptPopup()}
     <div class="lp-layout"><aside class="lp-col"><h4>Tu equipo</h4>${left}</aside>${center}<aside class="lp-col foe"><h4>Rival</h4>${right}</aside></div></div>${planChooser()}`;
 }
 

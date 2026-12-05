@@ -85,6 +85,7 @@ export function clearDraft() {
 function applyState(r) {
   const was = S.lcu.state;
   S.lcu.state = r.state;
+  if (S.lcu.sim && S.lcu.sim.on) S.lcu.endsAt = r.state === 'select' ? Date.now() + 30000 : 0;
   S.lcu.ph = r.state === 'select' ? r.ph || null : null;
   if (r.state === 'select') {
     ensureDraft();
@@ -104,13 +105,21 @@ function applyState(r) {
   } else if (was === 'select' && !(S.lcu.sim && S.lcu.sim.on)) { if (lastMe != null) { logPick(lastMe); if (S.draft.ours[lastMe]) S.cdSnap = { ours: [...S.draft.ours], theirs: [...S.draft.theirs], mePi: lastMe, ts: Date.now() }; } lastMe = null; clearDraft(); if (S.cdSnap && liveGo) liveGo(); } // se guarda y se muestra el informe previo mientras carga // terminó el champ select: se vacía todo
   liveRerender();
 }
+// segundos que quedan en la fase actual del champ select, según el cliente (o la simulación)
+export const timeLeft = () => (S.lcu && S.lcu.state === 'select' && S.lcu.endsAt ? Math.max(0, Math.ceil((S.lcu.endsAt - Date.now()) / 1000)) : null);
+if (typeof document !== 'undefined' && typeof window !== 'undefined') {
+  const iv = setInterval(() => { const n = document.getElementById('lv-time'); const v = timeLeft(); if (n && v != null) { n.textContent = v; n.parentElement.classList.toggle('low', v <= 5); } }, 500);
+  if (iv && iv.unref) iv.unref();
+}
 export function startLive(rerender, goDraft) {
   liveRerender = rerender; liveGo = goDraft;
   if (timer) return;
   timer = setInterval(async () => {
     if (!S.lcu.on || document.hidden || !window.api.lcuSession || (S.lcu.sim && S.lcu.sim.on)) return; // se vigila desde cualquier pantalla
     const r = await window.api.lcuSession().catch(() => ({ state: 'noclient' }));
-    const key = JSON.stringify(r);
+    const { left, ...rest } = r; // el tiempo cambia en cada lectura: no obliga a repintar
+    S.lcu.endsAt = r.state === 'select' && left ? Date.now() + left * 1000 : 0;
+    const key = JSON.stringify(rest);
     if (key === S.lcu.last) return;
     S.lcu.last = key;
     applyState(r);

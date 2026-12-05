@@ -320,7 +320,7 @@ export function apply(st, side, kind, id, role, meta = {}) {
   const [k, s] = SEQ[st.step] || [];
   if (!k || k !== kind || s !== side) return false;
   if (unavailableSet(st).has(id) && id != null) return false;
-  if (kind === 'ban') { st.bans.push(id); st.banLog[side].push(id); }
+  if (kind === 'ban') { if (id != null) st.bans.push(id); st.banLog[side].push(id); } // sin id: se acabó el tiempo y no se banea
   else { if (st.picks[side][role]) return false; st.picks[side][role] = id; }
   st.history.push({ step: st.step, side, kind, id, role, ...meta });
   st.step++;
