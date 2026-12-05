@@ -6,6 +6,8 @@ dist-amigos/
 # nunca subir claves ni datos locales
 src/embedded.json
 config.json
+# modelos 3D locales (archivos del juego, no se distribuyen)
+personajes/
 .env
 .claude/
 *.webm

@@ -8,7 +8,7 @@ S.dock = S.dock || { view: null, i: 0, open: true };
 S.stage = S.stage || { i: 0, added: {} };
 
 // Estado de ánimo por defecto de cada pestaña
-const VIEW_MOOD = { overview: 'talk', players: 'think', synergy: 'laugh', champions: 'talk', draft: 'think', duel: 'smug', team: 'talk', rec: 'talk', notes: 'think', patches: 'think', encyc: 'talk', learn: 'think', board: 'think', progress: 'think', meta: 'think', plan: 'talk', matches: 'think', macro: 'talk', coach: 'talk', settings: 'talk' };
+const VIEW_MOOD = { overview: 'talk', players: 'think', synergy: 'laugh', champions: 'talk', draft: 'think', duel: 'smug', gym: 'hype', team: 'talk', rec: 'talk', notes: 'think', patches: 'think', encyc: 'talk', learn: 'think', board: 'think', progress: 'think', meta: 'think', plan: 'talk', matches: 'think', macro: 'talk', coach: 'talk', settings: 'talk' };
 const KIND_MOOD = { good: 'smug', warn: 'shock', tip: 'think', bad: 'angry' };
 
 function greeting() {
@@ -72,6 +72,10 @@ export function tipsFor(view) {
       add('Dile al coach con qué campeones te sientes cómodo en <b>Equipo</b> (tier list): pesa en todas las sugerencias.', 'laugh', 'team', 'Ir a Equipo');
       break;
     }
+    case 'gym':
+      add('Empieza por la <b>rutina de hoy</b>: sale de tus partidas. Cuando superes un nivel te propongo el siguiente.', 'hype');
+      add('Para picaros entre vosotros: <b>Copiar mis marcas</b>, lo pegáis en Discord y cada uno importa las de los demás.', 'smug');
+      break;
     case 'duel':
       add('En el duelo el coach también te ayuda: <b>Pista del coach</b> te sugiere bans y picks. Puedes marcar un <b>estilo inicial</b> opcional para orientar los bans; la IA tiene el suyo escondido hasta el final.', 'smug');
       add('Los dos os vais adaptando a lo que sale. Al terminar ves qué estilo montó cada equipo y cuál tenía ventaja según la matriz del juego.', 'think');

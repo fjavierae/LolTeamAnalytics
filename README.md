@@ -53,7 +53,7 @@ Menú lateral, todo a la vista:
 | Grupo | Pantallas |
 |---|---|
 | **Jugar** | **Draft en vivo** · **Duelo contra IA** |
-| **Entrenar** | Coach · Mi plan · **Equipo** · Cuaderno |
+| **Entrenar** | **Minijuegos** · Coach · Mi plan · **Equipo** · Cuaderno |
 | **Analizar** | Resumen · Partidas · **Grabaciones** · Jugadores · Progreso · Mapa · Sinergias · Macro |
 | **Biblia de LoL** | Meta pro · Parches · Campeones (enciclopedia) · Tus campeones · Composiciones |
 | | Ajustes |
@@ -74,6 +74,12 @@ Menú lateral, todo a la vista:
 - Análisis de cada partida con **diagnóstico causal** (qué pesó en el resultado), mapa de muertes, línea temporal y enlaces **directos al vídeo** de cada momento.
 - Coach con hábitos a corregir y plan de entrenamiento medible, entrenamiento individual para jugar en solo.
 - **Equipo**: tier list personal de comodidad por jugador (S/A/B/C/«quiero probar»), flex declarado y consejos para ampliar la champion pool.
+
+### Minijuegos de entrenamiento
+
+- Seis ejercicios: **esquivar**, **kiteo**, **último golpe**, **puntería y minimapa**, **castigo** y **reacción**, con diez niveles (la reacción no tiene) y el alcance, velocidad y daño reales del campeón que elijas. La idea sigue a entrenadores como Skill Gap; el código y las reglas son propios y aproximados, no replican el motor del juego.
+- **Rutina del día** a partir de tus partidas (muertes, súbditos por minuto, posición) y **ranking del grupo** sin servidor: cada uno copia su código de marcas y los demás lo importan.
+- **Personajes en 3D (opcional)**: deja archivos `.glb` con el nombre del campeón (`ashe.glb`, `renekton.glb`…) en la carpeta `personajes` junto al código, en `%APPDATA%\Premade Analytics\personajes` o junto al portable. No van en el repositorio ni en el instalador.
 
 ### Grabación (opcional, activada por defecto)
 

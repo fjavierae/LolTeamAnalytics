@@ -70,7 +70,7 @@ async function loadDDragon() {
   try {
     const versions = await (await fetch('https://ddragon.leagueoflegends.com/api/versions.json')).json();
     const version = versions[0];
-    const f = path.join(dir, `ddragon5-${version}.json`);
+    const f = path.join(dir, `ddragon6-${version}.json`);
     let data = readJSON(f, null);
     if (!data) {
       const j = await (await fetch(`https://ddragon.leagueoflegends.com/cdn/${version}/data/es_ES/champion.json`)).json();
@@ -84,12 +84,12 @@ async function loadDDragon() {
       for (const [id, it] of Object.entries(itemEn.data)) data.itemEn[it.name] = id;
       for (const tree of runesJ) { data.runes[tree.id] = { name: tree.name, icon: tree.icon }; for (const slot of tree.slots) for (const r of slot.runes) data.runes[r.id] = { name: r.name, icon: r.icon, tree: tree.id, desc: String(r.shortDesc || '').replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim() }; }
       for (const [id, it] of Object.entries(itemJ.data)) data.items[id] = { name: it.name };
-      for (const c of Object.values(j.data)) data.champions[c.key] = { key: +c.key, id: c.id, name: c.name, nameEn: en.data[c.id]?.name || c.name, title: c.title, tags: c.tags };
+      for (const c of Object.values(j.data)) data.champions[c.key] = { key: +c.key, id: c.id, name: c.name, nameEn: en.data[c.id]?.name || c.name, title: c.title, tags: c.tags, stats: { attackrange: c.stats?.attackrange, attackspeed: c.stats?.attackspeed, movespeed: c.stats?.movespeed, attackdamage: c.stats?.attackdamage } };
       fs.writeFileSync(f, JSON.stringify(data));
     }
     return data;
   } catch (e) {
-    const cached = fs.readdirSync(dir).filter((x) => /^ddragon[45]-/.test(x)).sort().pop();
+    const cached = fs.readdirSync(dir).filter((x) => /^ddragon[456]-/.test(x)).sort().pop();
     if (cached) return readJSON(path.join(dir, cached), null);
     throw e;
   }
@@ -483,6 +483,15 @@ ipcMain.handle('champ:get', async (_e, id) => {
     return { ok: true, data };
   } catch (e) { return { ok: false, message: String(e.message || e) }; }
 });
+// ---- modelos 3D de los minijuegos: .glb que el usuario deja en una carpeta «personajes» (no se descargan ni se distribuyen) ----
+const modelDirs = () => [path.join(__dirname, 'personajes'), path.join(udata(), 'personajes'), process.env.PORTABLE_EXECUTABLE_DIR && path.join(process.env.PORTABLE_EXECUTABLE_DIR, 'personajes')].filter(Boolean);
+function modelFiles() {
+  const out = new Map();
+  for (const d of modelDirs()) { try { for (const f of fs.readdirSync(d)) if (/\.glb$/i.test(f) && !out.has(f)) out.set(f, path.join(d, f)); } catch { /* carpeta que no existe */ } }
+  return out;
+}
+ipcMain.handle('models:list', () => [...modelFiles().keys()]);
+ipcMain.handle('models:get', (_e, name) => { const p = modelFiles().get(String(name)); try { return p ? fs.readFileSync(p) : null; } catch { return null; } });
 // ---- notas de parche (sitio público de Riot) con caché en disco ----
 const PATCHES = require('./src/patches');
 const patchDir = () => { const d = path.join(udata(), 'patches'); fs.mkdirSync(d, { recursive: true }); return d; };
@@ -635,6 +644,15 @@ if (process.env.LTA_SHOT) {
         if (v === 'coach' || v === 'meta' || v === 'progress') { const sel = v === 'coach' ? '.cstrip' : v === 'meta' ? '.archs' : '.mapbox'; const t1 = Date.now(); while (!process.env.LTA_FAST && Date.now() - t1 < Number(process.env.LTA_WAIT || 600000) && !(await wc().executeJavaScript(`!!document.querySelector('${sel}')`))) await sleep(3000); await sleep(800); }
         if (v === 'draft') { await wc().executeJavaScript(`document.querySelector('[data-act="draft-suggest"]').click()`); await sleep(600); await wc().executeJavaScript(`document.querySelector('[data-act="flex-toggle"]')?.click()`); await sleep(2500); fs.writeFileSync(path.join(out, 'draft_flex.png'), (await win.capturePage()).toPNG()); }
         if (v === 'matches') await wc().executeJavaScript(`document.querySelector('.mrow')?.click()`);
+        if (v === 'gym') { // cada minijuego unos segundos en marcha
+          fs.writeFileSync(path.join(out, 'gym_menu.png'), (await win.capturePage()).toPNG());
+          for (const g of ['dodge', 'kite', 'lasthit', 'aim', 'smite', 'react']) {
+            win.focus(); await wc().executeJavaScript(`document.querySelector('[data-gym="sel:${g}"]').click(); document.querySelector('[data-gym="play"]').click()`); await sleep(g === 'react' ? 4000 : 6500);
+            fs.writeFileSync(path.join(out, `gym_${g}.png`), (await win.capturePage()).toPNG());
+            if (g === 'dodge') { await sleep(14000); fs.writeFileSync(path.join(out, 'gym_end.png'), (await win.capturePage()).toPNG()); }
+            await wc().executeJavaScript(`document.querySelector('.gy-ov [data-x="quit"]')?.click()`); await sleep(300);
+          }
+        }
         if (process.env.LTA_FIND) await wc().executeJavaScript(`[...document.querySelectorAll('#view h3')].find((e) => e.textContent.includes(${JSON.stringify(process.env.LTA_FIND)}))?.scrollIntoView()`);
         await sleep(process.env.LTA_FIND ? 1200 : 300);
         const img = await win.capturePage();
