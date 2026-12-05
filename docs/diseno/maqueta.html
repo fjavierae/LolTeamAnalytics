@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Maqueta · rediseño</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&family=Marcellus&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0c1015;--s:#131920;--s2:#181f28;--l:#252e39;--t:#e8e3d6;--m:#8b94a1;--gold:#c8aa6e;--blue:#46a3e0;--red:#d9584f}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--t);font:14px/1.4 Barlow,Segoe UI,sans-serif;font-variant-numeric:tabular-nums;width:1520px}
+nav{display:flex;align-items:stretch;height:52px;padding:0 24px;background:#080b0f;border-bottom:1px solid var(--l)}
+nav .logo{font:20px Marcellus,serif;color:var(--gold);align-self:center;margin-right:44px}
+nav a{display:flex;align-items:center;padding:0 18px;font:600 15px 'Barlow Condensed';letter-spacing:.04em;color:var(--m);border-bottom:2px solid transparent}
+nav a.on{color:var(--t);border-color:var(--gold)}
+nav .me{margin-left:auto;display:flex;align-items:center;gap:10px;color:var(--m);font-size:13px}
+nav .me img{width:30px;height:30px;border-radius:50%;border:1px solid var(--gold)}
+.sub{display:flex;gap:26px;padding:11px 24px;border-bottom:1px solid var(--l);font-size:13px;color:var(--m)}
+.sub b{color:var(--t);font-weight:600}
+main{padding:22px 24px 40px;display:grid;gap:30px}
+h2{font:22px Marcellus,serif;font-weight:400;margin-bottom:10px;display:flex;align-items:baseline;gap:16px}
+h2 small{font:13px Barlow;color:var(--m)}
+table{width:100%;border-collapse:collapse;background:var(--s)}
+th{font:500 13px 'Barlow Condensed';color:var(--m);text-align:right;padding:7px 14px;border-bottom:1px solid var(--l)}
+td{padding:8px 14px;border-bottom:1px solid var(--l);text-align:right;font:600 19px 'Barlow Condensed'}
+th.l,td.l{text-align:left}
+.who{display:flex;align-items:center;gap:12px}
+.face{width:44px;height:44px;border:1px solid #3a4553}
+.who b{display:block;font:600 15px Barlow}.who span{display:block;font:12px Barlow;color:var(--m)}
+.champs{display:flex;gap:3px}.champs img{width:28px;height:28px}
+.last{display:inline-flex;gap:2px;vertical-align:middle}.last i{width:7px;height:20px;background:var(--blue)}.last i.d{background:var(--red)}
+.w{color:var(--blue)}.d{color:var(--red)}
+tr.you{background:linear-gradient(90deg,rgba(200,170,110,.13),transparent 40%)}tr.you td:first-child{box-shadow:inset 2px 0 var(--gold)}
+.two{display:grid;grid-template-columns:1.5fr 1fr;gap:30px}
+.plot{background:var(--s);padding:14px 16px 8px}
+.plot svg{display:block;width:100%;height:210px}
+.axis{display:flex;justify-content:space-between;font:12px 'Barlow Condensed';color:var(--m);padding-top:4px}
+ol{list-style:none;background:var(--s)}
+ol li{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;padding:13px 16px;border-bottom:1px solid var(--l)}
+ol li em{font:400 30px Marcellus;font-style:normal;color:var(--gold)}ol li b{font-weight:600}ol li span{display:block;font-size:12.5px;color:var(--m)}ol li strong{font:700 24px 'Barlow Condensed';color:var(--red);text-align:right}
+/* cruce */
+.vs{position:relative;display:grid;grid-template-columns:1fr 230px 1fr;height:150px;overflow:hidden;background:var(--s)}
+.vs .side{position:relative;background-size:cover;background-position:center 22%}
+.vs .side::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(12,16,21,.1),var(--s) 100%)}
+.vs .side.r::after{background:linear-gradient(270deg,rgba(12,16,21,.1),var(--s) 100%)}
+.vs .side h3{position:absolute;z-index:1;bottom:12px;left:18px;font:28px Marcellus;font-weight:400;text-shadow:0 2px 8px #000}
+.vs .side.r h3{left:auto;right:18px}
+.vs .mid{display:flex;flex-direction:column;justify-content:center;align-items:center}
+.vs .mid strong{font:700 46px/1 'Barlow Condensed';color:var(--red)}.vs .mid span{font-size:12.5px;color:var(--m)}
+.line{display:grid;grid-template-columns:repeat(4,1fr);background:var(--s2);border-top:1px solid var(--l)}
+.line div{padding:9px 18px;border-right:1px solid var(--l);display:flex;justify-content:space-between;align-items:baseline}
+.line span{color:var(--m);font-size:13px}.line b{font:700 21px 'Barlow Condensed'}
+.kit{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin-top:18px}
+.bar{background:var(--s)}
+.sk{display:grid;grid-template-columns:48px 82px 1fr 82px 48px;align-items:center;gap:12px;padding:7px 14px;border-bottom:1px solid var(--l)}
+.ab{position:relative;width:48px;height:48px;border:1px solid #57492c}.ab img{width:100%;height:100%;display:block}.ab i{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);background:#080b0f;border:1px solid #57492c;color:var(--gold);font:700 11px 'Barlow Condensed';font-style:normal;padding:0 5px}
+.sk b{font:700 20px 'Barlow Condensed';white-space:nowrap}.sk .rr{text-align:right}
+.tm{position:relative;height:4px;background:var(--l)}.tm u,.tm s{position:absolute;top:0;height:4px;text-decoration:none}.tm u{right:50%;background:var(--blue)}.tm s{left:50%;background:var(--red)}.tm::after{content:'';position:absolute;left:50%;top:-4px;width:1px;height:12px;background:var(--m)}
+.shop{background:var(--s);padding:14px 16px}
+.slots{display:flex;gap:4px;align-items:center}.slots img,.slots .e{width:46px;height:46px;border:1px solid #57492c;background:#080b0f}
+.slots .k{width:34px;height:34px;border-radius:50%;border:0;margin-right:2px}
+.lbl{font:500 13px 'Barlow Condensed';color:var(--m);margin:12px 0 6px;display:flex;justify-content:space-between}.lbl:first-child{margin-top:0}
+.grid{display:grid;grid-template-columns:30px repeat(15,1fr);gap:2px}.grid span{height:22px;background:#0e131a;display:grid;place-items:center;font:600 12px 'Barlow Condensed';color:var(--m)}.grid span.on{background:#2b3442;color:var(--t)}.grid span.k{background:none;color:var(--gold)}
+.note{font-size:12.5px;color:var(--m)}
+</style></head><body>
+<nav><div class="logo">Premade</div><a class="on">Equipo</a><a>Draft</a><a>Campeones</a><a>Partidas</a><a>Mapa</a><a>Entrenar</a><div class="me"><img src="https://ddragon.leagueoflegends.com/cdn/16.23.1/img/champion/Renekton.png" alt="">AhogandoPenas</div></nav>
+<div class="sub"><b>Todas las colas</b><span>Flex</span><span>Solo/Dúo</span><span style="margin-left:24px"><b>Siempre</b></span><span>30 días</span><span style="margin-left:auto">737 partidas juntos · <b class="w">366 V</b> <b class="d">371 D</b> · 31:15 de media</span></div>
+<main>
+<section><h2>Equipo <small>como el marcador de la partida: una fila por jugador, se compara de un vistazo</small></h2>
+<table><thead><tr><th class="l">Jugador</th><th class="l">Rango</th><th class="l">Sus campeones</th><th>Partidas</th><th>Victorias</th><th>KDA</th><th>CS/min</th><th>Visión/min</th><th>Últimas 10</th></tr></thead><tbody id="team"></tbody></table></section>
+<section class="two">
+<div><h2>Oro de ventaja <small>media de vuestras victorias y derrotas, minuto a minuto</small></h2><div class="plot"><svg viewBox="0 0 800 210" preserveAspectRatio="none">
+<line x1="0" y1="105" x2="800" y2="105" stroke="#3a4553"/>
+<path d="M0 105 L90 100 L180 92 L270 80 L360 66 L450 50 L540 38 L630 30 L720 22 L800 18 L800 105 Z" fill="#46a3e0" opacity=".16"/>
+<path d="M0 105 L90 100 L180 92 L270 80 L360 66 L450 50 L540 38 L630 30 L720 22 L800 18" fill="none" stroke="#46a3e0" stroke-width="2"/>
+<path d="M0 105 L90 110 L180 119 L270 132 L360 146 L450 162 L540 172 L630 182 L720 188 L800 194 L800 105 Z" fill="#d9584f" opacity=".14"/>
+<path d="M0 105 L90 110 L180 119 L270 132 L360 146 L450 162 L540 172 L630 182 L720 188 L800 194" fill="none" stroke="#d9584f" stroke-width="2"/>
+<line x1="270" y1="10" x2="270" y2="200" stroke="#c8aa6e" stroke-dasharray="3 4"/><text x="278" y="20" fill="#c8aa6e" font-size="12" font-family="Barlow">aquí se separan</text></svg>
+<div class="axis"><span>0</span><span>5</span><span>10</span><span>15</span><span>20</span><span>25</span><span>30</span><span>35 min</span></div></div></div>
+<div><h2>Lo que os cuesta partidas</h2><ol>
+<li><em>I</em><div><b>Morir justo antes de un objetivo</b><span>45% de las partidas · ver los 3 momentos</span></div><strong>26%</strong></li>
+<li><em>II</em><div><b>Perder la línea de top</b><span>32% de las partidas · empeorando</span></div><strong>34%</strong></li>
+<li><em>III</em><div><b>Peleas sueltas sin nadie cerca</b><span>26% de las partidas · estable</span></div><strong>36%</strong></li></ol></div>
+</section>
+<section><h2>Un cruce <small>Renekton contra Gnar · Master+ · 1.238 duelos</small></h2>
+<div class="vs"><div class="side" style="background-image:url(https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Renekton_0.jpg)"><h3>Renekton</h3></div><div class="mid"><strong>46,4%</strong><span>de victorias · en contra</span></div><div class="side r" style="background-image:url(https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Gnar_0.jpg)"><h3>Gnar</h3></div></div>
+<div class="line"><div><span>Oro al 15</span><b class="d">−90</b></div><div><span>CS al 15</span><b class="d">−5,3</b></div><div><span>Experiencia al 15</span><b class="d">−74</b></div><div><span>Consejos</span><b style="color:var(--gold)">Leer ›</b></div></div>
+<div class="kit"><div class="bar" id="skills"></div>
+<div class="shop"><div class="lbl"><span>Runas y hechizos</span></div><div class="slots" id="runes"></div>
+<div class="lbl"><span>Orden de compra</span><span>núcleo en el 52% de las partidas</span></div><div class="slots" id="items"></div>
+<div class="lbl"><span>Habilidades por nivel</span><span>Q › E › W</span></div><div class="grid" id="lv"></div></div></div></section>
+</main>
+<script>
+const C='https://ddragon.leagueoflegends.com/cdn/16.23.1/img/';
+const ch=(n)=>`<img src="${C}champion/${n}.png" alt="">`;
+const team=[['Renekton','AhogandoPenas','Top','Platino IV · 83 PL',['Renekton','Jax','Shen'],463,52,'2,1','6,8','0,6','dwwdwddwwd',1],
+['XinZhao','ReportaMiVida','Jungla','Oro II · 12 PL',['XinZhao','Vi','LeeSin'],353,52,'2,6','5,9','1,0','wwdwwddwww'],
+['Galio','Thairy','Mid','Oro IV · 58 PL',['Galio','Ahri','Orianna'],15,53,'2,3','5,2','0,7','dwdwwdwddw'],
+['Ashe','Ondoo89','ADC','Oro III · 58 PL',['Ashe','Quinn','Kalista'],429,49,'2,4','7,1','0,7','ddwdwwddwd'],
+['Yuumi','TURUTA GALÁCTICA','Support','Plata IV · 60 PL',['Yuumi','Soraka','Pyke'],41,56,'2,7','1,2','2,1','wwwdwdwwdw']];
+document.getElementById('team').innerHTML=team.map(p=>`<tr class="${p[11]?'you':''}"><td class="l"><div class="who"><img class="face" src="${C}champion/${p[0]}.png" alt=""><div><b>${p[1]}</b><span>${p[2]}</span></div></div></td><td class="l" style="font:500 13px Barlow;color:var(--m)">${p[3]}</td><td class="l"><div class="champs">${p[4].map(ch).join('')}</div></td><td>${p[5]}</td><td class="${p[6]>=50?'w':'d'}">${p[6]}%</td><td>${p[7]}</td><td>${p[8]}</td><td>${p[9]}</td><td><span class="last">${[...p[10]].map(x=>`<i class="${x==='d'?'d':''}"></i>`).join('')}</span></td></tr>`).join('');
+const sk=[['Q','RenektonCleave','7 s','GnarQ','16 → 10 s',70,30],['W','RenektonPreExecute','16 → 8 s','GnarW','7 s',30,70],['E','RenektonSliceAndDice','16 → 10 s','GnarE','22 → 12 s',62,38],['R','RenektonReignOfTheTyrant','120 / 80 s','GnarR','90 / 30 s',38,62]];
+document.getElementById('skills').innerHTML=sk.map(s=>`<div class="sk"><div class="ab"><img src="${C}spell/${s[1]}.png" alt=""><i>${s[0]}</i></div><b class="${s[5]>50?'w':''}">${s[2]}</b><div class="tm"><u style="width:${s[5]/2}%"></u><s style="width:${s[6]/2}%"></s></div><b class="rr ${s[6]>50?'d':''}">${s[4]}</b><div class="ab"><img src="${C}spell/${s[3]}.png" alt=""><i>${s[0]}</i></div></div>`).join('');
+document.getElementById('runes').innerHTML=['Precision/Conqueror/Conqueror','Precision/Triumph','Precision/LegendAlacrity/LegendAlacrity','Resolve/Unflinching/Unflinching'].map(r=>`<img class="k" src="https://ddragon.leagueoflegends.com/cdn/img/perk-images/Styles/${r}.png" alt="">`).join('')+`<span style="width:16px"></span><img src="${C}spell/SummonerTeleport.png" alt=""><img src="${C}spell/SummonerFlash.png" alt="">`;
+document.getElementById('items').innerHTML=['1055','6692','3047','3053','6333','3065'].map(i=>`<img src="${C}item/${i}.png" alt="">`).join('<span class="note">›</span>');
+const ord='QEWQQRQEQEREWEW';
+document.getElementById('lv').innerHTML=['Q','W','E','R'].map(k=>`<span class="k">${k}</span>`+[...ord].map((x,i)=>`<span class="${x===k?'on':''}">${x===k?i+1:''}</span>`).join('')).join('');
+</script></body></html>
