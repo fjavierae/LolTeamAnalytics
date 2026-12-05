@@ -602,7 +602,7 @@ if (process.env.LTA_SHOT) {
       wc().on('console-message', (_e, level, msg, line, src) => { if (level >= 2) console.log('[renderer]', msg, src + ':' + line); });
       const t0 = Date.now();
       while (Date.now() - t0 < 900000) {
-        const on = await wc().executeJavaScript(`!document.querySelector('.lineup') || !!document.querySelector('#loading.on')`).catch(() => true);
+        const on = await wc().executeJavaScript(`!document.querySelector('.cl-cards') || !!document.querySelector('#loading.on')`).catch(() => true);
         if (!on) break;
         await sleep(2000);
       }

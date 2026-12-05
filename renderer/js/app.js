@@ -18,6 +18,7 @@ import { openCk, closeCk, cycleCk, ckForMe, CK_TABS } from './champdock.js';
 import { duiAction, speak } from './lolpick.js';
 import { loadOg } from './opggdata.js';
 import { lmOpen, lmClose } from './lmdata.js';
+import { mountCharts } from './gfx.js';
 import { evaluatePlans, activePlan } from './plans.js';
 import { patchesView, startPatches, selectPatch } from './patchview.js';
 import { learnView } from './learn.js';
@@ -25,7 +26,6 @@ import { notesView, addNote, delNote, setGoalNote } from './notesview.js';
 import { encycView } from './champview.js';
 import { ensureBuilds } from './probuilds.js';
 import { recView, recAction, recCfg, enterRec, initRecView, startRecorder, refresh as refreshRec } from './recview.js';
-import { meOverview } from './solo.js';
 import { loadMe, setMe, toggleParty, setSlotRole, suggestRoleSwaps, sessionModal, meChip } from './me.js';
 import { saveCurrentDraft, loadSavedDraft, deleteSavedDraft } from './draft.js';
 import { say } from './voice.js';
@@ -43,10 +43,13 @@ let notice = null; // {kind, text}
 
 // Estructura de la app: secciones (menú lateral) y subsecciones (pestañas de arriba). Cada vista conserva su id.
 const SECTIONS = [
-  { id: 'play', label: 'Jugar', icon: 'swords', tabs: [['draft', 'Draft en vivo'], ['duel', 'Duelo contra IA'], ['rec', 'Grabaciones']] },
-  { id: 'train', label: 'Entrenar', icon: 'star', tabs: [['coach', 'Coach'], ['plan', 'Mi plan'], ['team', 'Equipo'], ['notes', 'Cuaderno']] },
-  { id: 'analyze', label: 'Analizar', icon: 'bars', tabs: [['overview', 'Resumen'], ['matches', 'Partidas'], ['players', 'Jugadores'], ['progress', 'Progreso'], ['board', 'Mapa'], ['synergy', 'Sinergias'], ['macro', 'Macro']] },
-  { id: 'bible', label: 'Biblia de LoL', icon: 'flame', tabs: [['meta', 'Meta pro'], ['patches', 'Parches'], ['encyc', 'Campeones'], ['champions', 'Tus campeones'], ['learn', 'Composiciones']] },
+  { id: 'home', label: 'Inicio', icon: 'grid', tabs: [['overview', 'Resumen'], ['progress', 'Progreso'], ['synergy', 'Sinergias'], ['macro', 'Macro']] },
+  { id: 'play', label: 'Draft', icon: 'swords', tabs: [['draft', 'Draft en vivo'], ['duel', 'Duelo contra IA'], ['rec', 'Grabaciones']] },
+  { id: 'squad', label: 'Equipo', icon: 'users', tabs: [['players', 'Jugadores'], ['team', 'Tier list'], ['champions', 'Tus campeones']] },
+  { id: 'bible', label: 'Campeones', icon: 'skull', tabs: [['encyc', 'Enciclopedia'], ['meta', 'Meta pro'], ['patches', 'Parches']] },
+  { id: 'games', label: 'Partidas', icon: 'clock', tabs: [['matches', 'Historial']] },
+  { id: 'maps', label: 'Mapa', icon: 'map', tabs: [['board', 'Mapa']] },
+  { id: 'train', label: 'Aprender', icon: 'star', tabs: [['learn', 'Composiciones'], ['coach', 'Coach'], ['plan', 'Mi plan'], ['notes', 'Cuaderno']] },
   { id: 'settings', label: 'Ajustes', icon: 'sliders', tabs: [['settings', 'Ajustes']] },
 ];
 const NAV_ICON = { team: 'users', draft: 'swords', duel: 'target', rec: 'eye', coach: 'user', plan: 'list', notes: 'calendar', overview: 'grid', matches: 'clock', players: 'users', progress: 'bars', board: 'map', synergy: 'link', macro: 'tower', meta: 'flame', patches: 'refresh', encyc: 'skull', champions: 'star', learn: 'target', settings: 'sliders' };
@@ -54,7 +57,7 @@ const sectionOf = (v) => SECTIONS.find((x) => x.tabs.some((t) => t[0] === v)) ||
 S.sub = S.sub || {};
 const TITLES = {
   board: ['Mapa estratégico', 'Dibuja jugadas, simula visión y descubre dónde poner wards'], duel: ['Duelo de draft', 'Drafta contra una IA y mira quién saca la mejor composición'],
-  progress: ['Progreso', 'Evolución, sesiones, mapa de muertes y visión'],
+  progress: ['Progreso', 'Evolución, sesiones y visión'],
   overview: ['Resumen del equipo', 'Visión global de vuestro premade'], players: ['Jugadores', 'Estadísticas individuales y pool de campeones'],
   synergy: ['Sinergias', 'Qué combinaciones os hacen ganar'], champions: ['Campeones', 'Qué jugar, qué evitar y qué banear'], draft: ['Draft', 'Simula una composición y mide cómo la sabéis jugar'], plan: ['Plan de entrenamiento', 'Objetivos medibles y revisión con tus nuevas partidas'], coach: ['Coach', 'Dónde se pierden las partidas, dónde flojeáis y qué mejorar'], meta: ['Meta profesional', 'Composiciones que dominan en competición y cómo contestarlas'],
   team: ['Equipo', 'Tier list de comodidad de cada jugador, flex y cómo ampliar la champion pool'],
@@ -80,10 +83,19 @@ function recToggle() {
 function nav() {
   const cur = sectionOf(S.view);
   S.sub[cur.id] = S.view;
-  // menú en árbol: se despliega la sección activa; el buscador de arriba llega a cualquier sitio
-  $('#nav').innerHTML = SECTIONS.map((x) => `<div class="ng"><div class="ng-h">${x.tabs.length > 1 ? x.label : ''}</div>${x.tabs.map(([v, l]) => `<button class="nv ${S.view === v ? 'on' : ''}" data-view="${v}" title="${esc(l)}">${V.icon(NAV_ICON[v] || x.icon)}<span>${l}</span></button>`).join('')}${x.id === 'play' ? recToggle() : ''}</div>`).join('');
+  // barra superior como la del cliente: secciones arriba y sus pestañas debajo; Draft es el botón grande
+  $('#nav').innerHTML = SECTIONS.filter((x) => x.id !== 'play' && x.id !== 'settings').map((x) => `<button class="nv ${cur === x ? 'on' : ''}" data-view="${S.sub[x.id] || x.tabs[0][0]}">${x.label}</button>`).join('');
+  const play = $('#hx-play');
+  if (play) play.classList.toggle('on', cur.id === 'play');
+  const sub = $('#subnav');
+  if (sub) sub.innerHTML = cur.tabs.length > 1 ? cur.tabs.map(([v, l]) => `<button class="${S.view === v ? 'on' : ''}" data-view="${v}">${l}</button>`).join('') : '';
+  const rt = $('#rectog');
+  if (rt) rt.innerHTML = recToggle();
+  // fondo: el splash de tu campeón principal
+  const sp = $('#splash'), pl = S.T && S.T.players && S.T.players[S.me != null ? S.me : 0];
+  if (sp && pl && pl.main && S.champs[pl.main]) sp.style.backgroundImage = `url(https://ddragon.leagueoflegends.com/cdn/img/champion/splash/${S.champs[pl.main].id}_0.jpg)`;
   const sy = S.sync && S.sync.running && S.sync.total ? `<div class="sy"><div class="sy-b"><i style="width:${Math.round((S.sync.done / S.sync.total) * 100)}%"></i></div><small>Sincronizando historial · ${S.sync.done}/${S.sync.total}</small></div>` : '';
-  $('#status').innerHTML = meChip() + `<i class="dot ${S.demo ? 'demo' : 'live'}"></i><div><b>${S.demo ? 'Modo DEMO' : 'Datos en vivo'}</b><small>${S.demo ? 'Datos sintéticos' : 'Riot API · ' + esc(S.platform.toUpperCase())}</small>${sy}</div>`;
+  $('#status').innerHTML = meChip() + `<button class="icon-btn ${S.view === 'settings' ? 'on' : ''}" data-view="settings" title="Ajustes">${V.icon('sliders')}</button><i class="dot ${S.demo ? 'demo' : 'live'}"></i><div><b>${S.demo ? 'Modo DEMO' : 'Datos en vivo'}</b><small>${S.demo ? 'Datos sintéticos' : 'Riot API · ' + esc(S.platform.toUpperCase())}</small>${sy}</div>`;
 }
 
 // Filtros visibles solo donde afectan a los datos de la pestaña
@@ -136,7 +148,6 @@ export async function render(keep) {
     else if (S.view === 'encyc') html = encycView(() => render(true));
     else if (!S.T.games.length) html = '<div class="empty big">No hay partidas con este filtro. Prueba con «Todas» o reduce el mínimo de premade.</div>';
     else html = S.view === 'draft' ? draft() : S.view === 'coach' ? coach() : S.view === 'plan' ? planView() : S.view === 'progress' ? progressView() : S.view === 'matches' ? matchesView() : S.view === 'board' ? boardView() : S.view === 'duel' ? duelView() : S.view === 'meta' ? meta() : V[S.view]();
-    if (S.view === 'overview' && S.T.games.length) html = meOverview() + html;
     if (S.view !== 'settings' && S.view !== 'board' && S.view !== 'duel' && S.T.games.length) html += deepExtra(S.view);
   } catch (e) { console.error(e); html = `<div class="empty big">Error al dibujar la vista: ${esc(e.message)}</div>`; }
   // Un <video> que se quita del DOM sigue sonando: al repintar hay que pararlo y soltarlo, o se oye el audio de un vídeo que ya no se ve
@@ -146,7 +157,9 @@ export async function render(keep) {
   el.innerHTML = html + `<footer class="legal pg-legal">Premade Analytics is not endorsed by Riot Games and does not reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</footer>`;
   el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');
   document.body.classList.toggle('v-board', S.view === 'board');
+  document.body.classList.toggle('v-home', S.view === 'overview');
   if (S.view === 'board') initBoard();
+  mountCharts(el);
   if (S.view === 'patches') startPatches(() => render(true));
   if (S.view === 'rec') { enterRec(); initRecView(); }
   renderDock();
@@ -237,7 +250,7 @@ async function startExtras() {
   applyTl(true);
   if (r.ok) for (const m of S.matches) if (r.data && r.data[m.id]) m.tl = r.data[m.id];
   S.C = computeCoach();
-  if (['coach', 'progress', 'plan'].includes(S.view)) render(true);
+  if (['overview', 'coach', 'progress', 'plan', 'macro'].includes(S.view)) render(true);
   celebrate();
 }
 // Sincronización del historial en segundo plano: llegan trozos de partidas y se aplican por lotes
@@ -274,7 +287,7 @@ function applyTl(force) {
   for (const m of S.matches) if (buf[m.id]) { m.tl = buf[m.id]; n++; }
   if (!n || force) return;
   S.C = computeCoach();
-  if (['coach', 'progress'].includes(S.view)) render(true);
+  if (['coach', 'progress'].includes(S.view) || (S.view === 'overview' && document.querySelector('.cl-loading'))) render(true); // en Inicio solo mientras falte la gráfica
 }
 window.api.onTlChunk((p) => { Object.assign(tlBuf, p.data); if (!tlTimer) tlTimer = setTimeout(() => applyTl(false), 2000); });
 window.api.onTlProgress((p) => { S.tl = { ...(S.tl || {}), done: p.done, total: p.total, running: true }; if (S.view === 'coach' && !(S.C && S.C.ready)) render(true); });

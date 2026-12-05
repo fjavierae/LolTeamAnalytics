@@ -1,4 +1,6 @@
 import { S, ROLES, ROLE_NAME, QUEUES, esc, pct, f1, champ, champIcon, splash, cimg, pimg, roleGlyph, rankEmblem, rankOf, rankLabel, pname, ago, mmss, profileIcon, TIER_ES, sampleBadge, tipAttr } from './core.js';
+import { homeHtml } from './home.js';
+import { sizeChart, wrChart } from './gfx.js';
 import { ogSettingsHtml } from './opggdata.js';
 import { macroCoachHtml, sugTrackHtml } from './macrocoach.js';
 import { radar, ring, spark, bar, wrColor } from './charts.js';
@@ -39,54 +41,22 @@ const panel = (title, sub, body, cls = '') => `<section class="panel ${cls}"><he
 const kpi = (label, value, sub, ic, color) => `<div class="kpi"${tipAttr(label)} ${color ? `style="--k:${color}"` : ''}><div class="kpi-i">${IC[ic] || ''}</div><div><small>${label}</small><b>${value}</b>${sub ? `<em>${sub}</em>` : ''}</div></div>`;
 const wrTxt = (wr, g) => (g ? `<b style="color:${wrColor(wr)}">${pct(wr)}</b>` : '<b class="dim">–</b>');
 
-function cols(items, { ref = true } = {}) {
-  return `<div class="cols">${ref ? '<div class="cols-ref"><span>50%</span></div>' : ''}${items.map((x) => {
-    const has = x.g > 0;
-    return `<div class="col"><div class="col-v">${has ? pct(x.wr) : '–'}</div><div class="col-b"><i style="height:${has ? Math.max(4, x.wr * 100) : 0}%;background:${wrColor(x.wr)}"></i></div><div class="col-l">${x.label}</div><div class="col-g">${x.g} part.</div></div>`;
-  }).join('')}</div>`;
-}
+const cols = (items) => wrChart(items);
 
 // ================= RESUMEN =================
 export function overview() {
-  const T = S.T, ta = T.ta;
-  const lineup = S.profiles.map((p, pi) => {
-    const pl = T.players[pi], r = rankOf(p);
-    return `<article class="lc" data-go="player:${pi}" style="--accent:${acc(pi)};--bg:url('${splash(pl.main)}')">
-      <div class="lc-bg"></div><div class="lc-shade"></div>
-      <div class="lc-top">${roleGlyph(p.role)}<span>${ROLE_NAME[p.role]}</span>${T.mvp?.pi === pi ? '<em class="mvp">MVP</em>' : ''}</div>
-      <div class="lc-champ">${esc(champ(pl.main).name)}</div>
-      <div class="lc-body">
-        <div class="lc-id">${pimg(pi, 'lg')}<i class="lvl">${p.level}</i></div>
-        <h4>${esc(p.gameName)}</h4><small>#${esc(p.tagLine)}</small>
-        <div class="lc-rank">${r ? `<img src="${rankEmblem(r.tier)}" alt="">` : ''}<div><b>${rankLabel(r)}</b><span>${r ? r.lp + ' LP · ' + pct(r.wins / Math.max(1, r.wins + r.losses)) + ' WR' : 'Sin liga'}</span></div></div>
-        <div class="lc-stats"><div><b style="color:${wrColor(pl.a.wr)}">${pl.a.g ? pct(pl.a.wr) : '–'}</b><span>WR</span></div><div><b>${pl.a.g ? f1(pl.a.kda) : '–'}</b><span>KDA</span></div><div><b>${pl.a.g}</b><span>Partidas</span></div></div>
-      </div></article>`;
-  }).join('');
-
-  const best = T.duoList.find((d) => d.g >= 3);
-  const kp = [
-    kpi('Partidas premade', ta.g, `${ta.w}V · ${ta.g - ta.w}D`, 'users'),
-    kpi('Win rate', pct(ta.wr), ta.g ? (ta.wr >= 0.5 ? 'Balance positivo' : 'Por debajo del 50%') : '', 'star', wrColor(ta.wr)),
-    kpi('KDA del equipo', f1(ta.kda, 2), 'Media de los cinco', 'swords'),
-    kpi('Duración media', ta.g ? mmss(ta.avgMins * 60) : '–', 'min:seg', 'clock'),
-    kpi('Racha actual', T.streak.n ? `${T.streak.n} ${T.streak.win ? 'V' : 'D'}` : '–', T.streak.win ? 'Victorias seguidas' : 'Derrotas seguidas', 'flame', T.streak.win ? 'var(--win)' : 'var(--loss)'),
-    kpi('Mejor dúo', best ? `${esc(pname(best.i))} + ${esc(pname(best.j))}` : '–', best ? `${pct(best.wr)} en ${best.g}` : 'Faltan datos', 'link'),
-  ].join('');
-
+  const T = S.T;
   const ins = T.insights.length ? `<div class="insights">${T.insights.slice(0, 8).map((i) => `<div class="ins ${i.kind}"><div class="ins-i">${IC[i.icon] || IC.star}</div><div><h5>${i.title}</h5><p>${i.text}</p></div></div>`).join('')}</div>` : empty();
-  const series = T.players.map((p) => ({ values: p.rad, color: acc(p.pi), fill: 0.1, width: 2, dots: false }));
-  const legend = `<div class="legend">${S.profiles.map((p, i) => `<span><i style="background:${acc(i)}"></i>${esc(p.gameName)}</span>`).join('')}</div>`;
-  const form = `<div class="form">${T.form.map((w) => `<i class="${w ? 'w' : 'l'}">${w ? 'V' : 'D'}</i>`).join('') || empty('–')}</div>`;
-  const sizes = T.sizes.map((s) => `<div class="hrow"><span>${s.n} jugadores</span>${bar(s.g ? s.wr : 0, { h: 10 })}<b style="color:${wrColor(s.wr)}">${s.g ? pct(s.wr) : '–'}</b><em>${s.g}</em></div>`).join('');
+  // el equipo comparado cifra a cifra, como el marcador: lo mejor de cada fila en dorado
+  const met = [['KDA', (a) => a.kda, (v) => f1(v, 2)], ['Muertes', (a) => a.deaths, (v) => f1(v, 1), true], ['CS/min', (a) => a.csm, (v) => f1(v, 1)], ['Daño del equipo', (a) => a.dshAvg, (v) => pct(v)], ['Participación', (a) => a.kpAvg, (v) => pct(v)], ['Visión/min', (a) => a.vspm, (v) => f1(v, 2)]];
+  const board = `<table class="sbd"><thead><tr><th></th>${S.profiles.map((p, i) => `<th>${pimg(i, 'sm')}<small>${esc(p.gameName)}</small></th>`).join('')}</tr></thead><tbody>${met.map(([label, get, fmt, low]) => { const v = T.players.map((p) => (p.a.g ? get(p.a) : null)), ok = v.filter((x) => Number.isFinite(x)), best = ok.length ? (low ? Math.min(...ok) : Math.max(...ok)) : null; return `<tr><td>${label}</td>${v.map((x) => `<td class="${x === best ? 'top' : ''}">${Number.isFinite(x) ? fmt(x) : '–'}</td>`).join('')}</tr>`; }).join('')}</tbody></table>`;
 
-  return `<div class="lineup">${lineup}</div>
-    <div class="kpis">${kp}</div>
+  return `${homeHtml()}
     <div class="grid g-ov">
       ${panel('Claves para mejorar', 'Generadas a partir de vuestras partidas', ins)}
       <div class="stack">
-        ${panel('Perfil del equipo', 'Rendimiento relativo por rol', `<div class="radar-wrap">${radar(series, { size: 330 })}</div>${legend}`)}
-        ${panel('Forma reciente', 'Últimas 10 partidas premade', form)}
-        ${panel('Win rate por tamaño de premade', 'Partidas con 2, 3, 4 o 5 de vosotros', sizes)}
+        ${panel('El equipo cifra a cifra', 'Lo mejor de cada fila, en dorado', board)}
+        ${panel('Win rate por tamaño de premade', 'Partidas con 2, 3, 4 o 5 de vosotros', sizeChart(T.sizes))}
       </div></div>`;
 }
 
@@ -140,7 +110,7 @@ export function players() {
 // ================= SINERGIAS =================
 export function synergy() {
   const T = S.T, N = S.profiles.length;
-  const heat = (c) => { if (!c.g) return 'background:rgba(255,255,255,.03)'; const wr = c.w / c.g, h = Math.max(0, Math.min(1, (wr - 0.25) / 0.5)); const hue = 5 + h * 160; return `background:hsla(${hue},65%,45%,${0.25 + Math.min(c.g, 12) / 12 * 0.5})`; };
+  const heat = (c) => { if (!c.g) return 'background:rgba(255,255,255,.03)'; const wr = c.w / c.g, d = Math.min(1, Math.abs(wr - 0.5) / 0.15), w = Math.min(c.g, 12) / 12; return `background:rgba(${wr >= 0.5 ? '10,203,230' : '232,64,87'},${(0.07 + 0.42 * d * w).toFixed(2)})`; };
   let m = `<div class="mx"><div></div>${S.profiles.map((_, j) => `<div class="mx-h">${pimg(j, 'sm')}<small>${esc(pname(j))}</small></div>`).join('')}`;
   for (let i = 0; i < N; i++) {
     m += `<div class="mx-r">${pimg(i, 'sm')}<small>${esc(pname(i))}</small></div>`;

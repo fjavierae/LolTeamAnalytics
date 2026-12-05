@@ -83,6 +83,13 @@ function byChampion(ordered, pi) {
   return { list: [...by.values()].filter((o) => o.g >= 6).sort((a, b) => b.g - a.g).slice(0, 6).map((o) => ({ ...o, wr: o.w / o.g, d: o.d / o.g, cs: o.cs / o.g })), avg };
 }
 
+// las tres debilidades que más cuestan, para las «misiones» del Inicio
+export function topWeaknesses(pi) {
+  const R = weaknesses(pi);
+  if (R.n < 12) return [];
+  return R.rows.filter((r) => !r.skip && r.cost > 0.5).sort((a, b) => b.cost - a.cost).slice(0, 3).map((r) => ({ title: r.W.title, rate: r.hit / r.n, wr: r.wr1 }));
+}
+
 // ---------- HTML ----------
 export function macroCoachHtml() {
   const pi = Math.max(0, Math.min(S.profiles.length - 1, S.mcPlayer != null ? S.mcPlayer : S.player || 0));

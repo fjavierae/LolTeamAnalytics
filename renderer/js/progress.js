@@ -1,8 +1,9 @@
-// Pestaña Progreso: evolución, comparativa, tilt/sesiones, parches, lados, mapa de muertes, visión e informe semanal
+// Pestaña Progreso: evolución, comparativa, tilt/sesiones, parches, lados, visión e informe semanal
 import { S, ROLE_NAME, esc, pct, f1, champ, cimg, pimg, pname, sampleBadge, mmss } from './core.js';
 import { queueOk } from './analytics.js';
 import { METRICS, fmt, loadGoals, evaluate, goalTitle, goalWho } from './plan.js';
 import { wrColor } from './charts.js';
+import { wrChart, trendChart } from './gfx.js';
 
 S.prog = S.prog || { pi: 0, metric: 'wr', mapP: 'all', phase: 'all' };
 const DAY = 864e5;
@@ -45,19 +46,14 @@ function evolution() {
   const tabs = S.profiles.map((p, i) => `<button class="ptab ${i === pi ? 'on' : ''}" data-prog="pi:${i}">${pimg(i, 'xs')}<span><b>${esc(p.gameName)}</b></span></button>`).join('');
   const mt = EVO.map(([k, l]) => `<button class="${metric === k ? 'on' : ''}" data-prog="metric:${k}">${l}</button>`).join('');
   if (vals.length < 3) return `<div class="ptabs">${tabs}</div><div class="seg" style="width:max-content;margin:10px 0">${mt}</div>${empty('Hacen falta al menos 3 semanas con 2+ partidas para dibujar la evolución.')}`;
-  const W = 760, H = 230, pl = 52, pr = 16, pt = 16, pb = 30, mn = Math.min(...vals), mx = Math.max(...vals), pad = (mx - mn || 1) * 0.15, lo = mn - pad, hi = mx + pad;
-  const X = (i) => pl + (i / 11) * (W - pl - pr), Y = (v) => pt + (1 - (v - lo) / (hi - lo)) * (H - pt - pb);
-  let d = '', pen = false;
-  pts.forEach((p, i) => { if (Number.isNaN(p.v)) { pen = false; return; } d += `${pen ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(p.v).toFixed(1)} `; pen = true; });
-  const grid = [lo + pad, (lo + hi) / 2, hi - pad].map((v) => `<line x1="${pl}" x2="${W - pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="rgba(255,255,255,.07)" stroke-dasharray="3 4"/><text x="${pl - 8}" y="${Y(v) + 4}" text-anchor="end" class="ax">${fmt(M, v)}</text>`).join('');
-  const xs = pts.map((p, i) => (i % 2 === 1 || i === 11 ? `<text x="${X(i)}" y="${H - 8}" text-anchor="middle" class="ax">${p.k === 0 ? 'ahora' : '−' + p.k + ' sem'}</text>` : '')).join('');
-  const dots = pts.map((p, i) => (Number.isNaN(p.v) ? '' : `<circle cx="${X(i)}" cy="${Y(p.v)}" r="${3 + Math.min(p.n, 8) * 0.35}" fill="var(--brand)"><title>${p.k === 0 ? 'Esta semana' : 'Hace ' + p.k + ' sem'}: ${fmt(M, p.v)} (${p.n} partidas)</title></circle>`)).join('');
+  const labels = pts.map((p) => (p.k === 0 ? 'ahora' : `−${p.k} sem`));
+  const graph = trendChart(labels, pts.map((p) => p.v), pts.map((p) => p.n), (v) => fmt(M, v));
   const first = vals.slice(0, Math.ceil(vals.length / 2)), last = vals.slice(-Math.ceil(vals.length / 2));
   const mean = (a) => a.reduce((s, v) => s + v, 0) / a.length, tr = mean(last) - mean(first);
   const better = M.dir === 'down' ? tr < 0 : tr > 0;
   const note = Math.abs(tr) < (M.rate ? 0.015 : 0.05) ? 'Tendencia estable.' : `Tendencia ${better ? 'positiva' : 'negativa'}: de media ${fmt(M, mean(first))} a ${fmt(M, mean(last))}.`;
   return `<div class="ptabs">${tabs}</div><div class="seg" style="width:max-content;margin:10px 0">${mt}</div>
-    <svg viewBox="0 0 ${W} ${H}" class="lchart">${grid}${xs}<path d="${d}" fill="none" stroke="var(--brand)" stroke-width="2.5" stroke-linejoin="round"/>${dots}</svg>
+    ${graph}
     <p class="hint"><b>${esc(M.label)}</b> por semana (12 semanas). ${note}</p>`;
 }
 
@@ -77,7 +73,7 @@ function sessions() {
       losses = m.win ? 0 : losses + 1;
     });
   }
-  const col = (arr, labels) => `<div class="cols short">${arr.map((x, i) => `<div class="col"><div class="col-v">${x.g ? pct(x.w / x.g) : '–'}</div><div class="col-b"><i style="height:${x.g ? Math.max(4, (x.w / x.g) * 100) : 0}%;background:${wrColor(x.w / x.g)}"></i></div><div class="col-l">${labels[i]}</div><div class="col-g">${x.g} part.</div></div>`).join('')}</div>`;
+  const col = (arr, labels) => wrChart(arr.map((x, i) => ({ label: labels[i], g: x.g, wr: x.g ? x.w / x.g : 0 })));
   const wr = (x) => (x.g ? x.w / x.g : NaN), base = wr(after[0]), tilt = after.slice(2).reduce((a, x) => ({ g: a.g + x.g, w: a.w + x.w }), { g: 0, w: 0 });
   let msg = `Sesiones detectadas: <b>${sess.length}</b> (hueco de más de 90 min entre partidas).`;
   if (tilt.g >= 8 && !Number.isNaN(base) && tilt.w / tilt.g < base - 0.08) msg += ` <b>Tilt detectado:</b> tras 2 o más derrotas seguidas ganáis ${pct(tilt.w / tilt.g)} frente a ${pct(base)} tras una victoria. Plantead parar o cambiar de plan tras la segunda derrota.`;
@@ -98,39 +94,6 @@ function patches() {
   const side = `<div class="tiles2"><div class="tile"><small>Lado azul</small><b style="color:${wrColor(tot.bw / (tot.blue || 1))}">${tot.blue ? pct(tot.bw / tot.blue) : '–'}</b><em>${tot.blue} partidas</em></div><div class="tile"><small>Lado rojo</small><b style="color:${wrColor(tot.rw / (tot.red || 1))}">${tot.red ? pct(tot.rw / tot.red) : '–'}</b><em>${tot.red} partidas</em></div></div>`;
   const tbl = rows.length ? `<table class="tbl dense"><thead><tr><th>Parche</th><th>Partidas</th><th>Win rate</th><th>Azul</th><th>Rojo</th></tr></thead><tbody>${rows.map((e) => `<tr><td>${esc(e.v)}</td><td>${e.g}</td><td><b style="color:${wrColor(e.w / e.g)}">${pct(e.w / e.g)}</b>${sampleBadge(e.w, e.g)}</td><td>${e.blue ? pct(e.bw / e.blue) : '–'}</td><td>${e.red ? pct(e.rw / e.red) : '–'}</td></tr>`).join('')}</tbody></table>` : empty();
   return side + tbl;
-}
-
-// ---------- mapa de muertes ----------
-function deathMap() {
-  const { mapP, phase } = S.prog, ms = S.matches.filter((m) => m.tl && (m.tl.v || 1) >= 2 && m.n >= 2 && queueOk(m));
-  const pts = [];
-  for (const m of ms) {
-    for (const x of m.members) {
-      if (mapP !== 'all' && x.pi !== +mapP) continue;
-      const id = m.participants.indexOf(x.p) + 1;
-      for (const k of m.tl.kills) {
-        if (k[2] !== id || k[4] == null) continue;
-        const ph = k[0] < 600 ? 0 : k[0] < 1200 ? 1 : 2;
-        if (phase !== 'all' && ph !== +phase) continue;
-        pts.push({ x: k[4], y: k[5], ph, t: k[0], side: m.us, pi: x.pi, win: m.win });
-      }
-    }
-  }
-  const tabs = `<div class="seg"><button class="${mapP === 'all' ? 'on' : ''}" data-prog="mapP:all">Todos</button>${S.profiles.map((p, i) => `<button class="${mapP === String(i) ? 'on' : ''}" data-prog="mapP:${i}">${esc(p.gameName.slice(0, 10))}</button>`).join('')}</div>
-    <div class="seg"><button class="${phase === 'all' ? 'on' : ''}" data-prog="phase:all">Toda la partida</button><button class="${phase === '0' ? 'on' : ''}" data-prog="phase:0">0–10 min</button><button class="${phase === '1' ? 'on' : ''}" data-prog="phase:1">10–20</button><button class="${phase === '2' ? 'on' : ''}" data-prog="phase:2">20+</button></div>`;
-  if (!ms.length) return `<div class="mapctl">${tabs}</div>${empty(S.tl && S.tl.running ? 'Descargando las posiciones de las partidas… (se completa tras la sincronización)' : 'Aún no hay datos de posición: se descargan con las timelines (tras sincronizar el historial).')}`;
-  const col = ['#f59e0b', '#f85149', '#a855f7'];
-  const dots = pts.map((p) => `<i style="left:${(p.x / 14870) * 100}%;top:${(1 - p.y / 14870) * 100}%;background:${col[p.ph]}" title="${mmss(p.t)} · ${esc(pname(p.pi))}"></i>`).join('');
-  // zonas: mitad propia / río / mitad rival (diagonal del mapa)
-  const zone = { own: 0, river: 0, rival: 0 };
-  for (const p of pts) {
-    const s = p.x + p.y - 14870, mine = p.side === 100 ? -s : s; // positivo = mitad propia
-    if (Math.abs(s) < 2200) zone.river++; else if (mine > 0) zone.own++; else zone.rival++;
-  }
-  const n = pts.length || 1;
-  const txt = pts.length >= 15 ? `<b>${pct(zone.rival / n)}</b> de las muertes ocurren en la mitad del mapa rival, <b>${pct(zone.river / n)}</b> en el río y <b>${pct(zone.own / n)}</b> en vuestra mitad.${zone.rival / n > 0.45 ? ' Morís mucho en territorio enemigo: revisad la visión y cuándo os adelantáis.' : ''}` : 'Pocas muertes con estos filtros para sacar conclusiones.';
-  return `<div class="mapctl">${tabs}</div><div class="mapwrap"><div class="mapbox"><img src="https://ddragon.leagueoflegends.com/cdn/${S.ver || '16.23.1'}/img/map/map11.png" alt="Mapa">${dots}</div>
-    <div class="mapside"><div class="legend"><span><i style="background:#f59e0b"></i>0–10 min</span><span><i style="background:#f85149"></i>10–20 min</span><span><i style="background:#a855f7"></i>20+ min</span></div><p class="hint" style="margin-top:12px"><b>${pts.length}</b> muertes de ${ms.length} partidas.<br>${txt}</p></div></div>`;
 }
 
 // ---------- visión ----------
@@ -177,6 +140,5 @@ export function progressView() {
     ${panel('Ahora vs hace 30 días', 'Comparativa por jugador', compare())}
     ${panel('Evolución semanal', 'Cómo cambian tus números semana a semana', evolution())}
     <div class="grid g2">${panel('Sesiones y tilt', 'Cómo rendís según la duración de la sesión y las derrotas seguidas', sessions())}${panel('Parches y lados', 'Rendimiento del equipo por parche y por lado del mapa', patches())}</div>
-    ${panel('Mapa de muertes', 'Dónde y cuándo morís (partidas premade con posición)', deathMap())}
     ${panel('Visión', 'Wards por fase de la partida', vision())}`;
 }
