@@ -286,7 +286,7 @@ export function explainPick(st, side, o) {
 
 export function bestRoleFor(st, side, id) {
   const me = st.picks[side], foe = st.picks[other(side)], roles = openRoles(me), z0 = scoreLogit(side, me, foe);
-  const fit = roles.filter((i) => fits(id, ROLES[i]));
+  const real = roles.filter((i) => canPlay(id, i)), fit = real.length ? real : roles.filter((i) => fits(id, ROLES[i]));
   return (fit.length ? fit : roles).map((i) => { const t = [...me]; t[i] = id; return { i, s: scoreLogit(side, t, foe) - z0 }; }).sort((a, b) => b.s - a.s)[0].i;
 }
 export function scorePick(st, side, id, role) {

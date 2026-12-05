@@ -2,7 +2,7 @@
 // con un modelo calibrado en partidas profesionales (se muestra su fiabilidad real).
 import { S, ROLES, ROLE_NAME, esc, pct, f1, champ, cimg, pname, roleGlyph, coachImg } from './core.js';
 import { champProfile } from './analytics.js';
-import { planNameOf, SEQ, other, rngFrom, newState, apply, aiBan, aiPick, pickOptions, explainPick, banHints, scorePick, bestRoleFor, evalDraft, review, fits, bestAssignment, swapRoles, modelReady } from './duelai.js';
+import { planNameOf, SEQ, other, rngFrom, newState, apply, aiBan, aiPick, pickOptions, explainPick, banHints, scorePick, bestRoleFor, evalDraft, review, fits, bestAssignment, swapRoles, modelReady, canPlay } from './duelai.js';
 import { PAIR_NAME } from './promodel.js';
 import { wrColor } from './charts.js';
 import { evaluatePlans, styleOf, advantage, planName, planIcon, nonsenseOf } from './plans.js';
@@ -85,9 +85,9 @@ function aiMove() {
   }
 }
 function fallbackPick(st, side) {
-  const un = unavailable(), role = st.picks[side].findIndex((x) => !x);
-  const c = Object.values(S.champs).find((x) => !un.has(x.key) && fits(x.key, ROLES[role])) || Object.values(S.champs).find((x) => !un.has(x.key));
-  return { id: c.key, role };
+  const un = unavailable(), open = ROLES.map((_, r) => r).filter((r) => !st.picks[side][r]), free = Object.values(S.champs).filter((x) => !un.has(x.key));
+  for (const role of open) { const c = free.find((x) => canPlay(x.key, role)); if (c) return { id: c.key, role }; }
+  return { id: free[0].key, role: open[0] };
 }
 function humanChoose(id) {
   const st = D.st, a = actor();
