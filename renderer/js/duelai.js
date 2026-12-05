@@ -3,7 +3,7 @@
 import { S, ROLES, ROLE_NAME, champ } from './core.js';
 import { roleFits } from './analytics.js';
 import { PAIRS, PAIR_NAME } from './promodel.js';
-import { evaluatePlans, planContribution, planFit, styleOf, coverage, PLAN_KEYS } from './plans.js';
+import { evaluatePlans, planContribution, planFit, styleOf, advantage, coverage, PLAN_KEYS } from './plans.js';
 import { comboGain } from './wombo.js';
 import { hasRoomFor, canPlay } from './roomfit.js';
 import { ogShares, ogLaneList, ogLane } from './opggdata.js';
@@ -84,7 +84,11 @@ const bestPlan = (team, foe) => evaluatePlans(team, foe, []).best;
 export const INITIAL_PICKS = 3;
 export function currentPlan(team, foe, initial) {
   const n = team.filter(Boolean).length;
-  if (initial && n < INITIAL_PICKS) return initial;
+  if (initial && n < INITIAL_PICKS) {
+    // se mantiene el estilo inicial salvo que el rival ya enseñe uno que le gana: entonces se adapta antes de comprometerse
+    const E = styleOf(foe);
+    return E && advantage(initial, E.key) < 0 ? bestPlan(team, foe).key : initial;
+  }
   return n >= 2 ? bestPlan(team, foe).key : initial || null;
 }
 // la IA draftea por composición: encaje con su plan, cómo se lleva con el del rival y que no le falten piezas básicas
@@ -96,7 +100,10 @@ export function compBonus(team, foe, initial) {
   const n = team.filter(Boolean).length;
   if (n < 1) return 0;
   const pieces = balance(team) / 25;
-  if (initial && n < INITIAL_PICKS) return (9 * planFit(initial, team).fit) / 25 + pieces; // aún se juega al estilo inicial
+  if (initial && n < INITIAL_PICKS) { // aún se juega al estilo inicial, o al que lo sustituye si el rival lo contrarresta
+    const plan = currentPlan(team, foe, initial), E = styleOf(foe);
+    return (9 * planFit(plan, team).fit + 2.5 * (E ? advantage(plan, E.key) : 0)) / 25 + pieces;
+  }
   if (n < 2) return pieces;
   const b = bestPlan(team, foe);
   return (9 * b.fit + 2.5 * b.adv) / 25 + pieces;

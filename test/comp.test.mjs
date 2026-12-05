@@ -165,3 +165,15 @@ test('IA: primero encaja en la composición y entre esos gana la mejor línea', 
   const best = AI.pickOptions(st, 'blue', { sanity: true, roles: [0], initial: 'engage' })[0];
   assert.equal(best.id, 1101, 'entre los que encajan, el de mejor línea');
 });
+
+test('IA: mantiene su estilo inicial salvo que el rival ya enseñe uno que le gana', async () => {
+  const AI = await import('../renderer/js/duelai.js'), PL = await import('../renderer/js/plans.js');
+  S.prof = {}; S.og = { data: null };
+  mk(1201, 'Jayce', ['Fighter']); mk(1202, 'Ziggs', ['Mage']); mk(1203, 'Varus', ['Marksman']); mk(1204, 'Xerath', ['Mage']);
+  const poke = [1201, null, 1202, 1203, null];
+  assert.equal(PL.styleOf(poke).key, 'poke');
+  assert.equal(AI.currentPlan([null, null, null, null, null], [null, null, null, null, null], 'poke'), 'poke');
+  assert.notEqual(AI.currentPlan([null, null, null, null, null], poke, 'poke') , undefined);
+  const against = AI.currentPlan([null, null, null, null, null], poke, 'protect'); // el poke gana a proteger al carry
+  assert.notEqual(against, 'protect');
+});
