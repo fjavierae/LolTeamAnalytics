@@ -78,7 +78,7 @@ export function routine(p) {
   if (role === 'JUNGLE') add('smite', 'juegas jungla: los objetivos se deciden aquí');
   if (role === 'BOTTOM') add('kite', 'juegas ADC: pegar sin dejar de moverte es tu trabajo');
   if (role === 'UTILITY') add('aim', 'juegas support: precisión y minimapa');
-  if (role === 'MIDDLE' || role === 'TOP') add('lasthit', 'tu línea vive del farmeo');
+  if (role === 'MIDDLE' || role === 'TOP') { add('lasthit', 'tu línea vive del farmeo'); add('tower', 'cuando te empujan, el farmeo bajo torre marca la diferencia'); }
   add('dodge', 'esquivar sirve en cualquier posición');
   add('aim', 'ratón y vistazos al minimapa');
   add('react', 'calentamiento rápido');

@@ -77,9 +77,10 @@ Menú lateral, todo a la vista:
 
 ### Minijuegos de entrenamiento
 
-- Seis ejercicios: **esquivar**, **kiteo**, **último golpe**, **puntería y minimapa**, **castigo** y **reacción**, con diez niveles (la reacción no tiene) y el alcance, velocidad y daño reales del campeón que elijas. La idea sigue a entrenadores como Skill Gap; el código y las reglas son propios y aproximados, no replican el motor del juego.
+- Siete ejercicios: **esquivar**, **kiteo**, **último golpe**, **farmeo bajo torre**, **puntería y minimapa**, **castigo** y **reacción**, con diez niveles (la reacción no tiene) y el alcance, velocidad y daño base del campeón que elijas.
+- Súbditos y torre usan los valores de la primera oleada (vida, daño, velocidad de ataque, alcance, proyectiles, % que quita cada disparo de torre, oleadas cada 30 s y cañón cada tres), tomados de la [wiki oficial](https://wiki.leagueoflegends.com/en-us/Minion) y CommunityDragon en diciembre de 2026. No incluyen las mejoras posteriores de los súbditos, las runas ni los objetos. El Castigo usa 1000 en el Heraldo y 1400 en el Barón. La idea sigue a entrenadores como Skill Gap; el código y las reglas son propios y aproximados, no replican el motor del juego.
 - **Rutina del día** a partir de tus partidas (muertes, súbditos por minuto, posición) y **ranking del grupo** sin servidor: cada uno copia su código de marcas y los demás lo importan.
-- **Personajes en 3D (opcional)**: deja archivos `.glb` con el nombre del campeón (`ashe.glb`, `renekton.glb`…) en la carpeta `personajes` junto al código, en `%APPDATA%\Premade Analytics\personajes` o junto al portable. No van en el repositorio ni en el instalador.
+- **Modelos 3D (opcional)**: archivos `.glb` con el nombre del campeón (`ashe.glb`, `renekton.glb`…) en la carpeta `personajes`, y súbditos (`melee_minion_-_order.glb`…), torres, Barón y Heraldo en `elementos`; junto al código, en `%APPDATA%\Premade Analytics` o junto al portable. Si hay modelos de campeones, los minijuegos solo ofrecen esos. No van en el repositorio ni en el instalador.
 
 ### Grabación (opcional, activada por defecto)
 

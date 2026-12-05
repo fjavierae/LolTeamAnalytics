@@ -1,30 +1,31 @@
 // Entrenamiento: menú de minijuegos, rutina recomendada, ranking del grupo y la partida a pantalla completa.
 import { S, esc, champ, champIcon, cimg, coachImg, ago, pname } from './core.js';
-import { GAMES, W, H, MINIMAP, SMITE, createGame, champKit } from './gymsim.js';
-import { createStage, matchModels, SIN, COS, HEIGHT } from './gym3d.js';
+import { GAMES, W, H, MINIMAP, MINION, TURRET, turretAd, createGame, champKit } from './gymsim.js';
+import { createStage, matchModels, matchElements, SIN, COS, HEIGHT } from './gym3d.js';
 import { load, addRun, bestOf, nextLevel, ranking, shareCode, importCode, routine } from './gymdata.js';
 
 S.gym = S.gym || { sel: 'dodge', lv: {}, champ: null, msg: '' };
 const G = S.gym;
 // qué campeones tienen modelo 3D en la carpeta local
 function models() {
-  if (!G.models && !G.asking && window.api && window.api.modelList) { G.asking = true; window.api.modelList().then((f) => { G.models = matchModels(f || [], S.champs); G.asking = false; repaint(); }).catch(() => { G.models = {}; G.asking = false; }); }
+  if (!G.models && !G.asking && window.api && window.api.modelList) { G.asking = true; window.api.modelList().then((f) => { G.models = matchModels(f || [], S.champs); G.elements = matchElements(f || []); G.asking = false; repaint(); }).catch(() => { G.models = {}; G.asking = false; }); }
   return G.models || {};
 }
 export const gymPlayer = () => (S.me != null && S.profiles[S.me] ? pname(S.me) : 'Yo');
 const mine = () => (S.me != null && S.T && S.T.players ? S.T.players[S.me] : null);
-const scoreText = (g, r) => (g === 'lasthit' ? `${r.score}%` : g === 'react' ? `${r.score} ms` : g === 'smite' ? `${r.score}/8` : `${r.score} ${GAMES[g].unit}`);
+const scoreText = (g, r) => (g === 'lasthit' || g === 'tower' ? `${r.score}%` : g === 'react' ? `${r.score} ms` : g === 'smite' ? `${r.score}/8` : `${r.score} ${GAMES[g].unit}`);
 const markText = (g, r) => (GAMES[g].flat ? scoreText(g, r) : `Nivel ${r.lv}${r.pass ? ' superado' : ''} · ${scoreText(g, r)}`);
 const statsOf = (id) => (champ(id) && champ(id).stats) || null;
 
+// si hay modelos 3D, solo se ofrecen esos campeones; sin carpeta de modelos, todos (con su icono)
 function champList(g) {
-  return Object.values(S.champs).filter((c) => !GAMES[g].ranged || champKit(c.stats).ranged).sort((a, b) => a.name.localeCompare(b.name, 'es'));
+  const all = Object.values(S.champs).filter((c) => !GAMES[g].ranged || champKit(c.stats).ranged).sort((a, b) => a.name.localeCompare(b.name, 'es'));
+  const m = models(), with3d = all.filter((c) => m[c.key]);
+  return with3d.length ? with3d : all;
 }
 function champFor(g) {
-  const ok = (id) => id && S.champs[id] && (!GAMES[g].ranged || champKit(statsOf(id)).ranged);
-  const p = mine();
-  const m = models(), with3d = champList(g).find((c) => m[c.key]);
-  return [G.champ, p && m[p.main] ? p.main : null].find(ok) || (ok(22) && m[22] ? 22 : with3d && with3d.key) || (p && ok(p.main) ? p.main : ok(22) ? 22 : champList(g)[0].key);
+  const list = champList(g), has = (id) => !!id && list.some((c) => c.key === id), p = mine();
+  return [G.champ, p && p.main, 22].find(has) || list[0].key;
 }
 const levelFor = (g, runs) => (GAMES[g].flat ? 1 : G.lv[g] || nextLevel(runs, g, gymPlayer()));
 
@@ -46,7 +47,7 @@ export function gymView() {
   }).join('');
   const cid = game.champ ? champFor(sel) : null;
   const levels = game.flat ? '' : `<h4 class="sub-h">Nivel</h4><div class="seg wrap">${Array.from({ length: 10 }, (_, i) => `<button class="${lv === i + 1 ? 'on' : ''}" data-gym="lv:${i + 1}">${i + 1}</button>`).join('')}</div>`;
-  const pickC = cid ? `<h4 class="sub-h">Campeón <small>(usa su alcance, velocidad de movimiento y de ataque reales)</small></h4><div class="gy-ch">${cimg(cid, 'md')}<select class="sel" data-gymsel="champ">${champList(sel).sort((a, b) => !!models()[b.key] - !!models()[a.key]).map((c) => `<option value="${c.key}" ${c.key === cid ? 'selected' : ''}>${esc(c.name)}${models()[c.key] ? ' · 3D' : ''}</option>`).join('')}</select></div>` : '';
+  const pickC = cid ? `<h4 class="sub-h">Campeón <small>(usa su alcance, velocidad de movimiento y de ataque reales)</small></h4><div class="gy-ch">${cimg(cid, 'md')}<select class="sel" data-gymsel="champ">${champList(sel).map((c) => `<option value="${c.key}" ${c.key === cid ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div>` : '';
   const hist = d.runs.filter((r) => r.p === me && r.g === sel).slice(-8).reverse();
   const setup = `<section class="panel gy-setup"><header><h3>${game.name}</h3><span>${game.short}</span></header>${levels}${pickC}<p class="hint"><b>Controles:</b> ${game.keys} · Esc: salir · R: repetir</p><button class="btn primary big" data-gym="play">Jugar</button>
     ${hist.length ? `<h4 class="sub-h">Tus últimos intentos</h4><table class="tbl dense"><tbody>${hist.map((r) => `<tr><td>${ago(r.t)}</td><td>${GAMES[sel].flat ? '' : `Nivel ${r.lv}`}</td><td>${scoreText(sel, r)}</td><td class="${r.pass ? 'up' : 'dn'}">${r.pass ? 'Superado' : 'No superado'}</td></tr>`).join('')}</tbody></table>` : ''}</section>`;
@@ -78,7 +79,7 @@ const repaint = () => { if (S.view === 'gym' && S.render) S.render(true); };
 
 // ---------- partida ----------
 let P = null;
-const MOVES = new Set(['dodge', 'kite', 'lasthit']);
+const MOVES = new Set(['dodge', 'kite', 'lasthit', 'tower']);
 const img = (src) => { const i = new Image(); i.src = src; return i; };
 
 export function startPlay() {
@@ -147,17 +148,20 @@ function finish() {
 }
 
 // ---------- personajes en 3D ----------
-const USE3D = new Set(['dodge', 'kite', 'lasthit']);
+const TALL = { melee: 90, caster: 85, siege: 110, turret: 340, baron: 380, herald: 280 };
 function setup3d(canvas) {
-  const m = models();
-  if (!USE3D.has(P.id) || !window.LTA3 || !m[P.cid]) return;
+  const m = models(), E = G.elements;
+  const champGame = ['dodge', 'kite', 'lasthit', 'tower'].includes(P.id) && !!m[P.cid], objGame = P.id === 'smite' && E && (E.baron || E.herald);
+  if (!window.LTA3 || !(champGame || objGame)) return;
   try { P.stage = createStage(canvas); } catch (e) { console.warn('sin 3D', e.message); return; }
   canvas.hidden = false;
   // los que persiguen son modelos cuerpo a cuerpo
   P.foeFiles = Object.entries(m).filter(([k]) => !champKit(statsOf(+k)).ranged).map(([, f]) => f);
-  P.myFile = m[P.cid]; P.foeOf = new WeakMap(); P.foeN = Math.floor(Math.random() * 12);
+  P.myFile = champGame ? m[P.cid] : null; P.foeOf = new WeakMap(); P.foeN = Math.floor(Math.random() * 12);
+  const farmGame = P.id === 'lasthit' || P.id === 'tower';
+  const files = [P.myFile, ...(P.id === 'kite' ? P.foeFiles : []), ...(farmGame && E ? [...Object.values(E.chaos), ...(P.id === 'tower' ? [E.turret] : Object.values(E.order))] : []), ...(objGame ? [E.baron, E.herald] : [])].filter(Boolean);
   const run = P; P.loading = true;
-  P.stage.preload([P.myFile, ...(P.id === 'kite' ? P.foeFiles : [])]).then(() => { run.loading = false; });
+  P.stage.preload(files).then(() => { run.loading = false; });
 }
 function motion(key, x, y) {
   const q = P.prev.get(key); P.prev.set(key, { x, y });
@@ -165,8 +169,26 @@ function motion(key, x, y) {
 }
 function actors(dt) {
   if (!P.stage) return;
-  const s = P.sim, p = s.me, list = [], mv = motion('me', p.x, p.y), moving = Math.hypot(mv.dx, mv.dy) > 0.5, a = s.atk;
+  const s = P.sim, E = G.elements || {};
+  if (P.id === 'smite') {
+    const o = s.obj || { id: 'herald' }, file = E[o.id];
+    P.stage.sync(file ? [{ key: o.id, file, x: W / 2, y: H / 2 + 210, h: TALL[o.id], state: s.state === 'fight' ? 'attack' : 'idle', dur: 1.4 }] : [], dt);
+    if (s.state === 'fight') P.stage.loop(o.id);
+    return;
+  }
+  const p = s.me, list = [], mv = motion('me', p.x, p.y), moving = Math.hypot(mv.dx, mv.dy) > 0.5, a = s.atk;
   const aiming = a && a.target && (a.wind > 0 || (!moving && a.cd > 0));
+  if (s.minions) {
+    for (const u of s.allies.concat(s.minions)) {
+      const file = (E[u.team] || {})[u.type], key = `m${u.id}`;
+      if (!file) continue;
+      const t = u.target, busy = !u.moving && t && (u.wind > 0 || u.cd > 0);
+      list.push({ key, file, x: u.x, y: u.y, h: TALL[u.type], fx: t ? t.x : u.x + (u.team === 'order' ? 10 : -10), fy: t ? t.y : u.y, state: u.moving ? 'run' : busy ? 'attack' : 'idle', dur: 1 / MINION[u.type].as });
+      u.model = key;
+    }
+    const T = s.turret;
+    if (T && E.turret) { list.push({ key: 'turret', file: E.turret, x: T.x, y: T.y, h: TALL.turret, fx: T.target ? T.target.x : T.x + 10, fy: T.target ? T.target.y : T.y + 6, state: T.target ? 'attack' : 'idle', dur: 1 / TURRET.as }); T.model = 'turret'; }
+  }
   list.push({ key: 'me', file: P.myFile, x: p.x, y: p.y, fx: aiming ? a.target.x : moving ? p.x + mv.dx * 10 : null, fy: aiming ? a.target.y : p.y + mv.dy * 10, state: aiming ? 'attack' : moving ? 'run' : 'idle', dur: a ? a.period : 0 });
   if (P.id === 'kite' && P.foeFiles.length) for (const f of s.foes) {
     if (!P.foeOf.has(f)) { const n = P.foeN++; P.foeOf.set(f, { key: `foe${n}`, file: P.foeFiles[n % P.foeFiles.length] }); }
@@ -175,6 +197,7 @@ function actors(dt) {
     f.model = o.key;
   }
   P.stage.sync(list, dt);
+  if (s.minions) for (const x of list) if (x.state === 'attack') P.stage.loop(x.key);
 }
 const solid = (key) => !!(P.stage && key && P.stage.ready(key));
 const top = HEIGHT * COS; // cuánto sube en pantalla la cabeza de un personaje
@@ -226,16 +249,31 @@ const DRAW = {
     hearts(x, s.lives); clock(x, s); flashText(x, s); text(x, `Básicos ${s.hits} / ${s.goal}`, W - 30, 40, 30, s.hits >= s.goal ? '#5fd38d' : '#f0e6d2', 'right');
   },
   lasthit(x, s) {
-    for (const m of s.minions) {
-      circle(x, m, m.r, m.caster ? '#6b2a52' : '#7a1f28', s.atk.target === m ? '#ffd9a0' : '#e0575b', 4);
-      bar(x, m.x, m.y - m.r - 20, 90, m.hp / m.max, s.marks && m.hp <= s.ad ? '#e8c86a' : '#e0575b');
-      if (s.marks) { x.fillStyle = '#fff'; x.fillRect(m.x - 45 + 90 * Math.min(1, s.ad / m.max), m.y - m.r - 22, 2, 13); }
-      circle(x, { x: m.x + 130, y: m.y }, 22, '#1f4d7a', '#5b9cf6', 3); // quien le está pegando
+    const unit = (m, ally) => {
+      const three = solid(m.model), col = s.atk.target === m ? '#ffd9a0' : ally ? '#5b9cf6' : '#e0575b', tall = TALL[m.type] * COS;
+      if (three) ring(x, m, m.r * 0.7, `${col}99`, s.atk.target === m ? 5 : 2); else circle(x, m, m.r * 0.65, ally ? '#1f4d7a' : '#7a1f28', col, 4);
+      const y = m.y - (three ? tall + 14 : m.r + 12), w = m.type === 'siege' ? 110 : 84;
+      bar(x, m.x, y, w, m.hp / m.max, !ally && s.marks && m.hp <= s.ad ? '#e8c86a' : ally ? '#4f8fe0' : '#e0575b');
+      if (!ally && s.marks) { x.fillStyle = '#fff'; x.fillRect(m.x - w / 2 + w * Math.min(1, s.ad / m.max), y - 2, 2, 13); }
+    };
+    const T = s.turret;
+    if (T) {
+      ring(x, T, TURRET.range + T.r, '#5b9cf633', 3);
+      if (!solid(T.model)) circle(x, T, T.r, '#1f3a63', '#5b9cf6', 5);
+      bar(x, T.x, T.y - (solid(T.model) ? TALL.turret * COS + 16 : T.r + 20), 190, T.hp / T.max, '#4f8fe0');
+      if (T.target) { x.beginPath(); x.moveTo(T.x, T.y - 120); x.lineTo(T.target.x, T.target.y - 20); x.strokeStyle = '#e8c86a33'; x.lineWidth = 3; x.stroke(); }
     }
-    drawMe(x, s); for (const q of s.shots) circle(x, q, 9, '#e8c86a');
+    for (const m of s.allies) unit(m, true);
+    for (const m of s.minions) unit(m, false);
+    drawMe(x, s);
+    for (const b of s.bolts) circle(x, { x: b.x, y: b.y - 30 }, b.team === 'tower' ? 15 : 7, b.team === 'tower' ? '#ffe9a8' : b.team === 'order' ? '#8cc0ff' : '#ff9a8c');
+    for (const q of s.shots) circle(x, { x: q.x, y: q.y - 30 }, 9, '#e8c86a');
     clock(x, s); text(x, `${s.cs} rematados · ${s.rate()}% (objetivo ${s.goal}%)`, W - 30, 40, 30, s.rate() >= s.goal ? '#5fd38d' : '#f0e6d2', 'right');
-    if (s.marks) text(x, 'Niveles 1 a 3: la marca blanca de la barra es tu daño', 30, H - 34, 22, '#9aa0ad', 'left');
+    text(x, `Oleada ${s.wave} · oro ${s.gold}`, 30, 40, 28, '#f0e6d2', 'left');
+    if (T) text(x, `Torre exterior: ${turretAd(30 + s.t)} de daño · un disparo quita 45% a un melé, 70% a un mago y 14% al cañón`, 30, H - 34, 22, '#9aa0ad', 'left');
+    else if (s.marks) text(x, 'Niveles 1 a 3: la marca blanca de la barra es tu daño', 30, H - 34, 22, '#9aa0ad', 'left');
   },
+  tower(x, s) { DRAW.lasthit(x, s); },
   aim(x, s) {
     for (const t of s.targets) {
       const left = 1 - t.age / t.life, over = Math.hypot(t.x - s.mouse.x, t.y - s.mouse.y) <= t.r;
@@ -254,16 +292,17 @@ const DRAW = {
     clock(x, s); text(x, `Dianas ${s.hits} · minimapa ${s.seen}`, 30, 40, 30, '#f0e6d2', 'left');
   },
   smite(x, s) {
-    const c = { x: W / 2, y: H / 2 + 40 };
-    circle(x, c, 170, '#2b1840', '#a06bd6', 6); text(x, 'Objetivo', c.x, c.y, 34, '#cdb4ee');
+    const c = { x: W / 2, y: H / 2 + 210 }, o = s.obj;
+    if (!o || !solid(o.id)) { circle(x, { x: c.x, y: H / 2 + 60 }, 160, '#2b1840', '#a06bd6', 6); text(x, o ? o.name : 'Objetivo', c.x, H / 2 + 60, 34, '#cdb4ee'); } else ring(x, c, 170, '#a06bd6aa', 5);
     if (s.round) {
-      const w = 900, px = W / 2 - w / 2, py = 190;
-      x.fillStyle = '#000a'; x.fillRect(px, py, w, 46); x.fillStyle = s.hp <= SMITE ? '#e8c86a' : '#a02f3a'; x.fillRect(px + 3, py + 3, (w - 6) * (s.hp / s.max), 40);
+      const w = 900, px = W / 2 - w / 2, py = 150;
+      x.fillStyle = '#000a'; x.fillRect(px, py, w, 46); x.fillStyle = s.hp <= s.smite ? '#e8c86a' : '#a02f3a'; x.fillRect(px + 3, py + 3, (w - 6) * (s.hp / s.max), 40);
       text(x, `${Math.round(s.hp)} / ${s.max}`, W / 2, py + 23, 26);
-      if (s.level <= 3) { x.fillStyle = '#fff'; x.fillRect(px + 3 + (w - 6) * (SMITE / s.max), py - 6, 3, 58); }
+      text(x, o.name, W / 2, py - 30, 28, '#cdb4ee');
+      if (s.level <= 3) { x.fillStyle = '#fff'; x.fillRect(px + 3 + (w - 6) * (s.smite / s.max), py - 6, 3, 58); }
     }
-    if (s.state === 'wait' && s.msg) text(x, s.msg, W / 2, 300, 34, s.ok ? '#5fd38d' : '#e0575b');
-    text(x, `Ronda ${Math.max(1, s.round)} / ${s.ROUNDS} · conseguidos ${s.won}`, W / 2, 60, 32); text(x, `Castigo: ${SMITE} de daño (D o F)`, W / 2, H - 40, 26, '#e8c86a');
+    if (s.state === 'wait' && s.msg) text(x, s.msg, W / 2, 250, 34, s.ok ? '#5fd38d' : '#e0575b');
+    text(x, `Ronda ${Math.max(1, s.round)} / ${s.ROUNDS} · conseguidos ${s.won}`, W / 2, 50, 32); text(x, `Castigo: ${s.smite || 1000} de daño (D o F)`, W / 2, H - 40, 26, '#e8c86a');
   },
   react(x, s) {
     x.fillStyle = s.state === 'go' ? '#14532d' : '#4a1520'; x.fillRect(0, 0, W, H);

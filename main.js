@@ -483,8 +483,8 @@ ipcMain.handle('champ:get', async (_e, id) => {
     return { ok: true, data };
   } catch (e) { return { ok: false, message: String(e.message || e) }; }
 });
-// ---- modelos 3D de los minijuegos: .glb que el usuario deja en una carpeta «personajes» (no se descargan ni se distribuyen) ----
-const modelDirs = () => [path.join(__dirname, 'personajes'), path.join(udata(), 'personajes'), process.env.PORTABLE_EXECUTABLE_DIR && path.join(process.env.PORTABLE_EXECUTABLE_DIR, 'personajes')].filter(Boolean);
+// ---- modelos 3D de los minijuegos: .glb que el usuario deja en las carpetas «personajes» y «elementos» (no se descargan ni se distribuyen) ----
+const modelDirs = () => [__dirname, udata(), process.env.PORTABLE_EXECUTABLE_DIR].filter(Boolean).flatMap((d) => [path.join(d, 'personajes'), path.join(d, 'elementos')]);
 function modelFiles() {
   const out = new Map();
   for (const d of modelDirs()) { try { for (const f of fs.readdirSync(d)) if (/\.glb$/i.test(f) && !out.has(f)) out.set(f, path.join(d, f)); } catch { /* carpeta que no existe */ } }
@@ -646,8 +646,8 @@ if (process.env.LTA_SHOT) {
         if (v === 'matches') await wc().executeJavaScript(`document.querySelector('.mrow')?.click()`);
         if (v === 'gym') { // cada minijuego unos segundos en marcha
           fs.writeFileSync(path.join(out, 'gym_menu.png'), (await win.capturePage()).toPNG());
-          for (const g of ['dodge', 'kite', 'lasthit', 'aim', 'smite', 'react']) {
-            win.focus(); await wc().executeJavaScript(`document.querySelector('[data-gym="sel:${g}"]').click(); document.querySelector('[data-gym="play"]').click()`); await sleep(g === 'react' ? 4000 : 6500);
+          for (const g of ['dodge', 'kite', 'lasthit', 'tower', 'aim', 'smite', 'react']) {
+            win.focus(); await wc().executeJavaScript(`document.querySelector('[data-gym="sel:${g}"]').click(); document.querySelector('[data-gym="play"]').click()`); await sleep(g === 'react' ? 4000 : g === 'lasthit' ? 16000 : g === 'tower' ? 13000 : 7000);
             fs.writeFileSync(path.join(out, `gym_${g}.png`), (await win.capturePage()).toPNG());
             if (g === 'dodge') { await sleep(14000); fs.writeFileSync(path.join(out, 'gym_end.png'), (await win.capturePage()).toPNG()); }
             await wc().executeJavaScript(`document.querySelector('.gy-ov [data-x="quit"]')?.click()`); await sleep(300);

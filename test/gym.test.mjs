@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame, GAMES, SMITE, champKit } from '../renderer/js/gymsim.js';
+import { createGame, GAMES, MINION, turretAd, waveOf, champKit } from '../renderer/js/gymsim.js';
 
 const store = new Map();
 globalThis.localStorage = { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)) };
@@ -10,7 +10,7 @@ const run = (g, secs, each) => { for (let t = 0; t < secs && !g.done; t += 1 / 6
 
 test('entrenamiento: todos los juegos terminan en los diez niveles y dan resultado', () => {
   for (const id of Object.keys(GAMES)) for (const level of [1, 5, 10]) {
-    const g = run(createGame(id, { level, rng: seeded(level + 3) }), 150, id === 'react' ? (s) => { if (s.state === 'go' && s.since > 0.2) s.input({ type: 'key' }); } : null);
+    const g = run(createGame(id, { level, rng: seeded(level + 3) }), 200, id === 'react' ? (s) => { if (s.state === 'go' && s.since > 0.2) s.input({ type: 'key' }); } : null);
     assert.ok(g.done, `${id} ${level}`);
     const r = g.result();
     assert.ok(Number.isFinite(r.score) && r.lines.length, id);
@@ -21,7 +21,7 @@ test('entrenamiento: todos los juegos terminan en los diez niveles y dan resulta
 test('entrenamiento: moverse cancela el básico y rematar cuenta como súbdito', () => {
   const g = createGame('lasthit', { level: 1, rng: seeded() });
   run(g, 1);
-  const m = g.minions[0]; m.hp = 10; m.next = 99;
+  const m = g.minions[0]; Object.assign(m, { x: g.me.x + 200, y: g.me.y, hp: 10, cd: 99 }); g.minions = [m]; g.allies = []; g.queue = [];
   g.input({ type: 'move', x: m.x, y: m.y });
   g.step(1 / 60);
   assert.ok(g.atk.wind > 0);
@@ -38,7 +38,7 @@ test('entrenamiento: castigar pronto pierde el objetivo y a tiempo lo roba', () 
   g.input({ type: 'key', key: 'd' });
   assert.equal(g.won, 0); assert.equal(g.state, 'wait');
   run(g, 2);
-  g.hp = SMITE; g.nextHit = 9; g.step(1 / 60); g.input({ type: 'key', key: 'f' });
+  g.hp = g.smite; g.nextHit = 9; g.step(1 / 60); g.input({ type: 'key', key: 'f' });
   assert.equal(g.won, 1);
 });
 
@@ -69,4 +69,18 @@ test('entrenamiento: modelos 3D por nombre de archivo y animaciones de cada camp
   assert.equal(M.pickClip(['Spell2_To_Run', 'Run_Haste', 'Run.anm'], 'run'), 'Run.anm');
   assert.equal(M.pickClip(['Idle1_In', 'Camille_Idle1.anm', 'Idle_Loop'], 'idle'), 'Idle_Loop');
   assert.equal(M.pickClip(['Spell1_Attack1_To_Idle', 'Spell1_Attack1', 'Attack1_ToIdle'], 'attack'), 'Spell1_Attack1');
+});
+
+test('entrenamiento: súbditos, torre y objetivos con los datos oficiales', async () => {
+  assert.deepEqual([turretAd(0), turretAd(30), turretAd(90), turretAd(810), turretAd(2000)], [182, 194, 206, 350, 350]);
+  assert.equal(waveOf(1).includes('siege'), false); assert.equal(waveOf(3).includes('siege'), true);
+  const g = createGame('tower', { rng: seeded() });
+  run(g, 1);
+  const m = g.minions[0]; Object.assign(m, { x: 700, y: g.turret.y, cd: 999 }); g.minions = [m]; g.queue = [];
+  run(g, 2.4); // dos disparos de torre a un cuerpo a cuerpo: le queda el 10 %, tu golpe lo remata
+  assert.ok(Math.abs(m.hp - MINION.melee.hp * 0.1) < 0.01, String(m.hp));
+  const s = createGame('smite', { rng: seeded() });
+  run(s, 1.05); assert.deepEqual([s.obj.id, s.smite, s.max], ['herald', 1000, 11718]);
+  const E = (await import('../renderer/js/gym3d.js')).matchElements(['siege_minion_-_chaos.glb', 'ranged_minion_-_order.glb', 'turrets_(4).glb', 'turrets_(3).glb', 'baron.glb', 'rift_herald.glb']);
+  assert.deepEqual([E.chaos.siege, E.order.caster, E.turret, E.baron, E.herald], ['siege_minion_-_chaos.glb', 'ranged_minion_-_order.glb', 'turrets_(3).glb', 'baron.glb', 'rift_herald.glb']);
 });
