@@ -459,6 +459,7 @@ const clean = (s) => String(s || '').replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]
 // matchups de lolmatchups.gg (uso personal): solo la ficha que se mira, con caché de unos días
 const LM = require('./src/lolmatchups');
 ipcMain.handle('lm:champion', (_e, id) => LM.champion({ dir: path.join(udata(), 'lolmatchups'), id: String(id) }));
+ipcMain.handle('lm:versus', (_e, id, foe) => LM.versus({ dir: path.join(udata(), 'lolmatchups'), id: String(id), foe: String(foe) }));
 ipcMain.handle('lm:tips', (_e, id) => LM.tips({ dir: path.join(udata(), 'lolmatchups'), id: String(id) }));
 ipcMain.handle('champ:get', async (_e, id) => {
   if (!/^[A-Za-z0-9]{2,30}$/.test(String(id))) return { ok: false, message: 'campeón no válido' };

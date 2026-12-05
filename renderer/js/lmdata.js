@@ -16,6 +16,18 @@ export function lmGet(key, rerender) {
   window.api.lmChampion(champ(key).id).then((r) => { L.data[key] = r.ok ? r.data : { error: r.message }; rerender(); }).catch((e) => { L.data[key] = { error: String(e) }; rerender(); });
   return null;
 }
+// build de ese cruce concreto; el nombre del rival es el que usa la propia web
+export function lmVs(key, foeKey, rerender) {
+  const L = S.lm, k = `${key}:${foeKey}`;
+  L.vs = L.vs || {};
+  if (L.vs[k] !== undefined || typeof window === 'undefined' || !window.api || !window.api.lmVersus) return L.vs[k] || null;
+  const d = lmGet(key, rerender);
+  if (!d) return null; // hace falta la tabla para saber cómo llama la web al rival
+  const row = d.error ? null : lmRow(d, foeKey);
+  L.vs[k] = null;
+  window.api.lmVersus(champ(key).id, (row && row.sk) || champ(foeKey).id).then((r) => { L.vs[k] = r.ok ? r.data : { error: r.message }; rerender(); }).catch((e) => { L.vs[k] = { error: String(e) }; rerender(); });
+  return null;
+}
 const byName = () => new Map(Object.values(S.champs).flatMap((c) => [[norm(c.nameEn), c.key], [norm(c.id), c.key], [norm(c.name), c.key]]));
 export const lmRole = (d) => ROLE_OF[String((d && d.role) || '').toLowerCase()] || null;
 // mi cruce contra un rival: la fila de la tabla, o null

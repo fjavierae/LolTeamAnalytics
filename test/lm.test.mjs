@@ -30,6 +30,22 @@ test('lolmatchups: se guarda unos días, no se vuelve a pedir y un fallo usa lo 
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
+test('lolmatchups: la build es la del cruce, y si la web no la tiene se recuerda', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lmvs-'));
+  const urls = [];
+  const json = { patch: '16.23', roles: { MIDDLE: { games: '714', winrate: 47.2, keystones: [{ keystone: '8005', pickrate: 58.8, sets: [{ games: 64, primaryPerks: ['8005'], secondaryPerks: ['8473'] }] }], firstItems: [{ itemId: '3115', pickrate: 86.8 }], startingItems: [{ items: ['1056'], pickrate: 37.5 }] } } };
+  const fetcher = async (u) => { urls.push(u); return u.endsWith('/Ahri.json') ? { ok: true, status: 200, json: async () => json } : { ok: false, status: 404 }; };
+  const r = await LM.versus({ dir, id: 'Azir', foe: 'Ahri', fetcher });
+  assert.equal(urls[0], 'https://lolmatchups.gg/data/builds/vs/Azir/Ahri.json');
+  assert.deepEqual(r.data.roles.MIDDLE.keystones[0].runes, ['8005', '8473']);
+  assert.equal(r.data.roles.MIDDLE.games, 714);
+  assert.deepEqual(r.data.roles.MIDDLE.start.ids, ['1056']);
+  assert.equal((await LM.versus({ dir, id: 'Azir', foe: 'Zed', fetcher })).data.none, true);
+  await LM.versus({ dir, id: 'Azir', foe: 'Zed', fetcher });
+  assert.equal(urls.length, 2);
+  assert.equal((await LM.versus({ dir, id: 'Azir', foe: '../x', fetcher })).ok, false);
+});
+
 test('lolmatchups: consejos en bloques simples, atribuidos y sin identificadores del autor', () => {
   const d = LM.parseTips({ tipsByOpponent: { Jayce: [1, { gameName: 'Autor', userId: 'secreto', socials: { x: 'y' }, tier: 'CHALLENGER', threatLevel: 'Not Favored', netScore: 2, createdAt: '2026-11-26T20:00:00Z',
     tips: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Hola ' }, { type: 'image', attrs: { alt: 'Q', src: 'z' } }, { type: 'text', marks: [{ type: 'bold' }], text: 'fuerte' }] }, { type: 'bulletList', content: [{ type: 'listItem', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'uno' }] }] }] }] } }], Vacio: [0] } });

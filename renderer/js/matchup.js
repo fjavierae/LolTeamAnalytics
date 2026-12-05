@@ -1,7 +1,7 @@
 // El cruce de un vistazo: build y habilidades, ventanas de enfriamiento, línea al minuto 15 y duelos por tramo de partida.
 // Iconos y enfriamientos de Data Dragon (todos los campeones); cifras de lolmatchups.gg (Master+).
 import { S, esc, champ, cimg } from './core.js';
-import { lmGet, lmRow, lmRole } from './lmdata.js';
+import { lmGet, lmRow, lmRole, lmVs } from './lmdata.js';
 import { cdList, champData } from './cooldowns.js';
 import { abilityIcon } from './abilicon.js';
 import { runeName, itemName, loadOg, ogReady, ogMatchupCached, ogEnsureMatchup, ogRoles } from './opggdata.js';
@@ -14,9 +14,9 @@ const spell = (id) => (SPELLS[id] ? `<img class="mx-sp" src="https://ddragon.lea
 const mainBuild = (d) => { const b = d && d.builds; if (!b) return null; const want = { top: 'TOP', jungle: 'JUNGLE', mid: 'MIDDLE', middle: 'MIDDLE', bot: 'BOTTOM', adc: 'BOTTOM', support: 'UTILITY' }[String(d.role).toLowerCase()]; return b[want] || Object.values(b).sort((x, y) => y.games - x.games)[0] || null; };
 const box = (title, sub, body) => `<div class="mxb"><div class="mxb-h"><h4>${title}</h4><span>${sub || ''}</span></div>${body}</div>`;
 
-function buildBox(key, d, rerender) {
-  const B = mainBuild(d);
-  if (!B) return box('Build y habilidades', '', `<div class="empty sm">${d ? (d.error ? esc(d.error) : 'Sin datos de build.') : 'Cargando…'}</div>`);
+function buildBox(key, d, rerender, vs) {
+  const B = vs ? vs.B : mainBuild(d), title = vs ? vs.title : 'Build y habilidades';
+  if (!B) return box(title, '', `<div class="empty sm">${d ? (d.error ? esc(d.error) : 'Sin datos de build.') : 'Cargando…'}</div>`);
   const D = champData(key, rerender), first = B.first[0], tree = first && B.tree[first.id], core = tree && tree.cores[0];
   const options = B.first.map((f, i) => `<span class="mx-op ${i ? '' : 'on'}">${item(f.id, '')}<b>${pc(f.pick)}</b></span>`).join('');
   const chain = [first && item(first.id, pc(first.pick)), tree && tree.boots[0] && item(tree.boots[0].id, pc(tree.boots[0].pick)), core && item(core.id, pc(core.pick)), ...((core && core.next) || []).map((id, i) => item(id, i ? '4º' : '3º'))].filter(Boolean).join('<i class="mx-ar">›</i>');
@@ -25,8 +25,10 @@ function buildBox(key, d, rerender) {
   const icon = (k) => { const s = D && D.spells.find((x) => x.key === k); return s ? abilityIcon(D, s) : `<span class="abi"><i>${k}</i></span>`; };
   const order = sk ? sk.order.slice(0, 15).map((k, i) => `<span class="mx-lv k-${k}"><small>${i + 1}</small><b>${k.toUpperCase()}</b></span>`).join('') : '';
   const ks = B.keystones[0];
-  return box('Build y habilidades', `${pc(B.wr)} de victorias · ${B.games.toLocaleString('es-ES')} part.`, `<div class="mx-ops">${options}</div><div class="mx-chain">${chain}</div>
-    ${ks ? `<div class="mx-runes">${ks.runes.map(rune).join('')}<small>${pc(ks.pick)}</small>${(B.spells[0] ? B.spells[0].ids : []).map((i) => spell(+i)).join('')}</div>` : ''}
+  const keys = B.keystones.map((k, i) => `<span class="mx-op ${i ? '' : 'on'}">${rune(k.id)}<b>${pc(k.pick)}</b></span>`).join('');
+  const pre = ks ? `<div class="mx-ops">${keys}</div><div class="mx-runes">${ks.runes.map(rune).join('')}</div>
+    <div class="mx-runes"><small>Hechizos</small>${(B.spells[0] ? B.spells[0].ids : []).map((i) => spell(+i)).join('')}<small>${pc(B.spells[0] && B.spells[0].pick)}</small>${B.start ? `<small>Inicio</small>${B.start.ids.map((id) => item(id, '')).join('')}<small>${pc(B.start.pick)}</small>` : ''}</div>` : '';
+  return box(title, `${pc(B.wr)} de victorias · ${(+B.games).toLocaleString('es-ES')} part.${vs ? ' · lolmatchups.gg' : ''}`, `${pre}<div class="mx-ops">${options}</div><div class="mx-chain">${chain}</div>
     ${sk ? `<div class="mx-max"><small>Orden de máximos</small>${maxo.map(icon).join('<i class="mx-ar">›</i>')}<b>${pc(sk.pick)}</b></div><div class="mx-lvs">${order}</div>` : ''}`);
 }
 const cdTxt = (s) => { const l = cdList(s && s.cooldown); if (!l.length) return '—'; if (l.length > 3) return `${l[0]} → ${l[l.length - 1]}s`; return `${l.join('/')}s`; };
@@ -73,9 +75,15 @@ export function vsBuildBox(a, b, rerender) {
     ${skills ? row('Habilidades', `<span class="mx-pri">${max}</span>`, skills) : ''}</div>`);
 }
 export function matchupHtml(a, b, rerender) {
-  const d = lmGet(a, rerender);
-  return `<div class="mx-vsw">${vsBuildBox(a, b, rerender)}</div><div class="mx-grid">${buildBox(a, d, rerender)}${cdBox(a, b, rerender)}<div class="mx-col">${laneBox(d && !d.error ? lmRow(d, b) : null)}${duelBox(a, b, d && !d.error ? d : null)}</div></div>
-    <p class="hint">La primera caja es lo que se juega contra este rival (OP.GG); «Build y habilidades» es la general del campeón en alto elo. Iconos y enfriamientos base de Data Dragon; cifras de lolmatchups.gg.</p>`;
+  const d = lmGet(a, rerender), v = lmVs(a, b, rerender), ok = d && !d.error ? d : null;
+  const roles = v && v.roles, role = ok && lmRole(ok);
+  const B = roles ? roles[role] || Object.values(roles).sort((x, y) => y.games - x.games)[0] : null;
+  const title = `Build contra ${esc(champ(b).name)}`;
+  // la build del cruce; si la web no la tiene, el duelo de OP.GG y, aparte, la general (avisando de que lo es)
+  const missing = v && !B;
+  const first = B ? buildBox(a, d, rerender, { B, title }) : missing ? buildBox(a, d, rerender) : box(title, 'lolmatchups.gg', `<div class="empty sm">${d && d.error ? esc(d.error) : 'Cargando…'}</div>`);
+  return `${missing ? `<div class="mx-vsw">${vsBuildBox(a, b, rerender)}</div>` : ''}<div class="mx-grid">${first}${cdBox(a, b, rerender)}<div class="mx-col">${laneBox(ok ? lmRow(ok, b) : null)}${duelBox(a, b, ok)}</div></div>
+    <p class="hint">${B ? `Runas, hechizos, objetos y habilidades son los de ${esc(champ(a).name)} contra ${esc(champ(b).name)}.` : missing ? 'lolmatchups.gg no tiene build propia de este cruce: arriba la de OP.GG contra este rival; «Build y habilidades» es la general del campeón.' : ''} Iconos y enfriamientos base de Data Dragon; cifras de lolmatchups.gg.</p>`;
 }
 // la build para la ficha del campeón
 export function buildPanelHtml(key, rerender) {
