@@ -77,3 +77,17 @@ test('estabilidad: con la misma semilla la IA repite el draft entero, y cada pic
   assert.equal(x.line, run().line);
   for (const r of x.reports) assert.ok(r.why.length && Array.isArray(r.discarded) && Array.isArray(r.weak));
 });
+
+test('la composición manda: con cada plan las primeras opciones son piezas de ese plan', async () => {
+  const PL = await import('../renderer/js/plans.js');
+  const none = [null, null, null, null, null], all = [...A, ...B];
+  for (const plan of PL.PLAN_KEYS) {
+    const by = all.map((id) => [id, E.planAffinity(id, plan)]).sort((x, y) => y[1] - x[1]);
+    assert.ok(by[0][1] > by[by.length - 1][1], plan);
+    const v = (id) => E.pickValue(none, none, id, 0, { plan }).parts.identity;
+    assert.ok(v(by[0][0]) > v(by[by.length - 1][0]), `en ${plan} puntúa más quien es pieza del plan`);
+  }
+  assert.ok(E.planAffinity(ids.Lux, 'poke') > E.planAffinity(ids.Shen, 'poke'));
+  assert.ok(E.planAffinity(ids.Camille, 'split') > E.planAffinity(ids.Orianna, 'split'));
+  assert.equal(E.pickValue(none, none, ids.Shen, 0).parts.identity, 0, 'sin plan decidido no hay identidad que premiar');
+});

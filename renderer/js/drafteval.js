@@ -42,6 +42,9 @@ export function lanes() {
 export const laneEntry = (id, r) => lanes()[r].find((e) => e.id === id) || null;
 const strength = (id, r) => { const e = laneEntry(id, r); if (!e) return -0.35; return soloQ() ? 5 * power(e) : 8 * (e.sm - 0.5); };
 
+// funciones que definen cada estilo
+const CORE = { engage: ['engage', 'follow'], poke: ['poke'], protect: ['peel'], pick: ['pick', 'burst'], dive: ['dive', 'burst'], split: ['split'] };
+
 // ---------- lo que necesita un equipo ----------
 const lv = (id, k) => (k === 'poke' ? Math.max(traits(id).lv('poke'), traits(id).lv('siege')) : traits(id).lv(k));
 const total = (ids, k) => ids.reduce((s, id) => s + lv(id, k), 0);
@@ -170,6 +173,23 @@ export function risksOf(team, foeIds) {
   return out.sort((a, b) => b.v - a.v);
 }
 
+// ---------- identidad de la composición ----------
+// cuánto es «pieza» de ese estilo un campeón, según su clasificación: sus funciones centrales para el estilo y su afinidad revisada
+export function planAffinity(id, plan) {
+  const t = traits(id);
+  let core = CORE[plan].reduce((s, f) => s + lv(id, f), 0) / 1.5;
+  if (plan === 'protect' && (t.carry || t.enchanter)) core = 1; // el protegido y quien mejor protege
+  if (plan === 'split') core = lv(id, 'split') + 0.35 * Math.max(lv(id, 'disengage'), lv(id, 'zone')); // quien presiona fuera y quien aguanta 4 contra 5
+  return 0.55 * Math.min(1, core) + (t.sig[plan] ? 0.45 : 0);
+}
+function identity(ids, plan) {
+  if (!plan) return 0;
+  const v = ids.map((id) => planAffinity(id, plan));
+  // en split basta con uno o dos fuera: del tercero en adelante, quien solo presiona aporta menos
+  if (plan === 'split') { let n = 0; ids.forEach((id, i) => { if (lv(id, 'split') >= 1 && ++n > 2) v[i] *= 0.4; }); }
+  return v.reduce((s, x) => s + x, 0);
+}
+
 // ---------- valoración de un equipo ----------
 export function teamEval(team, foe = [], plan = null) {
   const ids = team.filter(Boolean), foeIds = foe.filter(Boolean), n = ids.length;
@@ -179,6 +199,7 @@ export function teamEval(team, foe = [], plan = null) {
   const threats = threatsOf(ids, foeIds), synergies = synergiesOf(team), risks = risksOf(team, foeIds);
   const E = styleOf(foeIds);
   const parts = {
+    identity: 1.9 * identity(ids, planned), // con un plan decidido, LA COMPOSICIÓN MANDA
     structure: structure(ids, weights),
     synergy: synergyScore(synergies),
     answers: threats.reduce((s, t) => s + t.w * t.level * t.answered, 0),
@@ -186,7 +207,7 @@ export function teamEval(team, foe = [], plan = null) {
     matchup: main && E ? 0.7 * advantage(main.key, E.key) : 0,
     risks: -risks.reduce((s, r) => s + r.v, 0),
   };
-  return { total: Object.values(parts).reduce((s, v) => s + v, 0), parts, main, wins, threats, synergies, risks };
+  return { total: Object.values(parts).reduce((s, v) => s + v, 0), parts, plan: planned, main, wins, threats, synergies, risks };
 }
 const unanswered = (ids, foeIds) => threatsOf(ids, foeIds).filter((t) => t.key !== 'backline').reduce((s, t) => s + t.w * t.level * (1 - t.answered), 0);
 
@@ -230,7 +251,7 @@ export function rankPicks(st, side, { roles = null, plan = null, deny = false, l
 }
 
 // lo que un pick mejora al EQUIPO, sin contar su fuerza individual ni la línea (para quien ya valora eso por otro lado)
-const TEAM_PARTS = ['structure', 'synergy', 'answers', 'wincon', 'matchup', 'risks'];
+const TEAM_PARTS = ['identity', 'structure', 'synergy', 'answers', 'wincon', 'matchup', 'risks'];
 export const teamDelta = (v) => TEAM_PARTS.reduce((s, k) => s + v.parts[k], 0);
 // equipo indexado por jugador -> indexado por línea (si dos coinciden, el segundo ocupa un hueco libre)
 export function byRole(ids, roleOfIdx) {
@@ -241,7 +262,7 @@ export function byRole(ids, roleOfIdx) {
 }
 
 // ---------- explicación de un pick ----------
-const PART_NAME = { structure: 'cubre lo que le faltaba al equipo', synergy: 'sinergia con los aliados', answers: 'respuesta a las amenazas rivales', wincon: 'refuerza la condición de victoria', matchup: 'ventaja de estilo', risks: 'menos riesgos', individual: 'fuerza en su línea', lane: 'duelo de línea', flex: 'flexibilidad', deny: 'se lo quita al rival' };
+const PART_NAME = { identity: 'es pieza de la composición que se busca', structure: 'cubre lo que le faltaba al equipo', synergy: 'sinergia con los aliados', answers: 'respuesta a las amenazas rivales', wincon: 'refuerza la condición de victoria', matchup: 'ventaja de estilo', risks: 'menos riesgos', individual: 'fuerza en su línea', lane: 'duelo de línea', flex: 'flexibilidad', deny: 'se lo quita al rival' };
 export function explain(v, team, foe) {
   const { id, role: r, before: A, after: B } = v, t = [...team]; t[r] = id;
   const foeIds = foe.filter(Boolean);
@@ -253,6 +274,8 @@ export function explain(v, team, foe) {
   const weak = B.risks.filter((x) => x.v > (old.get(x.key) || 0) + 0.05).map((x) => x.text);
   if (v.duel && v.duel.wr < 0.48) weak.push(`línea difícil contra ${nm(foe[r])} (${Math.round(v.duel.wr * 100)}% en ${v.duel.src})`);
   const why = [];
+  if (B.plan && planAffinity(id, B.plan) >= 0.5) why.push(`es pieza de ${planName(B.plan)}`);
+  if (B.plan && planAffinity(id, B.plan) < 0.2) weak.push(`no aporta a ${planName(B.plan)}`);
   if (synergies[0]) why.push(synergies[0]);
   if (answers[0]) why.push(answers[0]);
   if (brings.length) why.push(`aporta ${brings.slice(0, 3).join(', ')}`);
@@ -273,8 +296,6 @@ export function discarded(best, others, n = 2) {
 }
 
 // ---------- bans ----------
-// funciones que definen cada estilo
-const CORE = { engage: ['engage', 'follow'], poke: ['poke'], protect: ['peel'], pick: ['pick', 'burst'], dive: ['dive', 'burst'], split: ['split'] };
 export function rankBans(st, side, { plan = null, extra = [] } = {}) {
   const other = side === 'blue' ? 'red' : 'blue', me = st.picks[side], foe = st.picks[other], un = used(st);
   const meIds = me.filter(Boolean), foeIds = foe.filter(Boolean);

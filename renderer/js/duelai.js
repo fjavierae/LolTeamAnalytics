@@ -3,7 +3,7 @@
 import { S, ROLES, ROLE_NAME, champ } from './core.js';
 import { roleFits } from './analytics.js';
 import { PAIR_NAME } from './promodel.js';
-import { evaluatePlans, styleOf, advantage, PLAN_KEYS } from './plans.js';
+import { evaluatePlans, styleOf, advantage, planFit, PLAN_KEYS } from './plans.js';
 import { canPlay, roleCounts } from './roomfit.js';
 import { lanes, soloQ, rankPicks, rankBans, pickValue, explain, discarded } from './drafteval.js';
 export { canPlay, hasRoomFor, seatPick } from './roomfit.js';
@@ -54,7 +54,12 @@ export function currentPlan(team, foe, initial) {
     const E = styleOf(foe);
     return E && advantage(initial, E.key) < 0 ? bestPlan(team, foe).key : initial;
   }
-  return n >= 2 ? bestPlan(team, foe).key : initial || null;
+  if (n < 2) return initial || null;
+  const ev = evaluatePlans(team, foe, []);
+  if (!initial) return ev.best.key;
+  // una vez comprometida, solo cambia de estilo si otro encaja claramente mejor con lo que ya tiene, o si el suyo pierde contra el rival
+  const E = styleOf(foe), keep = planFit(initial, team).fit >= planFit(ev.best.key, team).fit - 0.2 && !(E && advantage(initial, E.key) < 0);
+  return keep ? initial : ev.best.key;
 }
 // estilos que ganan a otro según la matriz general: lo que perjudica a ese plan
 export const counterStyles = (plan) => Object.keys(MATRIX).filter((k) => MATRIX[k].gana.includes(plan));
@@ -85,12 +90,12 @@ export function pickOptions(st, side, opts = {}) {
   return rankPicks(st, side, { roles: opts.roles, deny: opts.deny, plan: planFor(st, side, opts.initial), limit: Math.max(45, opts.limit || 0) });
 }
 
-// entre opciones prácticamente iguales hay variedad; en difícil casi nada, en fácil mucha
+// la valoración es siempre la misma; entre opciones parecidas la elección varía con la semilla de la partida (menos en difícil)
 function choose(scored, diff, rng, ban = false) {
   if (!scored.length) return null;
   if (diff === 'easy') return scored[Math.floor(rng() * Math.min(12, scored.length))];
   // en los bans suele haber más candidatos casi igual de buenos: se reparte más para no banear siempre a los mismos
-  const [gap, max, k] = diff === 'hard' ? (ban ? [0.5, 5, 2.5] : [0.25, 3, 4]) : (ban ? [1.2, 8, 1.2] : [0.9, 5, 1.8]);
+  const [gap, max, k] = diff === 'hard' ? (ban ? [0.6, 6, 2] : [0.6, 4, 2.5]) : (ban ? [1.2, 8, 1.2] : [0.9, 5, 1.8]);
   const close = scored.filter((x) => scored[0].score - x.score <= gap).slice(0, max), w = close.map((x) => Math.exp(-(scored[0].score - x.score) * k));
   let r = rng() * w.reduce((s, v) => s + v, 0);
   for (let i = 0; i < close.length; i++) { r -= w[i]; if (r <= 0) return close[i]; }

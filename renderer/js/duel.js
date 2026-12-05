@@ -5,7 +5,7 @@ import { champProfile } from './analytics.js';
 import { planNameOf, SEQ, other, rngFrom, newState, apply, aiBanDetail, aiPick, pickReport, pickOptions, explainPick, banHints, scorePick, bestRoleFor, evalDraft, review, fits, bestAssignment, swapRoles, modelReady, canPlay, seatPick } from './duelai.js';
 import { PAIR_NAME } from './promodel.js';
 import { wrColor } from './charts.js';
-import { evaluatePlans, styleOf, advantage, planName, planIcon, nonsenseOf } from './plans.js';
+import { evaluatePlans, styleOf, advantage, planFit, planName, planIcon, nonsenseOf } from './plans.js';
 import { compProfile, FLAGS } from './comp.js';
 import { fights, checklist } from './pregame.js';
 import { ogLaneList, ogLane, ogSyn } from './opggdata.js';
@@ -351,10 +351,13 @@ function resultView() {
   const teamOf = (side) => dt.roles.map((q) => (side === 'blue' ? q.a : q.b));
   const mine = teamOf(me), theirs = teamOf(ai);
   const cardOf = (team, foe, title) => {
-    const ev = evaluatePlans(team, foe, []), E = styleOf(team), best = E ? { key: E.key, name: planName(E.key), fit: E.fit } : ev.best, C = compProfile(team);
+    const ev = evaluatePlans(team, foe, []), E = styleOf(team), C = compProfile(team), initial = title === 'IA' ? D.st.aiPlan : D.st.myPlan;
+    // si encaja igual de bien en el estilo con el que empezó (un equipo puede servir a dos), se le llama por ese
+    const kept = initial && E && planFit(initial, team.filter(Boolean)).fit >= E.fit - 0.05;
+    const best = kept ? { key: initial, name: planName(initial), fit: planFit(initial, team.filter(Boolean)).fit } : E ? { key: E.key, name: planName(E.key), fit: E.fit } : ev.best;
     const adv = advantage(best.key, (styleOf(foe) || {}).key);
     const bad = nonsenseOf(team);
-    return { title, best, C, adv: bad || !E ? 0 : adv, bad, loose: !E, initial: title === 'IA' ? D.st.aiPlan : D.st.myPlan };
+    return { title, best, C, adv: bad || !E ? 0 : adv, bad, loose: !E, initial };
   };
   const A1 = cardOf(mine, theirs, 'Tu equipo'), A2 = cardOf(theirs, mine, 'IA');
   const compHtml = (X, other2) => `<div class="rs-team"><h4>${X.title}</h4>${X.bad ? `<p class="ct-t"><b class="pg-bad">✕ Sin sentido</b></p><p class="hint">No hay por dónde cogerlo: ${esc(X.bad.join('; '))}.</p>` : `<p class="ct-t"><span class="pl-i">${planIcon(X.best.key)}</span><b>${esc(planName(X.best.key))}</b> <small>encaje ${Math.round(X.best.fit * 100)}%${X.loose ? ' · es lo más parecido, no llega a ser un estilo claro' : ''}</small></p>`}${X.initial ? `<p class="hint">${X.title === 'IA' ? 'La IA empezó con' : 'Empezaste con'}: <b>${esc(planNameOf(X.initial))}</b>${X.initial === X.best.key ? ' (lo mantuvo)' : ' · acabó adaptándose a otro estilo'}.</p>` : ''}
