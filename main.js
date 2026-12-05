@@ -644,6 +644,15 @@ if (process.env.LTA_SHOT) {
         if (v === 'coach' || v === 'meta' || v === 'progress') { const sel = v === 'coach' ? '.cstrip' : v === 'meta' ? '.archs' : '.mapbox'; const t1 = Date.now(); while (!process.env.LTA_FAST && Date.now() - t1 < Number(process.env.LTA_WAIT || 600000) && !(await wc().executeJavaScript(`!!document.querySelector('${sel}')`))) await sleep(3000); await sleep(800); }
         if (v === 'draft') { await wc().executeJavaScript(`document.querySelector('[data-act="draft-suggest"]').click()`); await sleep(600); await wc().executeJavaScript(`document.querySelector('[data-act="flex-toggle"]')?.click()`); await sleep(2500); fs.writeFileSync(path.join(out, 'draft_flex.png'), (await win.capturePage()).toPNG()); }
         if (v === 'matches') await wc().executeJavaScript(`document.querySelector('.mrow')?.click()`);
+        if (v === 'loldle') { // cada modo con dos intentos, y el clásico resuelto
+          for (const m of ['classic', 'ability', 'splash', 'lore']) {
+            await wc().executeJavaScript(`document.querySelector('[data-ld="free:1"]').click(); document.querySelector('[data-ld="mode:${m}"]').click(); window.__lta.S.loldle.free = true`); await sleep(2500);
+            for (const q of ['ahri', 'garen', 'jinx']) { await wc().executeJavaScript(`(() => { const i = document.getElementById('ld-q'); if (!i) return; i.value = '${q}'; i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); })()`); await sleep(900); }
+            await sleep(2500); fs.writeFileSync(path.join(out, `ld_${m}.png`), (await win.capturePage()).toPNG());
+          }
+          await wc().executeJavaScript(`document.querySelector('[data-ld="giveup"]')?.click(); document.querySelector('[data-ld="giveup"]')?.click()`); await sleep(1500); fs.writeFileSync(path.join(out, 'ld_end.png'), (await win.capturePage()).toPNG());
+          await wc().executeJavaScript(`document.querySelector('[data-ld="free:0"]').click(); document.querySelector('[data-ld="mode:classic"]').click(); const i = document.getElementById('ld-q'); if (i) { i.value = 'ma'; i.dispatchEvent(new Event('input', { bubbles: true })); }`); await sleep(900);
+        }
         if (v === 'gym') { // cada minijuego unos segundos en marcha
           fs.writeFileSync(path.join(out, 'gym_menu.png'), (await win.capturePage()).toPNG());
           for (const g of ['dodge', 'kite', 'lasthit', 'tower', 'aim', 'smite', 'react']) {

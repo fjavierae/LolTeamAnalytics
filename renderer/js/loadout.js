@@ -20,6 +20,7 @@ const n = (v) => (+v || 0).toLocaleString('es-ES');
 const live = () => !!(S.lcu && S.lcu.state === 'select' && !(S.lcu.sim && S.lcu.sim.on));
 export function mySlot() {
   if (S.lcu && S.lcu.state === 'select' && S.lcu.mePi != null) return S.lcu.mePi;
+  if (S.held) return S.held.mePi;
   if (S.me != null) return S.me;
   const k = S.profiles.findIndex((_, x) => inParty(x));
   return k >= 0 ? k : 0;

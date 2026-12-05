@@ -64,6 +64,7 @@ Menú lateral, todo a la vista:
 - Orden de prioridades: **1) composición** (plan: engage, poke, protect, pick, dive, split), **2) nivel de cada jugador con sus campeones** y **3) fase de líneas**. Te propone qué banear, qué pickear y con qué runas, hechizos y objetos.
 - Detecta el **champ select del cliente de League** (opcional) y te lleva solo al draft. Si el cliente no da la posición de los rivales, la deduce.
 - **Llevar al juego** desde el draft: preselecciona tu campeón (sin bloquearlo) e importa runas, hechizos y objetos del cruce o los habituales, con el detalle del matchup y los consejos al lado.
+- Lo que ya ha picado el rival o un compañero, o está baneado, **no se recomienda**. Al empezar la partida, el draft y el matchup **se quedan en pantalla** para consultarlos jugando, hasta la próxima selección o hasta que los cierres.
 - **Picks flex**: marca un campeón como «línea por decidir» y la app propone la mejor línea entre los del premade (nunca mueve a los jugadores aleatorios).
 - Ficha rápida de cualquier campeón con atajos: `I` tu pick, `←` `→` recorrer campeones, `1`–`4` pestañas, `Esc` cerrar.
 - **Duelo contra IA**: draftea con el orden real de baneos y picks contra una IA que también juega a un plan de composición (oculto hasta el final). La IA, las pistas, los bans y los picks del draft en vivo y «Sugerir draft» salen del mismo evaluador (funciones, mecánicas, sinergias, amenazas del rival y riesgos), con el porqué de cada elección; solo se propone un campeón en líneas que de verdad juega. Es una valoración estratégica: el % de victoria que aparece es una estimación orientativa aparte.
@@ -81,6 +82,11 @@ Menú lateral, todo a la vista:
 - Súbditos y torre usan los valores de la primera oleada (vida, daño, velocidad de ataque, alcance, proyectiles, % que quita cada disparo de torre, oleadas cada 30 s y cañón cada tres), tomados de la [wiki oficial](https://wiki.leagueoflegends.com/en-us/Minion) y CommunityDragon en diciembre de 2026. No incluyen las mejoras posteriores de los súbditos, las runas ni los objetos. El Castigo usa 1000 en el Heraldo y 1400 en el Barón. La idea sigue a entrenadores como Skill Gap; el código y las reglas son propios y aproximados, no replican el motor del juego.
 - **Rutina del día** a partir de tus partidas (muertes, súbditos por minuto, posición) y **ranking del grupo** sin servidor: cada uno copia su código de marcas y los demás lo importan.
 - **Modelos 3D (opcional)**: archivos `.glb` con el nombre del campeón (`ashe.glb`, `renekton.glb`…) en la carpeta `personajes`, y súbditos (`melee_minion_-_order.glb`…), torres, Barón y Heraldo en `elementos`; junto al código, en `%APPDATA%\Premade Analytics` o junto al portable. Si hay modelos de campeones, los minijuegos solo ofrecen esos. No van en el repositorio ni en el instalador.
+
+### LoLdle
+
+- Adivina el campeón en cuatro modos: **clásico** (género, posición, especie, recurso, alcance, región y año), **habilidad**, **splash** e **historia**. El **reto diario** sale de la fecha y es el mismo para todo el grupo (con la misma versión de la app); el modo **libre** no tiene límite. Rachas, estadísticas y resultado copiable para Discord sin nombres.
+- Región, año, recurso, alcance y posiciones salen de [Meraki Analytics](https://github.com/meraki-analytics/lolstaticdata) (parche 16.23); la especie y los dos campeones que allí faltan están clasificados a mano en `renderer/js/loldledata.js`, donde se pueden corregir.
 
 ### Grabación (opcional, activada por defecto)
 

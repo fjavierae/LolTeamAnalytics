@@ -20,6 +20,8 @@ export const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
 const DD = 'https://ddragon.leagueoflegends.com/cdn';
 const CD = 'https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-static-assets/global/default';
+// lo que ya no puede elegir esa casilla: baneos, campeones del rival y de los compañeros
+export const takenFor = (draft, pi) => new Set([...(draft.bans || []), ...(draft.theirs || []), ...(draft.ours || []).filter((_, i) => i !== pi)].filter(Boolean));
 export const champ = (id) => S.champs[id] || { id: 'Aatrox', name: 'Desconocido', key: id, tags: [] };
 export const champIcon = (id) => `${DD}/${S.ver}/img/champion/${champ(id).id}.png`;
 export const splash = (id, kind = 'splash') => `${DD}/img/champion/${kind}/${champ(id).id}_0.jpg`;

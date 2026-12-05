@@ -827,3 +827,35 @@ test('duelo con reloj: marcar no fija, y al acabarse el tiempo se pierde el ban 
     DU.duelAction('reset'); assert.equal(D.clock, null);
   } finally { globalThis.setTimeout = realST; globalThis.clearTimeout = realCT; }
 });
+
+test('lo que pica el rival deja de recomendarse, y al empezar la partida el draft y el matchup se quedan', async () => {
+  const D = await import('../renderer/js/draft.js');
+  const L = await import('../renderer/js/lcu.js');
+  const A = await import('../renderer/js/advisor.js');
+  S.me = 0; S.party = [0, 1, 2, 3, 4]; S.draft = null; D.ensureDraft(); L.clearDraft();
+  const before = A.advise(0, S.draft, {});
+  assert.ok(before.ok && before.all.length > 1);
+  const gone = before.all[0].id, banned = before.all[1].id;
+  S.draft.theirs[2] = gone; S.draft.bans = [banned];
+  const after = A.advise(0, S.draft, {});
+  assert.ok(!after.all.some((x) => x.id === gone || x.id === banned), 'ni el pick rival ni el baneado');
+  S.draft.theirs = [null, null, null, null, null]; S.draft.ours[1] = gone; S.draft.bans = [];
+  assert.ok(!A.advise(0, S.draft, {}).all.some((x) => x.id === gone), 'tampoco lo que ya tiene un compañero');
+  S.draft.ours = [gone, null, null, null, null];
+  assert.ok(A.advise(0, S.draft, {}).all.some((x) => x.id === gone), 'tu propio pick se sigue valorando');
+
+  // fin del champ select real: se conserva todo y se abre el matchup
+  L.clearDraft(); S.lcu.sim = null; S.lcu.state = 'off';
+  const role = ['top', 'jungle', 'middle', 'bottom', 'utility'], mine = role.indexOf(S.profiles[0].role.toLowerCase());
+  const foe = Object.values(S.champs).find((c) => c.key !== gone).key;
+  L.applyState({ state: 'select', ph: 'pick', me: mine, bans: [], myTeam: [{ cell: mine, champ: gone, intent: 0, pos: role[mine] }], theirTeam: [{ cell: 5, champ: foe, intent: 0, pos: role[mine] }] });
+  L.applyState({ state: 'idle' });
+  assert.deepEqual([S.held && S.held.mePi, S.draft.ours[0], S.draft.theirs[mine], S.load.open, S.load.tab], [0, gone, foe, true, 'matchup']);
+  L.applyState({ state: 'noclient' });
+  assert.equal(S.draft.ours[0], gone, 'sigue ahí durante la partida');
+  // la siguiente selección empieza limpia
+  L.applyState({ state: 'select', ph: 'ban', me: mine, bans: [], myTeam: [{ cell: mine, champ: 0, intent: 0, pos: role[mine] }], theirTeam: [] });
+  assert.deepEqual([S.held, S.draft.ours[0], S.load.open], [null, null, false]);
+  L.applyState({ state: 'idle' }); // sin campeón: se vacía
+  assert.equal(S.held, null);
+});

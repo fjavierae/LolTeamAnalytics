@@ -33,7 +33,7 @@ export function speak(text) {
 export const stopSpeak = () => { try { window.speechSynthesis.cancel(); } catch { /* sin voz */ } };
 
 // ---------- estado auxiliar ----------
-const myPi = () => { if (S.lcu && S.lcu.state === 'select' && S.lcu.mePi != null && inParty(S.lcu.mePi)) return S.lcu.mePi; if (S.me != null) return S.me; const k = S.profiles.findIndex((_, x) => inParty(x)); return k >= 0 ? k : 0; };
+const myPi = () => { if (S.lcu && S.lcu.state === 'select' && S.lcu.mePi != null && inParty(S.lcu.mePi)) return S.lcu.mePi; if (S.held) return S.held.mePi; if (S.me != null) return S.me; const k = S.profiles.findIndex((_, x) => inParty(x)); return k >= 0 ? k : 0; };
 export function planEval() {
   const members = S.party && S.party.length ? S.party : [myPi()];
   const ev = evaluatePlans(S.draft.ours, S.draft.theirs, members);
@@ -59,7 +59,7 @@ const takenSet = () => new Set([...S.draft.ours, ...S.draft.theirs, ...(S.draft.
 const COMFORT = { high: 'Cómodo', mid: 'Normal', low: 'Poco usado', try: 'Quieres probarlo' };
 let clsKey = '', clsVal = new Map();
 export function classifyFor(i) {
-  const key = JSON.stringify([i, S.draft.ours, S.draft.theirs, S.draft.role, S.draft.flex, S.dplan, S.party, S.tm && S.tm.data, S.PM ? 1 : 0]);
+  const key = JSON.stringify([i, S.draft.ours, S.draft.theirs, S.draft.bans, S.draft.role, S.draft.flex, S.dplan, S.party, S.tm && S.tm.data, S.PM ? 1 : 0]);
   if (key === clsKey) return clsVal;
   const map = new Map(), R = advise(i, S.draft, { plan: planNow(), n: 3 });
   if (R.ok) {

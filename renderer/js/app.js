@@ -37,6 +37,7 @@ import { matchesView, mlAction } from './matchlist.js';
 import { boardView, initBoard } from './board.js';
 import { duelView, duelAction, duelInput } from './duel.js';
 import { gymView, gymAction, gymChange } from './gym.js';
+import { loldleView, loldleAction, loldleInput, loldleEnter, loldleAfter } from './loldleview.js';
 
 const $ = (s) => document.querySelector(s);
 window.__lta = { S, go: (v) => { S.view = v; render(); }, render: (f) => render(f), closeModal: () => closeModal() }; // para las pruebas automáticas
@@ -51,13 +52,14 @@ const SECTIONS = [
   { id: 'bible', label: 'Campeones', icon: 'skull', tabs: [['encyc', 'Enciclopedia'], ['meta', 'Meta pro'], ['patches', 'Parches']] },
   { id: 'games', label: 'Partidas', icon: 'clock', tabs: [['matches', 'Historial'], ['rec', 'Grabaciones']] },
   { id: 'maps', label: 'Mapa', icon: 'map', tabs: [['board', 'Mapa']] },
-  { id: 'train', label: 'Entrenar', icon: 'star', tabs: [['gym', 'Minijuegos'], ['learn', 'Composiciones'], ['coach', 'Coach'], ['plan', 'Mi plan'], ['notes', 'Cuaderno']] },
+  { id: 'train', label: 'Entrenar', icon: 'star', tabs: [['gym', 'Minijuegos'], ['loldle', 'LoLdle'], ['learn', 'Composiciones'], ['coach', 'Coach'], ['plan', 'Mi plan'], ['notes', 'Cuaderno']] },
   { id: 'settings', label: 'Ajustes', icon: 'sliders', tabs: [['settings', 'Ajustes']] },
 ];
-const NAV_ICON = { gym: 'target', team: 'users', draft: 'swords', duel: 'target', rec: 'eye', coach: 'user', plan: 'list', notes: 'calendar', overview: 'grid', matches: 'clock', players: 'users', progress: 'bars', board: 'map', synergy: 'link', macro: 'tower', meta: 'flame', patches: 'refresh', encyc: 'skull', champions: 'star', learn: 'target', settings: 'sliders' };
+const NAV_ICON = { loldle: 'star', gym: 'target', team: 'users', draft: 'swords', duel: 'target', rec: 'eye', coach: 'user', plan: 'list', notes: 'calendar', overview: 'grid', matches: 'clock', players: 'users', progress: 'bars', board: 'map', synergy: 'link', macro: 'tower', meta: 'flame', patches: 'refresh', encyc: 'skull', champions: 'star', learn: 'target', settings: 'sliders' };
 const sectionOf = (v) => SECTIONS.find((x) => x.tabs.some((t) => t[0] === v)) || SECTIONS[0];
 S.sub = S.sub || {};
 const TITLES = {
+  loldle: ['LoLdle', 'Adivina el campeón: el reto de hoy es el mismo para los cinco'],
   gym: ['Entrenamiento', 'Minijuegos de mecánicas con vuestra rutina y vuestro ranking'], board: ['Mapa estratégico', 'Dibuja jugadas, simula visión y descubre dónde poner wards'], duel: ['Duelo de draft', 'Drafta contra una IA y mira quién saca la mejor composición'],
   progress: ['Progreso', 'Evolución, sesiones y visión'],
   overview: ['Resumen del equipo', 'Visión global de vuestro premade'], players: ['Jugadores', 'Estadísticas individuales y pool de campeones'],
@@ -155,6 +157,7 @@ export async function render(keep) {
     else if (S.view === 'learn') html = learnView();
     else if (S.view === 'rec') html = recView();
     else if (S.view === 'gym') html = gymView();
+    else if (S.view === 'loldle') html = loldleView();
     else if (S.view === 'notes') html = notesView();
     else if (S.view === 'team') html = teamView();
     else if (S.view === 'encyc') html = encycView(() => render(true));
@@ -172,6 +175,7 @@ export async function render(keep) {
   document.body.classList.toggle('v-home', S.view === 'overview');
   if (S.view === 'board') initBoard();
   mountCharts(el);
+  if (S.view === 'loldle') loldleAfter();
   if (S.view === 'patches') startPatches(() => render(true));
   if (S.view === 'rec') { enterRec(); initRecView(); }
   renderDock();
@@ -308,7 +312,7 @@ window.api.onTlChunk((p) => { Object.assign(tlBuf, p.data); if (!tlTimer) tlTime
 window.api.onTlProgress((p) => { S.tl = { ...(S.tl || {}), done: p.done, total: p.total, running: true }; if (S.view === 'coach' && !(S.C && S.C.ready)) render(true); });
 
 // ---------- buscador del menú: secciones, temas y campeones ----------
-const KW = { gym: 'entrenamiento minijuegos esquivar dodge kiteo último golpe farmeo puntería castigo smite reacción ranking', team: 'equipo comodidad tier list flex champion pool campeones probar', overview: 'resumen inicio para ti', coach: 'coach entrenamiento hábitos solo', plan: 'plan objetivos entrenar', draft: 'draft selección picks asesor cambios de rol flex', duel: 'duelo ia draft', notes: 'cuaderno notas', matches: 'partidas análisis diagnóstico', rec: 'grabaciones vídeo captura replay marcadores', players: 'jugadores hábitos', progress: 'progreso evolución', board: 'mapa muertes wards arbustos visión', synergy: 'sinergias dúos', macro: 'macro objetivos horarios', meta: 'meta pro profesional composiciones', patches: 'parches notas buffs nerfs cambios', champions: 'tus campeones qué jugar', encyc: 'enciclopedia campeón habilidades runas builds objetos hechizos consejos', learn: 'aprender composiciones teoría glosario poke engage', settings: 'ajustes api key región' };
+const KW = { loldle: 'loldle adivina campeón wordle reto diario habilidad splash historia', gym: 'entrenamiento minijuegos esquivar dodge kiteo último golpe farmeo puntería castigo smite reacción ranking', team: 'equipo comodidad tier list flex champion pool campeones probar', overview: 'resumen inicio para ti', coach: 'coach entrenamiento hábitos solo', plan: 'plan objetivos entrenar', draft: 'draft selección picks asesor cambios de rol flex', duel: 'duelo ia draft', notes: 'cuaderno notas', matches: 'partidas análisis diagnóstico', rec: 'grabaciones vídeo captura replay marcadores', players: 'jugadores hábitos', progress: 'progreso evolución', board: 'mapa muertes wards arbustos visión', synergy: 'sinergias dúos', macro: 'macro objetivos horarios', meta: 'meta pro profesional composiciones', patches: 'parches notas buffs nerfs cambios', champions: 'tus campeones qué jugar', encyc: 'enciclopedia campeón habilidades runas builds objetos hechizos consejos', learn: 'aprender composiciones teoría glosario poke engage', settings: 'ajustes api key región' };
 const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 function searchGo(q) {
   const n = norm(q).trim(), out = [];
@@ -327,7 +331,7 @@ function showSearch(q) {
 // ---------- eventos ----------
 document.addEventListener('click', async (e) => {
   if (e.target.id === 'modal') return closeModal();
-  const t = e.target.closest('[data-view],[data-go],[data-queue],[data-range],[data-min],[data-role],[data-act],[data-toggle],[data-pick],[data-set],[data-clear],[data-use],[data-dock],[data-ck],[data-dui],[data-stage],[data-plan],[data-prog],[data-dload],[data-ddel],[data-match],[data-ml],[data-duel],[data-section],[data-learn],[data-pt],[data-rc],[data-ce],[data-mcp],[data-lm],[data-lo],[data-gym],[data-tm],[data-nt],[data-gs]');
+  const t = e.target.closest('[data-view],[data-go],[data-queue],[data-range],[data-min],[data-role],[data-act],[data-toggle],[data-pick],[data-set],[data-clear],[data-use],[data-dock],[data-ck],[data-dui],[data-stage],[data-plan],[data-prog],[data-dload],[data-ddel],[data-match],[data-ml],[data-duel],[data-section],[data-learn],[data-pt],[data-rc],[data-ce],[data-mcp],[data-lm],[data-lo],[data-gym],[data-ld],[data-tm],[data-nt],[data-gs]');
   if (!t) return;
   const d = t.dataset;
   if (d.gs) { const [k, v] = d.gs.split(':'); if (k === 'view') S.view = v; else { S.view = 'encyc'; S.ce.sel = +v; S.ce.error = ''; } const g = document.getElementById('gs'); if (g) g.value = ''; showSearch(''); render(); }
@@ -373,6 +377,7 @@ document.addEventListener('click', async (e) => {
     else { openCk(d.ck, 'tips'); S.ck.forRole = null; }
     render(true);
   }
+  else if (d.ld) loldleAction(d.ld);
   else if (d.gym) { gymAction(d.gym); if (S.view === 'gym') render(true); }
   else if (d.lo) { ensureDraft(); loAction(d.lo, () => { if (S.view === 'draft') render(true); }); }
   else if (d.dui) { ensureDraft(); const was = myChamp(); duiAction(d.dui, { save: saveDraft, closeCk }); render(true); syncHover(was, () => { if (S.view === 'draft') render(true); }); }
@@ -396,7 +401,7 @@ document.addEventListener('click', async (e) => {
   else if (d.act === 'opgg-toggle') { cfg.opggEnabled = cfg.opggEnabled === false; window.api.setConfig({ opggEnabled: cfg.opggEnabled }); if (cfg.opggEnabled) window.api.opggStart(); }
   else if (d.act === 'opgg-start') { S.og.prog = { n: 0, total: 0 }; window.api.opggStart(); }
   else if (d.act === 'opgg-stop') { window.api.opggStop(); S.og.prog = null; S.og.st = 'idle'; }
-  else if (d.act === 'cd-close') { S.cdSnap = null; S.preview = false; render(true); }
+  else if (d.act === 'cd-close') { S.preview = false; render(true); }
   else if (d.act === 'pre-open') { S.preview = true; render(); }
   else if (d.act === 'draft-clear-all') { clearDraft(); render(true); }
   else if (d.act && d.act.startsWith('dplan:')) { S.dplan = d.act.slice(6); render(true); }
@@ -480,6 +485,7 @@ document.addEventListener('drop', (e) => {
 });
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && pickCtx) { closeModal(); return; }
+  if (e.key === 'Enter' && e.target && e.target.id === 'ld-q') { e.preventDefault(); loldleEnter(); return; }
   const tag = (e.target && e.target.tagName) || '';
   if (S.view !== 'draft' || pickCtx || e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(tag)) return;
   const k = e.key.toLowerCase();
@@ -521,6 +527,7 @@ function planAction(a) {
 document.addEventListener('input', (e) => {
   if (e.target.id === 'dl-q') { duelInput(e.target.value); return; }
   if (e.target.id === 'gs') { showSearch(e.target.value); return; }
+  if (e.target.id === 'ld-q') { loldleInput(e.target.value); return; }
   if (e.target.id === 'ceq') { S.ce.q = e.target.value; render(true); const i = $('#ceq'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } return; }
   if (e.target.id === 'dq') { S.dui.q = e.target.value; render(true); const i = $('#dq'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } return; }
   if (e.target.id === 'tmq') { S.tm.q = e.target.value; render(true); const i = $('#tmq'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } return; }

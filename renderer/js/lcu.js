@@ -79,11 +79,12 @@ export function clearDraft() {
   if (S.load) { S.load.open = false; S.load.foe = null; S.load.opt = null; S.load.msg = null; }
   S.draft.ours = [null, null, null, null, null]; S.draft.theirs = [null, null, null, null, null]; S.draft.flex = [false, false, false, false, false]; S.draft.bans = []; S.draft.banMine = null; S.draft.planChosen = false;
   S.dplan = 'auto';
+  S.held = null; S.preview = false;
   if (S.dui) { S.dui.sg = null; S.dui.coach = false; S.dui.side = null; S.dui.i = null; S.dui.dismiss = []; S.dui.phaseSel = null; S.dui.q = ''; }
   saveDraft();
 }
 // aplica una sesión de champ select (real o simulada) al draft
-function applyState(r) {
+export function applyState(r) {
   const was = S.lcu.state;
   S.lcu.state = r.state;
   if (S.lcu.sim && S.lcu.sim.on) S.lcu.endsAt = r.state === 'select' ? Date.now() + 30000 : 0;
@@ -95,7 +96,7 @@ function applyState(r) {
       if (liveGo) liveGo();
     }
     const M = mapSession(r);
-    if (was !== 'select') { snap = null; S.cdSnap = null; S.preview = false; }
+    if (was !== 'select') snap = null;
     if (M.mePi != null) lastMe = M.mePi;
     S.lcu.mePi = M.mePi; S.lcu.locked = !!r.locked;
     if (!(S.lcu.sim && S.lcu.sim.on)) watchSuggestions(M.mePi); // lo que se sugería con lo que había ANTES de tu pick
@@ -104,8 +105,20 @@ function applyState(r) {
     S.draft.bans = M.bans; S.draft.banMine = M.banMine;
     if (M.mePi != null) S.adv = { pi: M.mePi };
     saveDraft();
-  } else if (was === 'select' && !(S.lcu.sim && S.lcu.sim.on)) { if (lastMe != null) { logPick(lastMe); if (S.draft.ours[lastMe]) S.cdSnap = { ours: [...S.draft.ours], theirs: [...S.draft.theirs], mePi: lastMe, ts: Date.now() }; } lastMe = null; clearDraft(); if (S.cdSnap && liveGo) liveGo(); } // se guarda y se muestra el informe previo mientras carga // terminó el champ select: se vacía todo
+  } else if (was === 'select' && !(S.lcu.sim && S.lcu.sim.on)) endSelect();
   liveRerender();
+}
+// Termina el champ select. Si tenías campeón, el draft y tu matchup se quedan en pantalla para consultarlos jugando, hasta que
+// empiece otra selección o los cierres. Sin campeón (alguien salió antes) se vacía todo.
+function endSelect() {
+  const pi = lastMe; lastMe = null;
+  if (pi != null) logPick(pi);
+  if (pi == null || !S.draft.ours[pi]) { clearDraft(); return; }
+  S.held = { mePi: pi };
+  const L = S.load;
+  if (L) { if (!L.open) { L.open = true; L.tab = 'matchup'; L.foe = null; L.sy = 0; } L.msg = null; }
+  if (S.dui) { S.dui.sg = null; S.dui.coach = false; S.dui.phaseSel = null; }
+  if (liveGo) liveGo();
 }
 // segundos que quedan en la fase actual del champ select, según el cliente (o la simulación)
 export const timeLeft = () => (S.lcu && S.lcu.state === 'select' && S.lcu.endsAt ? Math.max(0, Math.ceil((S.lcu.endsAt - Date.now()) / 1000)) : null);

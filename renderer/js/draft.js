@@ -1,6 +1,6 @@
 // Draft personalizado: elegís campeones y la app analiza cómo los sabéis jugar
 import { playsRole } from './roomfit.js';
-import { S, ROLES, ROLE_NAME, esc, pct, f1, champ, cimg, pimg, roleGlyph, pname, clamp, sampleBadge } from './core.js';
+import { S, ROLES, ROLE_NAME, esc, pct, f1, champ, cimg, pimg, roleGlyph, pname, clamp, sampleBadge, takenFor } from './core.js';
 import { analyzeDraft, champProfile, champSplit, counterPicks, backtest, roleData, roleOf, inParty } from './analytics.js';
 import { ensureRoles, suggestRoleSwaps, isSolo } from './me.js';
 import { ring, bar, wrColor } from './charts.js';
@@ -42,10 +42,11 @@ const panel = (t, s, b, c = '') => `<section class="panel ${c}"><header><h3>${t}
 
 // Recomendados de un jugador (para el selector y para huecos vacíos)
 export function recommended(pi, n = 4, role = S.profiles[pi].role) {
+  const taken = S.draft ? takenFor(S.draft, pi) : new Set();
   const pool = new Map(), fixed = role === S.profiles[pi].role;
   (fixed ? S.T.players[pi].champs : roleData(pi, role).champs).filter((c) => c.g >= 2 && playsRole(c.id, role)).forEach((c) => pool.set(c.id, champProfile(pi, c.id, role)));
   (S.profiles[pi].mastery || []).filter((m) => playsRole(m.championId, role)).slice(0, 5).forEach((m) => { if (!pool.has(m.championId)) pool.set(m.championId, champProfile(pi, m.championId, role)); });
-  return [...pool.values()].sort((a, b) => b.sm - a.sm).slice(0, n);
+  return [...pool.values()].filter((c) => !taken.has(c.id)).sort((a, b) => b.sm - a.sm).slice(0, n);
 }
 
 function roleSel(i) { return `<select class="sel xs" data-drole="${i}" title="Posición de este jugador en la partida">${ROLES.map((r) => `<option value="${r}" ${roleOf(i) === r ? 'selected' : ''}>${ROLE_NAME[r]}</option>`).join('')}</select>`; }
@@ -95,7 +96,7 @@ function slotRow(i, a, swapMap) {
 // Se recalcula sola cada vez que cambia el draft, la sesión o el modo flex (si ya se ha pedido una sugerencia).
 function livePlan() {
   if (!S.sugOn) return null;
-  const key = JSON.stringify([S.draft.ours, S.draft.theirs, S.draft.role, S.party, !!S.draftFlex, S.PM ? 1 : 0]);
+  const key = JSON.stringify([S.draft.ours, S.draft.theirs, S.draft.bans, S.draft.role, S.party, !!S.draftFlex, S.PM ? 1 : 0]);
   if (S.sugKey !== key) { S.sugKey = key; S.sugRes = suggestPlan(S.draft, { allowRoles: !!S.draftFlex }); }
   return S.sugRes;
 }
@@ -225,15 +226,14 @@ export function draft() {
   const banner = `<div class="lp-banner"><div class="lp-t"><small>Vuestro plan</small><h2>${planNow() ? esc(planName(planNow())) : 'Sin plan'}</h2></div>
     <div class="lp-bt">${recGameBox()}${S.lcu && S.lcu.on ? `<span class="chip2 ${S.lcu.state === 'select' ? 'good' : 'mute'}" title="Lectura del champ select del cliente de League: se actualiza solo">● ${S.lcu.state === 'select' ? 'En champ select' : 'En vivo'}</span>` : '<button class="btn" data-act="lcu-toggle" title="Lee tu champ select del cliente de League y te trae aquí solo">Detectar champ select</button>'}
       <button class="btn" data-view="team" title="Tu tier list de comodidad: lo que dices que dominas pesa en las sugerencias">Mi tier list</button><button class="btn" data-act="draft-suggest" title="Propone un draft completo para vuestro premade">Sugerir draft</button><button class="btn" data-act="draft-clear-all" title="Vacía el draft: vuestro equipo y el rival">Limpiar todo</button></div></div>`;
-  // enfriamientos del duelo: con tu campeón preseleccionado o elegido y, al acabar el champ select, mientras carga la partida
-  const sn = S.cdSnap && Date.now() - S.cdSnap.ts < 20 * 60000 && !(S.lcu && S.lcu.state === 'select') ? S.cdSnap : null;
-  const live = S.lcu && S.lcu.state === 'select' && S.adv && S.adv.pi != null ? S.adv.pi : pi;
-  // al acabar el champ select (o a petición) la pantalla entera es el informe previo
-  if (sn) return `${pregameHtml({ ours: sn.ours, theirs: sn.theirs, mePi: sn.mePi, loading: true, rerender: rr })}${ckPanel(rr)}`;
+  // enfriamientos del duelo: con tu campeón preseleccionado o elegido y, ya en partida, con lo que quedó del champ select
+  const live = S.held ? S.held.mePi : S.lcu && S.lcu.state === 'select' && S.adv && S.adv.pi != null ? S.adv.pi : pi;
+  // a petición, la pantalla entera es el informe previo
   if (S.preview && (ours.some(Boolean) || theirs.some(Boolean))) return `${pregameHtml({ ours, theirs, mePi: live, loading: false, rerender: rr })}${ckPanel(rr)}`;
   const full = ours.filter(Boolean).length + theirs.filter(Boolean).length >= 6 ? '<div class="btns"><button class="btn primary" data-act="pre-open">Ver el informe completo antes de la partida</button></div>' : '';
-  const liveCd = !sn && ours[live] ? cooldownPanel({ ours, theirs, mePi: live, rerender: rr }) : '';
-  return `${lolBoard(banner, bodies, rr)}${full}${liveCd}${sgDrawer()}${loDrawer(rr)}${ckPanel(rr)}`;
+  const held = S.held ? `<div class="lp-next"><span><b>Selección terminada.</b> Esto se queda aquí para consultarlo mientras juegas, hasta la próxima selección.</span><div class="btns">${full ? '<button class="btn" data-act="pre-open">Informe de la partida</button>' : ''}<button class="btn" data-act="draft-clear-all">Cerrar y limpiar</button></div></div>` : '';
+  const liveCd = ours[live] ? cooldownPanel({ ours, theirs, mePi: live, rerender: rr }) : '';
+  return `${held}${lolBoard(banner, bodies, rr)}${held ? '' : full}${liveCd}${sgDrawer()}${loDrawer(rr)}${ckPanel(rr)}`;
 }
 
 // ---------- selector ----------

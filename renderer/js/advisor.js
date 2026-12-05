@@ -2,7 +2,7 @@
 // Combina (1) lo que dicen las partidas pro contra ese rival de línea y con esos compañeros, y (2) cómo os va a vosotros.
 // Devuelve dos listas: "mejor pick ahora" (lo que ya sabe jugar) y "para practicar" (poco jugado pero bueno en este contexto).
 import { canPlay } from './roomfit.js';
-import { S, ROLES, champ } from './core.js';
+import { S, ROLES, champ, takenFor } from './core.js';
 import { champProfile, roleData } from './analytics.js';
 import { PAIRS, PAIR_NAME } from './promodel.js';
 import { compProfile, fitAgainst } from './comp.js';
@@ -39,9 +39,11 @@ export function advise(pi, draft, { n = 4, plan = null } = {}) {
   pl.champs.forEach((c) => cand.add(c.id));
   ['S', 'A', 'B', 'T'].forEach((t) => Object.keys((S.tm && S.tm.data && S.tm.data[(S.profiles[pi].gameName + '#' + S.profiles[pi].tagLine).toLowerCase()] || { tier: {} }).tier).forEach((id) => { if (tierOf(pi, +id) === t) cand.add(+id); })); // lo que el jugador ha declarado
   const baseEval = teamEval(a, b, plan); // mismo evaluador que el duelo: qué mejora cada campeón al equipo
+  const taken = takenFor(draft, pi);
+  if (draft.ours[pi]) taken.delete(draft.ours[pi]); // tu propio pick se sigue valorando
   const rows = [];
   for (const id of cand) {
-    if (!champ(id) || !S.champs[id] || !canPlay(id, r) || (draft.bans || []).includes(id)) continue; // solo lo que de verdad se juega en esa línea
+    if (!champ(id) || !S.champs[id] || !canPlay(id, r) || taken.has(id)) continue; // solo lo que de verdad se juega en esa línea
     const a2 = [...a]; a2[r] = id;
     const f = PM.signals(a2, b), d = f.map((v, k) => v - base[k]);
     const pp = d.map((v, k) => 25 * PM.w[k + 1] * v); // aportación en puntos porcentuales

@@ -378,7 +378,7 @@ export function analyzeDraft(ours, theirs = [], light = false) {
 
   if (light) return out;
   // mejoras posibles: cambiar un pick por uno mejor del mismo jugador
-  const used = new Set(ours.filter(Boolean));
+  const used = new Set([...ours, ...theirs, ...((S.draft && S.draft.bans) || [])].filter(Boolean));
   out.swaps = [];
   filled.forEach((x) => {
     if (x.verdict === 'strong') return;
@@ -388,7 +388,7 @@ export function analyzeDraft(ours, theirs = [], light = false) {
   });
   out.swaps.sort((a, b) => b.gain - a.gain);
   // bans recomendados: rivales que más os cuestan y aún no están en el draft rival
-  const picked = new Set(theirs.filter(Boolean));
+  const picked = new Set([...ours, ...theirs].filter(Boolean));
   out.bans = S.T.nemesis.filter((c) => !picked.has(c.id)).slice(0, 3);
   return out;
 }
