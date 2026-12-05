@@ -5,7 +5,7 @@ import { roleFits } from './analytics.js';
 import { PAIRS, PAIR_NAME } from './promodel.js';
 import { evaluatePlans, planContribution, planFit, styleOf, advantage, coverage, PLAN_KEYS } from './plans.js';
 import { comboGain } from './wombo.js';
-import { hasRoomFor, canPlay } from './roomfit.js';
+import { hasRoomFor, canPlay, roleCounts } from './roomfit.js';
 import { ogShares, ogLaneList, ogLane } from './opggdata.js';
 import { botSynergy } from './botsyn.js';
 export { canPlay, hasRoomFor } from './roomfit.js';
@@ -297,14 +297,21 @@ export function scorePick(st, side, id, role) {
 // ---------- asignación de posiciones ----------
 const PERMS = (() => { const out = []; const rec = (a, rest) => { if (!rest.length) { out.push(a); return; } rest.forEach((x, i) => rec([...a, x], [...rest.slice(0, i), ...rest.slice(i + 1)])); }; rec([], [0, 1, 2, 3, 4]); return out; })();
 // mejor reparto de los 5 campeones en las 5 líneas. blind=true: sin conocer al rival (solo campeón y sinergia propias)
+// Manda dónde se juega de verdad cada campeón; el modelo pro solo decide entre repartos posibles (sin datos de un campeón en
+// una línea lo da por neutro, y así acababa poniendo a una tiradora en la jungla).
 export function bestAssignment(side, team, foe, blind) {
   const ids = team.filter(Boolean);
   if (ids.length < 5) return team;
   const empty = [null, null, null, null, null];
+  const seat = new Map(ids.map((id) => {
+    const c = roleCounts(id);
+    return [id, ROLES.map((_, r) => ({ bad: canPlay(id, r) ? 0 : 1, share: Math.log((c.tot ? c.g[r] / c.tot : roleFits(id, ROLES[r]) ? 0.5 : 0.05) + 0.02) }))];
+  }));
   let best = null, bz = -1e9;
   for (const p of PERMS) {
     const t = p.map((k) => ids[k]);
-    const z = scoreLogit(side, t, blind ? empty : foe);
+    const where = t.reduce((s, id, r) => { const x = seat.get(id)[r]; return s + 0.5 * x.share - 100 * x.bad; }, 0);
+    const z = where + scoreLogit(side, t, blind ? empty : foe);
     if (z > bz) { bz = z; best = t; }
   }
   return best;

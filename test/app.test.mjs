@@ -201,6 +201,19 @@ test('duelo: intercambiar posiciones y asignación óptima', async () => {
   assert.deepEqual([...best].sort(), [...team].sort());
 });
 
+test('duelo: el reparto final respeta dónde se juega cada campeón', async () => {
+  await proModel();
+  const D = await import('../renderer/js/duelai.js');
+  const { ROLES } = core;
+  const ids = Object.values(S.champs).slice(0, 5).map((c) => c.key); // cada uno con una sola línea real en solo queue
+  const meta = Object.fromEntries(ROLES.map((r, i) => [r, ids.map((id, k) => ({ id, play: k === i ? 50000 : 40 }))]));
+  const old = S.og;
+  S.og = { data: { champs: {}, meta } };
+  try {
+    assert.deepEqual(D.bestAssignment('red', [ids[0], ids[3], ids[2], ids[1], ids[4]], null, true), ids);
+  } finally { S.og = old; }
+});
+
 test('diagnóstico: clasifica muertes, peleas y objetivos con causa y regla', async () => {
   const { diagnose, territory } = await import('../renderer/js/diagnosis.js');
   assert.equal(territory(1500, 1500, 100), 'base_own');
