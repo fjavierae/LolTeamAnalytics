@@ -8,6 +8,8 @@ import { LESSONS } from './learn.js';
 import { compProfile, adviceAgainst } from './comp.js';
 import { cooldownPanel } from './cooldowns.js';
 import { ogLane } from './opggdata.js';
+import { reportHtml } from './draftreport.js';
+import { byRole } from './drafteval.js';
 
 const HEALERS = ['Soraka', 'Aatrox', 'Vladimir', 'Sylas', 'Warwick', 'Swain', 'DrMundo', 'Nami', 'Sona', 'Seraphine', 'Yuumi', 'Lulu', 'Janna', 'Karma', 'Milio', 'Renata', 'Briar', 'Fiddlesticks', 'Olaf', 'Taric'];
 const lesson = (k) => LESSONS.find((l) => l.id === k);
@@ -110,6 +112,7 @@ export function pregameHtml({ ours, theirs, mePi, loading, rerender }) {
   return `<div class="pg"><div class="pg-head"><div><small>${loading ? 'La partida está cargando' : 'Con el draft actual'}</small><h2>Informe antes de la partida</h2></div><button class="btn primary" data-act="cd-close">Volver al draft</button></div>
     <div class="pg-vs">${compCard('Vuestro equipo', ours, 'us')}${compCard('Equipo rival', theirs, 'foe')}</div>
     ${howToWin(ours, theirs)}
+    ${reportHtml(byRole(ours, (i) => roleOf(i)), theirs)}
     ${fights(ours, theirs)}
     ${checklist(ours, theirs)}
     ${lanes(ours, theirs)}

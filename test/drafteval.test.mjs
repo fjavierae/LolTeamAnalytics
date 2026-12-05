@@ -91,3 +91,27 @@ test('la composición manda: con cada plan las primeras opciones son piezas de e
   assert.ok(E.planAffinity(ids.Camille, 'split') > E.planAffinity(ids.Orianna, 'split'));
   assert.equal(E.pickValue(none, none, ids.Shen, 0).parts.identity, 0, 'sin plan decidido no hay identidad que premiar');
 });
+
+test('informe: ocho situaciones de pelea, fases y oro, sin dar por ganador siempre al mismo ni inventar probabilidades', async () => {
+  const R = await import('../renderer/js/draftreport.js');
+  const r = R.draftReport(A, B);
+  assert.equal(r.scenarios.length, 8);
+  const by = Object.fromEntries(r.scenarios.map((s) => [s.key, s]));
+  assert.equal(by.frontal.win, 1, 'A manda en la pelea frontal');
+  assert.equal(by.ambush.win, 2, 'B manda en la emboscada');
+  assert.equal(by.afterpoke.win, 2, 'y después del poke');
+  assert.ok(by.economy.behindA && by.economy.behindB);
+  const score = (i, k) => r.teams[i].scores.find((s) => s.key === k).value;
+  assert.ok(score(0, 'frontline') > score(1, 'frontline') && score(1, 'poke') > score(0, 'poke') && score(1, 'split') > score(0, 'split') && score(1, 'pick') > score(0, 'pick'));
+  for (const t of r.teams) assert.ok(t.wins.length && t.advantages.length && t.weaknesses.length && t.scores.every((s) => s.value >= 0 && s.value <= 10));
+  assert.equal(r.roles[0].target, ids.Ashe, 'el objetivo prioritario de A es la retaguardia de B');
+  assert.deepEqual(r.gold.map((g) => g.d), [0, 2000, 3000, 5000]);
+  assert.ok(r.gold.every((g) => g.a.length && g.b.length));
+  assert.equal(JSON.stringify(R.draftReport(A, B)), JSON.stringify(r), 'mismo draft, mismo informe');
+  // visto desde el otro lado, las situaciones simétricas se invierten
+  const rev = R.draftReport(B, A);
+  assert.equal(rev.scenarios.find((s) => s.key === 'frontal').win, 2);
+  const h = R.reportHtml(A, B);
+  assert.ok(!/undefined|NaN|probabilidad de (ganar|victoria)/.test(h) && h.includes('no es una probabilidad'));
+  assert.equal(R.reportHtml([A[0], null, null, null, null], B), '', 'solo con los diez elegidos');
+});

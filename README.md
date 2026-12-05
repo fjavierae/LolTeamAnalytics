@@ -66,6 +66,7 @@ Menú lateral, todo a la vista:
 - **Picks flex**: marca un campeón como «línea por decidir» y la app propone la mejor línea entre los del premade (nunca mueve a los jugadores aleatorios).
 - Ficha rápida de cualquier campeón con atajos: `I` tu pick, `←` `→` recorrer campeones, `1`–`4` pestañas, `Esc` cerrar.
 - **Duelo contra IA**: draftea con el orden real de baneos y picks contra una IA que también juega a un plan de composición (oculto hasta el final). La IA, las pistas, los bans y los picks del draft en vivo y «Sugerir draft» salen del mismo evaluador (funciones, mecánicas, sinergias, amenazas del rival y riesgos), con el porqué de cada elección; solo se propone un campeón en líneas que de verdad juega. Es una valoración estratégica: el % de victoria que aparece es una estimación orientativa aparte.
+- **Informe del draft** (al acabar un duelo y en el informe antes de la partida): puntuaciones por apartado, ocho situaciones de pelea de cinco, fases de la partida, qué puede hacer cada equipo con 2k, 3k o 5k de oro menos, formas de ganar, ventajas, debilidades y picos de poder. Es razonamiento sobre las piezas de cada equipo, no una probabilidad; los picos por fase son criterio de juego.
 
 ### Análisis y entrenamiento
 
