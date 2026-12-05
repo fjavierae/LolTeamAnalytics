@@ -153,24 +153,22 @@ async function run(kind, rerender) {
   await deliver(reqs, rerender);
 }
 async function deliver(reqs, rerender) {
-  S.load.busy = true; S.load.full = null; S.load.msg = { ok: true, text: 'Enviando al cliente…' }; rerender();
+  S.load.busy = true; S.load.msg = { ok: true, text: 'Enviando al cliente…' }; rerender();
   const done = [], bad = [];
-  for (const q of reqs) { const r = await send(q); if (r.ok) done.push(NAMES[q.kind]); else { bad.push(`${NAMES[q.kind]}: ${r.message}`); if (r.full) S.load.full = { req: q, page: r.full }; } }
+  for (const q of reqs) { const r = await send(q); if (r.ok) done.push(r.replaced ? `${NAMES[q.kind]} (en el sitio de «${r.replaced}»)` : NAMES[q.kind]); else bad.push(`${NAMES[q.kind]}: ${r.message}`); }
   S.load.busy = false;
   S.load.msg = { ok: !bad.length, text: [done.length ? `Puesto en el juego: ${done.join(', ')}.` : '', ...bad].filter(Boolean).join(' ') };
   rerender();
 }
 export function loAction(a, rerender) {
   const [k, v] = a.split(':'), L = S.load;
-  if (k === 'open') { L.fresh = !L.open; L.open = true; L.tab = v || 'build'; L.opt = null; L.msg = null; L.full = null; L.sy = 0; if (S.dui) S.dui.sg = null; }
+  if (k === 'open') { L.fresh = !L.open; L.open = true; L.tab = v || 'build'; L.opt = null; L.msg = null; L.sy = 0; if (S.dui) S.dui.sg = null; }
   else if (k === 'vs') { L.fresh = !L.open; L.open = true; L.foe = +v; L.tab = 'matchup'; L.opt = null; L.sy = 0; if (S.dui) S.dui.sg = null; }
-  else if (k === 'close') { L.open = false; L.msg = null; L.full = null; }
+  else if (k === 'close') { L.open = false; L.msg = null; }
   else if (k === 'tab') { L.tab = v; L.sy = 0; }
   else if (k === 'foe') { L.foe = +v; L.opt = null; }
   else if (k === 'opt') L.opt = v;
   else if (k === 'do') { run(v, rerender); return; }
-  else if (k === 'replace') { const p = L.full; if (p && !L.busy) deliver([{ ...p.req, replace: p.page.id }], rerender); return; }
-  else if (k === 'keep') { L.full = null; L.msg = null; }
   rerender();
 }
 
@@ -203,7 +201,7 @@ function buildTab(key, role, foe, rerender) {
   const btn = (k, label, cls = '') => `<button class="btn ${cls}" data-lo="do:${k}" ${dis(k)}>${label}</button>`;
   return `<div class="lo-opts">${tabs}</div>${short}${runes}${spells}${items}
     <div class="lo-do">${btn('all', 'Importar todo', 'gold')}${btn('runes', 'Runas')}${btn('spells', 'Hechizos')}${btn('items', 'Objetos')}${btn('hover', 'Preseleccionar')}</div>
-    <p class="hint">${live() ? 'Preseleccionar no bloquea el campeón.' : 'Sin champ select abierto solo se pueden importar runas y objetos.'} La página de runas y el set de objetos de la app llevan el prefijo «PA ·» y solo esos se reescriben; si no te quedan huecos de runas, te preguntará antes de tocar una tuya.</p>`;
+    <p class="hint">${live() ? 'Preseleccionar no bloquea el campeón.' : 'Sin champ select abierto solo se pueden importar runas y objetos.'} Las runas sustituyen la página que tienes puesta en el cliente. De objetos solo se reescriben los sets de la app (prefijo «PA ·»): los tuyos no se tocan.</p>`;
 }
 export function loDrawer(rerender) {
   const L = S.load, key = myChamp();
@@ -216,8 +214,7 @@ export function loDrawer(rerender) {
   const need = '<div class="empty">Cuando el rival tenga un campeón en tu línea saldrá aquí. También puedes elegir arriba contra cuál mirarlo.</div>';
   const body = L.tab === 'build' ? buildTab(key, role, foe, rerender) : !foe ? need : L.tab === 'matchup' ? matchupHtml(key, foe, rerender) : lmTipsHtml(key, foe, rerender);
   if (typeof document !== 'undefined' && typeof queueMicrotask === 'function') queueMicrotask(() => { const el = document.querySelector && document.querySelector('.lo-body'); if (el) { el.scrollTop = L.sy; el.onscroll = () => { L.sy = el.scrollTop; }; } });
-  const ask = L.full ? `<div class="lo-full"><span>Para poner estas runas hay que reescribir la página que tienes puesta, <b>«${esc(L.full.page.name)}»</b>. Se pierde lo que tenía. A partir de ahí la app usará siempre ese hueco.</span><button class="btn primary" data-lo="replace">Reescribir «${esc(L.full.page.name)}»</button><button class="btn" data-lo="keep">No tocarla</button></div>` : '';
-  const msg = (L.msg ? `<div class="lo-msg ${L.msg.ok ? 'ok' : 'bad'}">${esc(L.msg.text)}</div>` : '') + ask;
+  const msg = L.msg ? `<div class="lo-msg ${L.msg.ok ? 'ok' : 'bad'}">${esc(L.msg.text)}</div>` : '';
   const fresh = L.fresh; L.fresh = false; // la entrada solo se anima al abrirlo, no en cada actualización en vivo
   return `<aside class="lodock ${fresh ? 'fresh' : ''}"><header><div><small>Tu campeón · ${ROLE_NAME[role]}</small><h3>${esc(champ(key).name)}${foe ? ` <em>contra ${esc(champ(foe).name)}</em>` : ''}</h3></div><button class="ck-x" data-lo="close" title="Cerrar (Esc)">×</button></header>
     ${pick}<nav class="lo-tabs">${tabs}</nav>${msg}<div class="lo-body">${body}</div></aside>`;

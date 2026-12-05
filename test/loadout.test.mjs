@@ -29,20 +29,18 @@ test('cliente: Destello se queda en su tecla', async () => {
   assert.deepEqual(f.log[1].body, { spell1Id: 4, spell2Id: 14 });
 });
 
-test('cliente: la página de la app se reescribe; una tuya solo sin huecos y confirmando', async () => {
+test('cliente: las runas sustituyen la página que está puesta', async () => {
   const perks = [8437, 8446, 8429, 8451, 8304, 8345, 5008, 5008, 5001], req = { kind: 'runes', name: 'Ornn', primary: 8400, sub: 8300, perks };
-  const mine = { id: 1, name: 'La mía', current: true, isDeletable: true, isEditable: true };
-  const own = fake({ 'GET /lol-perks/v1/pages': [mine, { id: 2, name: MARK + 'Jax', isDeletable: true }] });
-  assert.equal((await act(null, req, own.api)).ok, true);
-  assert.deepEqual(own.log.filter((c) => c.method !== 'GET').map((c) => `${c.method} ${c.url}`), ['PUT /lol-perks/v1/pages/2', 'PUT /lol-perks/v1/currentpage']);
-  const full = { 'GET /lol-perks/v1/pages': [mine], 'POST /lol-perks/v1/pages': { status: 400, body: {} } };
-  const a = fake(full), r = await act(null, req, a.api);
-  assert.deepEqual(r.full, { id: 1, name: 'La mía' });
-  assert.ok(!a.log.some((c) => c.method === 'PUT' || c.method === 'DELETE'));
-  const b = fake(full);
-  assert.equal((await act(null, { ...req, replace: 1 }, b.api)).ok, true);
-  assert.deepEqual(b.log[1].body.selectedPerkIds, perks);
-  assert.equal((await act(null, { ...req, replace: 99 }, fake(full).api)).ok, false);
+  const other = { id: 2, name: MARK + 'Jax', current: false, isDeletable: true }, mine = { id: 1, name: 'La mía', current: true, isDeletable: true, isEditable: true };
+  const f = fake({ 'GET /lol-perks/v1/pages': [other, mine] });
+  assert.deepEqual(await act(null, req, f.api), { ok: true, replaced: 'La mía' });
+  assert.deepEqual(f.log.filter((c) => c.method !== 'GET').map((c) => `${c.method} ${c.url}`), ['PUT /lol-perks/v1/pages/1', 'PUT /lol-perks/v1/currentpage']);
+  assert.deepEqual(f.log[1].body.selectedPerkIds, perks);
+  const preset = fake({ 'GET /lol-perks/v1/pages': [{ id: 50, name: 'Fija', current: true, isDeletable: false, isEditable: false }, other] });
+  await act(null, req, preset.api);
+  assert.equal(preset.log[1].url, '/lol-perks/v1/pages/2', 'una fija del cliente no se toca');
+  const none = fake({ 'GET /lol-perks/v1/pages': [], 'POST /lol-perks/v1/pages': { status: 400, body: {} } });
+  assert.equal((await act(null, req, none.api)).ok, false);
   assert.equal((await act(null, { ...req, perks: perks.slice(1) }, fake({}).api)).ok, false);
 });
 

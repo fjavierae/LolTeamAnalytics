@@ -2,8 +2,8 @@
 // - Solo se llama a 127.0.0.1.
 // - Para leer: un único endpoint (el champ select), con GET.
 // - Para escribir: solo cuando el usuario lo pide, y solo cuatro cosas: preseleccionar SU campeón (nunca lo bloquea ni banea),
-//   sus hechizos, una página de runas y un set de objetos. Solo se reescriben la página y los sets de esta app (prefijo MARK);
-//   una página de runas suya solo si no quedan huecos y lo confirma.
+//   sus hechizos, una página de runas y un set de objetos. Las runas sustituyen la página que tiene puesta;
+//   de objetos solo se reescriben los sets de esta app (prefijo MARK).
 // - La contraseña del cliente no sale de este proceso; al renderer solo llegan campeones, posiciones y el resultado (nunca nombres ni PUUID).
 const crypto = require('crypto');
 const fs = require('fs');
@@ -104,26 +104,23 @@ async function spells(api, { ids }) {
   const r = await api('PATCH', '/lol-champ-select/v1/session/my-selection', { spell1Id: a, spell2Id: b });
   return ok(r) ? { ok: true } : fail('El cliente no ha aceptado esos hechizos en esta cola.');
 }
-// Runas: la app usa una sola página (prefijo MARK) y la reescribe. Si no tiene y no quedan huecos, NO toca ninguna tuya:
-// devuelve `full` con la que tienes puesta, y solo se reescribe si después lo confirmas (`replace` = su id).
-async function runes(api, { name, primary, sub, perks, replace }) {
+// Runas: se sustituye la página que tienes puesta (la que se carga en la partida). Si la puesta es una de las fijas del cliente,
+// que no se pueden editar, se usa la de la app (prefijo MARK) o se crea.
+async function runes(api, { name, primary, sub, perks }) {
   if (!int(primary) || !int(sub) || primary === sub || !Array.isArray(perks) || perks.length !== 9 || !perks.every(int)) return fail('Página de runas incompleta.');
   const l = await api('GET', '/lol-perks/v1/pages');
   if (!ok(l)) return fail('No se pueden leer tus páginas de runas.');
   const pages = JSON.parse(l.body).filter((p) => p && p.isDeletable !== false && p.isEditable !== false);
   const page = { name: MARK + String(name || 'runas').slice(0, 40), primaryStyleId: primary, subStyleId: sub, selectedPerkIds: perks, current: true };
-  let target = pages.find((p) => String(p.name || '').startsWith(MARK));
-  if (!target && replace !== undefined) { target = pages.find((p) => p.id === replace && p.current); if (!target) return fail('Esa ya no es la página que tienes puesta: vuelve a intentarlo.'); }
+  const target = pages.find((p) => p.current) || pages.find((p) => String(p.name || '').startsWith(MARK));
   if (!target) {
     const r = await api('POST', '/lol-perks/v1/pages', page);
-    if (ok(r)) return { ok: true };
-    const cur = pages.find((p) => p.current);
-    return cur ? { ok: false, full: { id: cur.id, name: String(cur.name || '').slice(0, 60) }, message: 'No te quedan huecos de runas libres.' } : fail('No se ha podido crear la página: borra una en el cliente.');
+    return ok(r) ? { ok: true } : fail('No te quedan huecos de runas: pon en el cliente la página que quieras sustituir y vuelve a importar.');
   }
   const r = await api('PUT', `/lol-perks/v1/pages/${Number(target.id)}`, { ...target, ...page });
   if (!ok(r)) return fail('El cliente no ha guardado la página de runas.');
   await api('PUT', '/lol-perks/v1/currentpage', Number(target.id));
-  return { ok: true };
+  return String(target.name || '').startsWith(MARK) ? { ok: true } : { ok: true, replaced: String(target.name || '').slice(0, 60) };
 }
 const cleanBlocks = (blocks) => (Array.isArray(blocks) ? blocks : []).slice(0, 8).map((b) => ({ type: String((b && b.type) || '').slice(0, 40), items: (Array.isArray(b && b.items) ? b.items : []).filter(int).slice(0, 12) })).filter((b) => b.items.length);
 const count = (ids) => [...new Set(ids)].map((id) => ({ id: String(id), count: ids.filter((x) => x === id).length }));
