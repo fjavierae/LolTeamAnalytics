@@ -6,7 +6,7 @@ import { ensureBuilds, buildsFor, runeOf, itemOf } from './probuilds.js';
 import { loadOtp, otpFor, spellName, otpProgText } from './otpbuilds.js';
 import { loadOg, ogPanelHtml } from './opggdata.js';
 import { champTacticHtml } from './champtactic.js';
-import { lmPanelHtml } from './lmdata.js';
+import { lmPanelHtml, lmDetailHtml } from './lmdata.js';
 
 const panel = (t, s, b, c = '') => `<section class="panel ${c}"><header><h3>${t}</h3>${s ? `<span>${s}</span>` : ''}</header>${b}</section>`;
 S.ce = S.ce || { q: '', role: 'all', sel: null, data: {}, loading: false, error: '' };
@@ -108,6 +108,7 @@ function history(key) {
 }
 
 function detail(key, rerender) {
+  if (S.lm && S.lm.detail && S.lm.detail.key === key) return lmDetailHtml(rerender);
   const E = S.ce, c = champ(key), d = E.data[key];
   if (!d && !E.loading && !E.error) { // si falló no se reintenta solo en cada repintado
     E.loading = true; E.error = '';

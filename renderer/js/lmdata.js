@@ -1,7 +1,7 @@
 // Matchups de lolmatchups.gg: tabla en la ficha del campeón y el cruce de tu línea en el informe previo, siempre con enlace al original.
 import { S, ROLES, esc, champ, cimg } from './core.js';
 
-S.lm = S.lm || { data: {}, asked: {} };
+S.lm = S.lm || { data: {}, asked: {}, tips: {}, tipsAsked: {}, detail: null };
 const norm = (s) => String(s || '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]/g, '');
 const ROLE_OF = { top: 'TOP', jungle: 'JUNGLE', mid: 'MIDDLE', middle: 'MIDDLE', bot: 'BOTTOM', adc: 'BOTTOM', support: 'UTILITY' };
 const DIFF = { 'very easy': ['Muy fácil', 'good'], easy: ['Fácil', 'good'], favored: ['A favor', 'ok'], even: ['Igualado', 'mute'], 'not favored': ['En contra', 'warn'], hard: ['Difícil', 'bad'], 'very hard': ['Muy difícil', 'bad'], skill: ['De habilidad', 'mute'] };
@@ -28,14 +28,54 @@ const chip = (r) => { const [t, c] = DIFF[String(r.diff).toLowerCase()] || [r.di
 const wrb = (v) => `<b style="color:${v >= 52 ? 'var(--win)' : v <= 48 ? 'var(--loss)' : 'var(--gold2)'}">${v.toLocaleString('es-ES')}%</b>`;
 const gold = (v) => (v == null ? '—' : `<span class="${v > 150 ? 'up' : v < -150 ? 'dn' : ''}">${v > 0 ? '+' : ''}${v.toLocaleString('es-ES')}</span>`);
 
+const openBtn = (key, foe, text) => `<button class="btn lm-open" data-lm="open:${key}:${foe}">${text}</button>`;
+export const lmOpen = (key, foe, from) => { S.lm.detail = { key, foe, from }; };
+export const lmClose = () => { const d = S.lm.detail; S.lm.detail = null; return d; };
+
+function tipsGet(key, rerender) {
+  const L = S.lm;
+  if (L.tips[key] || L.tipsAsked[key] || !window.api || !window.api.lmTips) return L.tips[key] || null;
+  L.tipsAsked[key] = true;
+  window.api.lmTips(champ(key).id).then((r) => { L.tips[key] = r.ok ? r.data : { error: r.message }; L.tipsAsked[key] = false; rerender(); }).catch((e) => { L.tips[key] = { error: String(e) }; L.tipsAsked[key] = false; rerender(); });
+  return null;
+}
+export function lmTipsOf(d, foeKey) {
+  if (!d || !d.opponents) return [];
+  const m = byName(), k = Object.keys(d.opponents).find((n) => m.get(norm(n)) === foeKey);
+  return k ? d.opponents[k] : [];
+}
+const blocksHtml = (blocks) => {
+  let out = '', list = false;
+  for (const b of blocks) {
+    const line = b.parts.map(([s, bold]) => (bold ? `<b>${esc(s)}</b>` : esc(s))).join('');
+    if (b.li && !list) { out += '<ul>'; list = true; } else if (!b.li && list) { out += '</ul>'; list = false; }
+    out += b.li ? `<li>${line}</li>` : `<p>${line}</p>`;
+  }
+  return out + (list ? '</ul>' : '');
+};
+
+// página de detalle de un enfrentamiento
+export function lmDetailHtml(rerender) {
+  const D = S.lm.detail;
+  if (!D) return '';
+  const { key, foe } = D, stats = lmGet(key, rerender), r = lmRow(stats, foe), d = tipsGet(key, rerender), list = lmTipsOf(d, foe);
+  const stat = (l, v) => `<div class="og-stat"><b>${v}</b><span>${l}</span></div>`;
+  const head = `<div class="btns" style="margin-bottom:12px"><button class="btn" data-lm="back">‹ Volver</button></div>
+    <section class="panel"><header><h3>${esc(champ(key).name)} contra ${esc(champ(foe).name)}</h3><span>lolmatchups.gg · Master+</span></header>
+    <div class="lm-vs">${cimg(key, 'lg')}<b>VS</b>${cimg(foe, 'lg')}<div class="og-stats">${r ? stat('victorias', wrb(r.wr)) + stat('oro al 15', gold(r.gold15)) + stat('partidas', r.games.toLocaleString('es-ES')) + stat('dificultad', chip(r)) : '<span class="mu-g">Sin cifras de este cruce.</span>'}</div></div></section>`;
+  const body = !d ? '<div class="empty sm">Descargando los consejos…</div>' : d.error ? `<div class="empty sm">No se han podido leer: ${esc(d.error)}</div>` : !list.length ? '<div class="empty sm">Nadie ha escrito todavía consejos de este cruce.</div>'
+    : list.map((x) => `<article class="lm-tip"><header><b>${esc(x.author)}</b>${x.tier ? `<span class="chip2 mute">${esc(x.tier)}</span>` : ''}${x.rating ? chip({ diff: x.rating }) : ''}<small>${esc(x.date)}</small></header>${blocksHtml(x.blocks)}</article>`).join('');
+  return `${head}<section class="panel"><header><h3>Consejos del enfrentamiento</h3><span>Escritos por jugadores</span></header>${body}<p class="hint">Cada consejo es de su autor y se muestra tal como está en lolmatchups.gg. Los nombres entre corchetes son los iconos de habilidades u objetos. La valoración de dificultad es la suya.</p><div class="btns">${link(key)}</div></section>`;
+}
+
 export function lmPanelHtml(key, rerender) {
   const d = lmGet(key, rerender);
   const wrap = (sub, body) => `<section class="panel"><header><h3>Matchups en alto elo</h3><span>${sub}</span></header>${body}<div class="btns" style="margin-top:12px">${link(key)}</div></section>`;
   if (!d) return wrap('lolmatchups.gg', '<div class="empty sm">Cargando la tabla…</div>');
   if (d.error) return wrap('lolmatchups.gg', `<div class="empty sm">No se ha podido leer la tabla: ${esc(d.error)}</div>`);
   const m = byName(), rows = [...d.rows].sort((a, b) => b.games - a.games);
-  const tr = (r) => { const k = m.get(norm(r.foe)); return `<tr><td><div class="pg-t">${k ? cimg(k, 'sm') : ''}<b>${esc(k ? champ(k).name : r.foe)}</b></div></td><td>${chip(r)}</td><td>${wrb(r.wr)}</td><td>${gold(r.gold15)}</td><td>${r.games.toLocaleString('es-ES')}</td><td class="lm-take">${r.take ? esc(r.take) : '<span class="dim">—</span>'}</td></tr>`; };
-  const table = (list) => `<table class="tbl dense"><thead><tr><th>Rival</th><th>Dificultad</th><th>Win rate</th><th>Oro al 15</th><th>Partidas</th><th>Consejo destacado (en inglés)</th></tr></thead><tbody>${list.map(tr).join('')}</tbody></table>`;
+  const tr = (r) => { const k = m.get(norm(r.foe)); return `<tr><td><div class="pg-t">${k ? cimg(k, 'sm') : ''}<b>${esc(k ? champ(k).name : r.foe)}</b></div></td><td>${chip(r)}</td><td>${wrb(r.wr)}</td><td>${gold(r.gold15)}</td><td>${r.games.toLocaleString('es-ES')}</td><td class="lm-take">${r.take ? esc(r.take) : '<span class="dim">—</span>'}</td><td>${k && r.tips ? openBtn(key, k, 'Consejos ›') : ''}</td></tr>`; };
+  const table = (list) => `<table class="tbl dense"><thead><tr><th>Rival</th><th>Dificultad</th><th>Win rate</th><th>Oro al 15</th><th>Partidas</th><th>Consejo destacado (en inglés)</th><th></th></tr></thead><tbody>${list.map(tr).join('')}</tbody></table>`;
   return wrap(`Master+ · 30 días${d.role ? ` · ${esc(d.role)}` : ''}${d.patch ? ` · parche ${esc(d.patch)}` : ''}`, `${table(rows.slice(0, 12))}${rows.length > 12 ? `<details class="dmore"><summary>Ver los otros ${rows.length - 12} rivales</summary>${table(rows.slice(12))}</details>` : ''}<p class="hint">Datos y consejos de lolmatchups.gg; la dificultad es la valoración del autor. Los textos completos y los vídeos están en su web.</p>`);
 }
 
@@ -47,5 +87,5 @@ export function lmLineHtml(myKey, foeKey, roleIdx, rerender) {
   if (lmRole(d) && lmRole(d) !== ROLES[roleIdx]) return `<p class="hint">lolmatchups.gg solo tiene a ${esc(champ(myKey).name)} en ${esc(d.role)}. ${link(myKey)}</p>`;
   const r = lmRow(d, foeKey);
   if (!r) return `<p class="hint">lolmatchups.gg no tiene este cruce. ${link(myKey)}</p>`;
-  return `<div class="lm-line">${chip(r)} <span>${wrb(r.wr)} de victorias</span> <span>${gold(r.gold15)} de oro al 15</span> <small>${r.games.toLocaleString('es-ES')} partidas Master+</small> ${link(myKey, 'Abrir ›')}${r.take ? `<p>${esc(r.take)}</p>` : ''}</div>`;
+  return `<div class="lm-line">${chip(r)} <span>${wrb(r.wr)} de victorias</span> <span>${gold(r.gold15)} de oro al 15</span> <small>${r.games.toLocaleString('es-ES')} partidas Master+</small> ${r.tips ? openBtn(myKey, foeKey, 'Ver consejos ›') : link(myKey, 'Abrir ›')}${r.take ? `<p>${esc(r.take)}</p>` : ''}</div>`;
 }

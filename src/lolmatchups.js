@@ -1,6 +1,7 @@
 'use strict';
 // Tabla de matchups de lolmatchups.gg (Master+, 30 días). Uso personal: se pide solo la ficha que se mira, despacio,
-// se guarda unos días en este equipo y siempre se enlaza a la página original. No se guarda ningún dato de los autores.
+// se guarda unos días en este equipo y siempre se enlaza a la página original. De cada autor solo se guarda el nombre
+// y el rango, para atribuirle su consejo (nada de identificadores ni redes).
 const fs = require('fs');
 const path = require('path');
 
@@ -59,4 +60,58 @@ async function champion({ dir, id, fetcher = fetch, now = Date.now }) {
   }
 }
 
-module.exports = { champion, parse, urlOf };
+// ---------- consejos completos de cada enfrentamiento ----------
+const tipsUrl = (id) => `${BASE}/bulk-tips/${id}?full=1&languageCode=es`;
+// texto enriquecido de la web -> bloques simples { li, parts: [[texto, negrita]] }; de las imágenes se queda solo su nombre
+function blocksOf(doc) {
+  const out = [];
+  const inline = (n, parts) => {
+    if (!n) return;
+    if (n.type === 'text') { if (n.text) parts.push([String(n.text), !!(n.marks || []).some((m) => m.type === 'bold')]); return; }
+    if (n.type === 'image') { const alt = n.attrs && n.attrs.alt; if (alt) parts.push([`[${String(alt).slice(0, 40)}] `, false]); return; }
+    if (n.type === 'hardBreak') { parts.push([' ', false]); return; }
+    for (const c of n.content || []) inline(c, parts);
+  };
+  const walk = (n, li) => {
+    if (!n) return;
+    if (n.type === 'paragraph' || n.type === 'heading') { const parts = []; inline(n, parts); if (parts.some((p) => p[0].trim())) out.push({ li, parts }); return; }
+    for (const c of n.content || []) walk(c, li || n.type === 'listItem');
+  };
+  walk(doc, false);
+  return out;
+}
+function parseTips(json) {
+  const src = json && json.tipsByOpponent;
+  if (!src || typeof src !== 'object') return null;
+  const opponents = {};
+  for (const [foe, list] of Object.entries(src)) {
+    const tips = (Array.isArray(list) ? list : []).filter((e) => e && typeof e === 'object' && e.tips).map((e) => ({
+      author: String(e.gameName || e.username || 'Anónimo').slice(0, 40), tier: String(e.tier || '').slice(0, 20), rating: String(e.threatLevel || '').slice(0, 30),
+      score: Number(e.netScore) || 0, date: String(e.createdAt || '').slice(0, 10), blocks: blocksOf(e.tips),
+    })).filter((e) => e.blocks.length).sort((a, b) => b.score - a.score);
+    if (tips.length) opponents[foe] = tips;
+  }
+  return { opponents };
+}
+async function tips({ dir, id, fetcher = fetch, now = Date.now }) {
+  if (!/^[A-Za-z]{2,20}$/.test(String(id))) return { ok: false, message: 'campeón no válido' };
+  fs.mkdirSync(dir, { recursive: true });
+  const file = path.join(dir, `${id}.tips.json`);
+  let old = null;
+  try { old = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { /* sin caché */ }
+  if (old && now() - old.at < TTL) return { ok: true, data: old };
+  try {
+    const r = await polite(() => fetcher(tipsUrl(id), { headers: { 'User-Agent': 'PremadeAnalytics (uso personal)' }, signal: AbortSignal.timeout(30000) }));
+    if (!r.ok) throw new Error(`la web responde ${r.status}`);
+    const data = parseTips(await r.json());
+    if (!data) throw new Error('los consejos no vienen en el formato esperado');
+    Object.assign(data, { at: now(), url: urlOf(id) });
+    fs.writeFileSync(file, JSON.stringify(data));
+    return { ok: true, data };
+  } catch (e) {
+    if (old) return { ok: true, data: old, stale: true };
+    return { ok: false, message: String(e.message || e), url: urlOf(id) };
+  }
+}
+
+module.exports = { champion, parse, urlOf, tips, parseTips, tipsUrl };

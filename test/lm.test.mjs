@@ -29,3 +29,13 @@ test('lolmatchups: se guarda unos días, no se vuelve a pedir y un fallo usa lo 
   assert.equal((await LM.champion({ dir, id: '../x', fetcher: ok })).ok, false);
   fs.rmSync(dir, { recursive: true, force: true });
 });
+
+test('lolmatchups: consejos en bloques simples, atribuidos y sin identificadores del autor', () => {
+  const d = LM.parseTips({ tipsByOpponent: { Jayce: [1, { gameName: 'Autor', userId: 'secreto', socials: { x: 'y' }, tier: 'CHALLENGER', threatLevel: 'Not Favored', netScore: 2, createdAt: '2026-11-26T20:00:00Z',
+    tips: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Hola ' }, { type: 'image', attrs: { alt: 'Q', src: 'z' } }, { type: 'text', marks: [{ type: 'bold' }], text: 'fuerte' }] }, { type: 'bulletList', content: [{ type: 'listItem', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'uno' }] }] }] }] } }], Vacio: [0] } });
+  const t = d.opponents.Jayce[0];
+  assert.equal(t.author, 'Autor'); assert.equal(t.date, '2026-11-26'); assert.equal(t.blocks.length, 2); assert.equal(t.blocks[1].li, true);
+  assert.deepEqual(t.blocks[0].parts, [['Hola ', false], ['[Q] ', false], ['fuerte', true]]);
+  assert.ok(!JSON.stringify(d).includes('secreto') && !JSON.stringify(d).includes('socials'));
+  assert.equal(d.opponents.Vacio, undefined);
+});

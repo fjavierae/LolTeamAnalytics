@@ -17,6 +17,7 @@ import { teamView, teamAction } from './team.js';
 import { openCk, closeCk, cycleCk, ckForMe, CK_TABS } from './champdock.js';
 import { duiAction, speak } from './lolpick.js';
 import { loadOg } from './opggdata.js';
+import { lmOpen, lmClose } from './lmdata.js';
 import { evaluatePlans, activePlan } from './plans.js';
 import { patchesView, startPatches, selectPatch } from './patchview.js';
 import { learnView } from './learn.js';
@@ -298,7 +299,7 @@ function showSearch(q) {
 // ---------- eventos ----------
 document.addEventListener('click', async (e) => {
   if (e.target.id === 'modal') return closeModal();
-  const t = e.target.closest('[data-view],[data-go],[data-queue],[data-range],[data-min],[data-role],[data-act],[data-toggle],[data-pick],[data-set],[data-clear],[data-use],[data-dock],[data-ck],[data-dui],[data-stage],[data-plan],[data-prog],[data-dload],[data-ddel],[data-match],[data-ml],[data-duel],[data-section],[data-learn],[data-pt],[data-rc],[data-ce],[data-mcp],[data-tm],[data-nt],[data-gs]');
+  const t = e.target.closest('[data-view],[data-go],[data-queue],[data-range],[data-min],[data-role],[data-act],[data-toggle],[data-pick],[data-set],[data-clear],[data-use],[data-dock],[data-ck],[data-dui],[data-stage],[data-plan],[data-prog],[data-dload],[data-ddel],[data-match],[data-ml],[data-duel],[data-section],[data-learn],[data-pt],[data-rc],[data-ce],[data-mcp],[data-lm],[data-tm],[data-nt],[data-gs]');
   if (!t) return;
   const d = t.dataset;
   if (d.gs) { const [k, v] = d.gs.split(':'); if (k === 'view') S.view = v; else { S.view = 'encyc'; S.ce.sel = +v; S.ce.error = ''; } const g = document.getElementById('gs'); if (g) g.value = ''; showSearch(''); render(); }
@@ -319,6 +320,12 @@ document.addEventListener('click', async (e) => {
   else if (d.pt) { const [k, v] = d.pt.split(':'); if (k === 'retry') { S.pt.started = false; S.pt.error = ''; } else S.pt[k] = v; render(true); }
   else if (d.view) { S.view = d.view; render(); }
   else if (d.mcp !== undefined) { S.mcPlayer = +d.mcp; render(true); }
+  else if (d.lm !== undefined) {
+    const [a, k, f] = d.lm.split(':');
+    if (a === 'open') { lmOpen(+k, +f, { view: S.view, sel: S.ce.sel }); S.view = 'encyc'; S.ce.sel = +k; if (S.ck) S.ck.open = false; render(); }
+    else { const was = lmClose(); if (was && was.from) { S.view = was.from.view; S.ce.sel = was.from.sel; } render(); }
+  }
+  else if (d.view && S.lm && S.lm.detail) { S.lm.detail = null; S.view = d.view; render(); }
   else if (d.go) { const [v, i] = d.go.split(':'); if (v === 'player') { S.view = 'players'; S.player = +i; render(); } }
   else if (d.range) { S.filters.range = d.range; recompute(); }
   else if (d.queue) { S.filters.queue = d.queue; recompute(); }
