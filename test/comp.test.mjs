@@ -152,3 +152,16 @@ test('bot: la pareja se puntúa por sinergia, no por separado', async () => {
   assert.ok(botSynergy(1003, 1004).v > botSynergy(1003, 1002).v, 'Samira quiere a alguien que entre');
   assert.ok(botSynergy(1003, 1004).why);
 });
+
+test('IA: primero encaja en la composición y entre esos gana la mejor línea', async () => {
+  const AI = await import('../renderer/js/duelai.js');
+  mk(1101, 'Ornn', ['Tank']); mk(1102, 'Malphite', ['Tank']); mk(1103, 'Teemo', ['Marksman']); mk(1104, 'Renekton', ['Fighter']);
+  const meta = [1101, 1102, 1103].map((id) => ({ id, play: 50000, win_rate: 0.5, pick_rate: 0.08, tier: 2 }));
+  S.og = { data: { champs: { '1101:TOP': { all: { strong_counters: [{ champion_name: 'Renekton', win_rate: 0.58, play: 500 }], weak_counters: [] } }, '1103:TOP': { all: { strong_counters: [{ champion_name: 'Renekton', win_rate: 0.7, play: 500 }], weak_counters: [] } } }, meta: { TOP: meta, BOTTOM: [{ id: 1, play: 1, win_rate: 0.5, pick_rate: 0.1, tier: 3 }] } }, byName: new Map([['renekton', 1104]]) };
+  S.PM = { st: { cr: new Map(), mu: new Map(), sy: new Map(), du: new Map() }, predict: () => ({ logit: 0 }) };
+  const st = { picks: { blue: [null, null, null, null, null], red: [1104, null, null, null, null] }, bans: [], aiPlan: 'engage' };
+  const list = AI.compShortlist(st, 'blue', 0, 'engage').map((x) => x.e.id);
+  assert.ok(list.includes(1101) && !list.includes(1103), 'Teemo no pasa el filtro de una composición de pelea, aunque gane la línea: ' + list);
+  const best = AI.pickOptions(st, 'blue', { sanity: true, roles: [0], initial: 'engage' })[0];
+  assert.equal(best.id, 1101, 'entre los que encajan, el de mejor línea');
+});

@@ -141,24 +141,54 @@ export function evalDraft(blue, red, ours) {
 const unavailableSet = (st) => new Set([...st.bans, ...st.picks.blue.filter(Boolean), ...st.picks.red.filter(Boolean)]);
 const openRoles = (team) => ROLES.map((r, i) => (team[i] ? -1 : i)).filter((i) => i >= 0);
 
+// La IA elige en dos pasos: 1) de cada línea se queda con los campeones que de verdad sirven a la composición que quiere jugar;
+// 2) entre ESOS, gana quien mejor línea tiene contra el rival (la bot, como pareja). La fuerza general solo desempata.
+const SHORT = 8;        // como mucho estos por línea pasan el filtro de composición
+const WINDOW = 0.14;    // y nunca más lejos que esto del que mejor encaja
+// cuánto sirve un campeón a la composición en esa línea
+function compScore(team, foe, i, id, un, initial) {
+  const t = [...team]; t[i] = id;
+  const plan = currentPlan(team, foe, initial);
+  return sanity(t) + compBonus(t, foe, initial) - compBonus(team, foe, initial) + (plan ? 0.07 * Math.min(3, planContribution(plan, id)) : 0)
+    + botBonus(team, i, id, un) + 0.04 * comboGain(team.filter(Boolean), id).gain; // un combo solo desempata
+}
+// su línea contra el rival que ya está (0 si aún no hay). En bot no hay duelo 1 contra 1: la pareja ya cuenta en la composición
+function laneScore(i, id, foe) {
+  if (i > 2 || !foe[i]) return 0;
+  if (soloQ()) { const l = ogLane(id, ROLES[i], foe[i]); return l ? l.wr - 0.5 : 0; }
+  const o = S.PM.st.mu.get(`${i}:${id}|${foe[i]}`);
+  return o && o.g >= 3 ? (o.w + 6 * 0.5) / (o.g + 6) - 0.5 : 0;
+}
+export function compShortlist(st, side, i, initial) {
+  const un = unavailableSet(st), me = st.picks[side], foe = st.picks[other(side)];
+  const free = index()[i].filter((c) => !un.has(c.id) && (!ogShares(c.id) || canPlay(c.id, i)) && (c.sm >= 0.47 || !soloQ())); // la línea, según la solo queue; nada claramente flojo
+  const scored = free.slice(0, 45).map((e) => ({ e, comp: compScore(me, foe, i, e.id, un, initial) })).sort((a, b) => b.comp - a.comp);
+  if (!scored.length) return [];
+  const best = scored[0].comp;
+  return scored.filter((x) => best - x.comp <= WINDOW).slice(0, SHORT).map((x) => ({ ...x, best }));
+}
+function aiOptions(st, side, opts) {
+  const un = unavailableSet(st), me = st.picks[side], foe = st.picks[other(side)], out = [];
+  for (const i of opts.roles || openRoles(me)) {
+    for (const x of compShortlist(st, side, i, opts.initial)) {
+      // el orden entre líneas lo marca lo que la composición necesita; dentro de la lista manda la línea
+      let score = x.best + 0.25 * (x.comp - x.best) + 3 * laneScore(i, x.e.id, foe) + 0.5 * (soloQ() ? power(x.e) : x.e.sm - 0.5);
+      if (opts.deny && !foe[i]) score += 0.25 * Math.max(0, (soloQ() ? power(x.e) : x.e.sm - 0.5) + botBonus(foe, i, x.e.id, un));
+      out.push({ id: x.e.id, role: i, score, g: x.e.g, comp: x.comp });
+    }
+  }
+  return out.sort((a, b) => b.score - a.score);
+}
 export function pickOptions(st, side, opts = {}) {
+  if (opts.sanity) return aiOptions(st, side, opts);
   const un = unavailableSet(st), me = st.picks[side], foe = st.picks[other(side)];
   const z0 = scoreLogit(side, me, foe), out = [], limit = opts.limit || 22;
   for (const i of opts.roles || openRoles(me)) {
-    // además de los fuertes en pro, entran los que encajan con la composición aunque estén más abajo
-    const free = index()[i].filter((c) => !un.has(c.id) && (!ogShares(c.id) || canPlay(c.id, i))), // la línea, según la solo queue
-       fitting = opts.sanity ? free.slice(limit, limit + 25).filter((c) => me.filter(Boolean).length && compBonus([...me.slice(0, i), c.id, ...me.slice(i + 1)], foe, opts.initial) - compBonus(me, foe, opts.initial) > 0.2).slice(0, 6) : [];
-    // y los compañeros de bot que de verdad combinan con el que ya está
-    const mate = (i === 3 || i === 4) && me[i === 3 ? 4 : 3], partners = opts.sanity && mate ? free.slice(limit).filter((c) => botSynergy(i === 3 ? c.id : mate, i === 3 ? mate : c.id).v >= 1.4).slice(0, 6) : [];
-    for (const e of [...new Set([...free.slice(0, limit), ...fitting, ...partners])]) {
+    const free = index()[i].filter((c) => !un.has(c.id) && (!ogShares(c.id) || canPlay(c.id, i)));
+    for (const e of free.slice(0, limit)) {
       const t = [...me]; t[i] = e.id;
       const vs = soloQ() && i < 3 && foe[i] ? ogLane(e.id, ROLES[i], foe[i]) : null; // el duelo 1 contra 1 nunca en bot
-      let score = soloQ() ? power(e) + (vs ? 2 * (vs.wr - 0.5) : 0) : scoreLogit(side, t, foe) - z0;
-      if (opts.sanity) score += botBonus(me, i, e.id, un);
-      if (opts.sanity) score += sanity(t) + compBonus(t, foe, opts.initial) - compBonus(me, foe, opts.initial) + 0.04 * comboGain(me.filter(Boolean), e.id).gain; // composición ante todo; un combo solo desempata
-      if (opts.deny) { // negar al rival el pick que más le conviene
-        const f2 = [...foe]; if (!f2[i]) { f2[i] = e.id; score += 0.35 * Math.max(0, soloQ() ? power(e) + botBonus(foe, i, e.id, un) : scoreLogit(other(side), f2, me) - scoreLogit(other(side), foe, me)); }
-      }
+      const score = soloQ() ? power(e) + (vs ? 2 * (vs.wr - 0.5) : 0) : scoreLogit(side, t, foe) - z0;
       out.push({ id: e.id, role: i, score, g: e.g });
     }
   }
