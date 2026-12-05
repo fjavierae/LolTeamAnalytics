@@ -157,7 +157,7 @@ test('draft con modelo pro: ranking por compo/nivel/línea, flex y los tres paso
   const R = advise(0, S.draft, { plan: 'poke' });
   assert.ok(R.ok && Array.isArray(R.ranked));
   for (const x of R.ranked) { assert.ok(x.planC >= 0 && x.planC <= 1 && x.lvl >= 0 && x.lvl <= 1 && x.laneS >= 0 && x.laneS <= 1); }
-  for (let k = 1; k < R.ranked.length; k++) assert.ok(R.ranked[k - 1].score3 >= R.ranked[k].score3, 'ordenados por 3·compo + 2·nivel + 1·línea');
+  for (let k = 1; k < R.ranked.length; k++) assert.ok(R.ranked[k - 1].score3 >= R.ranked[k].score3, 'ordenados por lo que encajan en este draft');
   globalThis.window = { api: { buildsLoad: async () => ({ ok: false }) }, __lta: { render() {} } }; S.pb = { state: 'ok', idx: null, games: 0, error: '' }; S.otp = { state: 'ok', idx: null, rows: 0, prog: null };
   S.dui.phaseSel = 'analysis'; S.dui.ctab = 'now';
   const h = D.draft(); S.dui.phaseSel = null;
@@ -778,6 +778,8 @@ test('la composición pesa lo máximo: manda el orden de las sugerencias y cambi
   // el orden depende sobre todo del plan: con otro plan cambian las primeras sugerencias
   const topA = a.all.slice().sort((x, y) => y.score3 - x.score3).slice(0, 5).map((x) => x.id).join(), topB = b.all.slice().sort((x, y) => y.score3 - x.score3).slice(0, 5).map((x) => x.id).join();
   assert.notEqual(topA, topB, 'el plan cambia las sugerencias');
+  // la nota de la bombilla: pesa lo que hace contra ellos y la comodidad solo desempata
+  for (const x of a.all) assert.ok(Math.abs(x.fit - (x.value + 0.6 * x.vsFoe + 0.9 * x.hand)) < 1e-9 && x.hand >= 0 && x.hand <= 1);
   // en el top, los que más aportan al plan van por delante del nivel o la línea
   const top = a.all.slice().sort((x, y) => y.score3 - x.score3).slice(0, 5), rest = a.all.slice().sort((x, y) => y.score3 - x.score3).slice(5);
   const avg = (l) => l.reduce((s, x) => s + x.planC, 0) / (l.length || 1);

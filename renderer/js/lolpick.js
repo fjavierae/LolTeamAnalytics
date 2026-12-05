@@ -61,28 +61,32 @@ export function classifyFor(i) {
   if (key === clsKey) return clsVal;
   const map = new Map(), R = advise(i, S.draft, { plan: planNow(), n: 3 });
   if (R.ok) {
+    // «va bien / mal contra su composición» es relativo a los demás candidatos de la línea: lo que cada uno hace contra los rivales ya elegidos
+    const sorted = R.all.map((x) => x.vsFoe).sort((a, b) => a - b), at = (p) => sorted[Math.floor(p * (sorted.length - 1))] || 0;
+    const hi = at(0.75), lo = at(0.2), foes = S.draft.theirs.some(Boolean);
     for (const x of R.all) {
       const tr = tierOf(i, x.id);
       let comfort = null;
       if (tr === 'S' || tr === 'A') comfort = 'high'; else if (tr === 'B') comfort = 'mid'; else if (tr === 'C') comfort = 'low'; else if (tr === 'T') comfort = 'try';
       else if (x.P.g >= 5 && x.P.sm >= 0.54) comfort = 'high'; else if (x.P.g >= 3) comfort = 'mid'; else if (x.P.g >= 1) comfort = 'low';
-      const laneBit = x.lane && x.lane.g >= 3 ? (x.lane.wr - 0.5) * 8 : 0, v = 0.4 * (x.pro || 0) + 5 * (x.comp ? x.comp.pp : 0) + laneBit; // la composición rival es lo que más cuenta
-      map.set(x.id, { comfort, vs: v >= 1.2 ? 'good' : v <= -1.2 ? 'bad' : 'ok', tr, row: x, score: x.score3 != null ? x.score3 : v + 3 * (x.combo ? x.combo.gain : 0) });
+      const vs = !foes ? 'ok' : x.vsFoe >= hi && x.vsFoe > 0.4 ? 'good' : x.vsFoe <= lo && lo < hi ? 'bad' : 'ok';
+      map.set(x.id, { comfort, vs, tr, row: x, score: x.fit });
     }
   }
   clsKey = key; clsVal = map;
   return map;
 }
 function whyLines(i, x) {
-  const plan = planNow(), ap = plan ? contributes(plan, x.id) : [], why = [];
-  if (x.ev) why.push(...x.ev.synergies.slice(0, 1), ...x.ev.answers.slice(0, 1));
-  else if (x.combo && x.combo.gain >= 0.4) why.push(x.combo.text);
+  const plan = planNow(), ap = plan ? contributes(plan, x.id) : [], why = [], e = x.ev;
+  // primero lo que hace contra ELLOS, luego lo que aporta a los vuestros y al final vuestra experiencia
+  if (e) why.push(...e.answers.slice(0, 2));
+  if (x.lane && x.lane.g >= 3 && x.lane.wr >= 0.51) why.push(`${x.lane.duo ? 'dúo contra ' + x.lane.duo.foes.map((k) => champ(k).name).join(' + ') : 'gana la línea a ' + champ(x.lane.foe).name}: ${pc(x.lane.wr)}`);
+  if (e) why.push(...e.synergies.slice(0, 1));
+  if (e && e.brings.length) why.push(`aporta ${e.brings.slice(0, 2).join(' y ')}`);
   if (ap.length) why.push(`aporta ${ap[0]} al plan ${planName(plan)}`);
-  const tr = tierOf(i, x.id); if (tr && tr !== 'T') why.push(`lo tienes en tu tier ${tr}`); else if (tr === 'T') why.push('querías probarlo');
   if (x.P.g) why.push(`${pc(x.P.wr)} en ${x.P.g} partidas tuyas`); else if (x.P.mas) why.push(`${Math.round(x.P.mas.points / 1000)}k de maestría`);
-  if (x.lane && x.lane.g >= 3) why.push(`${x.lane.duo ? 'dúo contra ' + x.lane.duo.foes.map((i) => champ(i).name).join(' + ') : 'contra ' + champ(x.lane.foe).name}: ${pc(x.lane.wr)} en pro`);
-  if (x.comp && x.comp.notes.length) why.push(x.comp.notes[0]);
-  if (x.ev && x.ev.weak.length) why.push('ojo: ' + x.ev.weak[0]);
+  if (!why.length && e) why.push(...e.why.slice(0, 1));
+  if (e && e.weak.length) why.push('ojo: ' + e.weak[0]);
   return why;
 }
 // sugerencias agrupadas por color
@@ -91,6 +95,7 @@ export function suggestGroups(i) {
   const isC = (c) => c.comfort === 'high' || c.comfort === 'mid';
   const vsRank = { good: 2, ok: 1, bad: 0 };
   const g = {
+    top: all.slice(0, 5), // lo mejor para este draft, lo uses o no
     try: all.filter((c) => c.comfort === 'try').sort((a, b) => vsRank[b.vs] - vsRank[a.vs] || b.score - a.score).slice(0, 6),
     best: all.filter((c) => isC(c) && c.vs !== 'bad').slice(0, 5),
     warn: all.filter((c) => isC(c) && c.vs === 'bad').slice(0, 3),
@@ -102,11 +107,11 @@ export function suggestGroups(i) {
 export function suggestText(i) {
   const role = ROLE_NAME[roleOf(i)], { g, ok } = suggestGroups(i);
   if (!ok) return `Todavía no tengo una sugerencia clara para ${role}.`;
-  const first = g.best[0] || g.try.find((x) => x.vs === 'good') || g.learn[0] || g.warn[0];
+  const first = g.top[0];
   if (!first) return `Para ${role} no veo nada claro todavía.`;
-  const rest = g.best.slice(1, 3).map((x) => champ(x.id).name);
+  const rest = g.best.filter((x) => x.id !== first.id).slice(0, 2).map((x) => champ(x.id).name);
   const tryGood = g.try.find((x) => x.vs === 'good' && x.id !== first.id);
-  return `Para ${role} te sugiero ${champ(first.id).name}. ${whyLines(i, first.row).slice(0, 2).join('. ')}.${rest.length ? ` Otras opciones cómodas: ${rest.join(' y ')}.` : ''}${tryGood ? ` De los que querías probar, ${champ(tryGood.id).name} va bien contra su composición.` : ''}${g.avoid.length ? ` Evita ${champ(g.avoid[0].id).name} contra esta composición.` : ''}`;
+  return `Para ${role} te sugiero ${champ(first.id).name}. ${whyLines(i, first.row).slice(0, 2).join('. ')}.${rest.length ? ` De los que ya juegas: ${rest.join(' y ')}.` : ''}${tryGood ? ` De los que querías probar, ${champ(tryGood.id).name} va bien contra su composición.` : ''}${g.avoid.length ? ` Evita ${champ(g.avoid[0].id).name} contra esta composición.` : ''}`;
 }
 
 // ---------- tarjetas de jugador con sus botones ----------
@@ -124,12 +129,14 @@ function card(side, i, act) {
     ic(`data-ck="${id}"`, 'i', 'Ficha: habilidades, consejos, runas y build', !!id),
     ic(`data-clear="${side}:${i}"`, '×', 'Quitar este campeón', !!id),
   ].join('');
-  const art = id ? `style="background-image:linear-gradient(180deg,rgba(1,10,19,0) 38%,rgba(1,10,19,.94)),url(https://ddragon.leagueoflegends.com/cdn/img/champion/centered/${esc(champ(id).id)}_0.jpg)"` : '';
+  const name = id ? champ(id).name : side === 'ours' ? sub : ROLE_NAME[role];
+  const line = id ? (side === 'ours' ? `${sub} · ${ROLE_NAME[role]}` : ROLE_NAME[role]) : on ? 'Eligiendo' : side === 'ours' ? ROLE_NAME[role] : 'Pulsa para rellenar';
   return `<div class="lp-slot ${on ? 'on' : ''} ${me ? 'me' : ''}">
-    <div class="lp-card ${id ? '' : 'empty'}" data-dui="slot:${side}:${i}" ${art} title="${id ? esc(champ(id).name) : 'Pulsa para rellenar esta línea con la rejilla'}">
-      <span class="cs-r">${roleGlyph(role)}</span><div class="lp-ic">${icons}</div>${id ? '' : '<span class="cs-q">?</span>'}
-      <span class="cs-n"><b>${id ? esc(champ(id).name) : ROLE_NAME[role]}</b><small>${esc(sub)}</small></span>
-      ${flex ? `<span class="cs-fx">FLEX → ${ROLE_NAME[role]}</span>` : ''}
+    <div class="lp-card ${id ? '' : 'empty'}" data-dui="slot:${side}:${i}" title="${id ? esc(champ(id).name) : 'Pulsa para rellenar esta línea con la rejilla'}">
+      ${id ? `<span class="cx-art" style="background-image:url(https://ddragon.leagueoflegends.com/cdn/img/champion/centered/${esc(champ(id).id)}_0.jpg)"></span>` : ''}
+      <span class="cx-face">${id ? cimg(id, 'lg') : roleGlyph(role)}</span>
+      <span class="cx-n"><b>${esc(name)}</b><small>${esc(line)}${me ? ' <u>TÚ</u>' : ''}</small>${flex ? `<small class="cs-fx">Flex → ${ROLE_NAME[role]}</small>` : ''}</span>
+      <div class="lp-ic">${icons}</div>
     </div></div>`;
 }
 
@@ -151,7 +158,7 @@ function grid(act, strip = '') {
     const tip = k ? `${c.name}${k.comfort ? ' · ' + COMFORT[k.comfort] + (k.tr ? ' (tier ' + k.tr + ')' : '') : ''}${k.vs === 'good' ? ' · va bien contra su composición' : k.vs === 'bad' ? ' · va mal contra su composición' : ''}` : c.name;
     return `<button class="lp-c ${dead ? 'dead' : ''} ${cf} ${vs}" ${dead ? 'disabled' : `data-dui="pick:${c.key}"`} title="${esc(tip)}">${cimg(c.key, 'md')}<small>${esc(c.name)}</small>${k && k.vs !== 'ok' ? `<em class="vsd ${k.vs}">${k.vs === 'good' ? '▲' : '▼'}</em>` : ''}</button>`;
   }).join('') || '<div class="empty sm">Sin resultados</div>';
-  const tabs = [['ALL', 'Todos'], ...ROLES.map((r) => [r, ROLE_NAME[r]])].map(([r, l]) => `<button class="${U.role === r ? 'on' : ''}" data-dui="role:${r}">${l}</button>`).join('');
+  const tabs = [['ALL', 'Todos'], ...ROLES.map((r) => [r, ROLE_NAME[r]])].map(([r, l]) => `<button class="${U.role === r ? 'on' : ''}" data-dui="role:${r}" title="${l}">${r === 'ALL' ? l : roleGlyph(r)}</button>`).join('');
   const who = act.side === 'ours' ? (inParty(act.i) ? (act.i === myPi() ? 'Tú' : S.profiles[act.i].gameName) : 'Aleatorio') : 'Rival';
   const legend = mine ? '<div class="lp-leg"><span class="cf-high">Cómodo</span><span class="cf-mid">Normal</span><span class="cf-low">Poco usado</span><span class="cf-try">Probar</span><span class="vsg">▲ bueno vs su compo</span><span class="vsb">▼ malo</span></div>' : '';
   const filters = mine ? `<span class="lp-fl"><button class="${U.sort === 'sug' ? 'on' : ''}" data-dui="sort:${U.sort === 'sug' ? 'az' : 'sug'}" title="Ordena la rejilla por lo que se te sugiere">${U.sort === 'sug' ? 'Sugeridos' : 'A-Z'}</button><button class="${U.only === 'comfort' ? 'on' : ''}" data-dui="only:comfort" title="Solo campeones con los que te sientes cómodo">Cómodos</button><button class="${U.only === 'good' ? 'on' : ''}" data-dui="only:good" title="Solo los que van bien contra su composición">Buenos vs compo</button></span>` : '';
@@ -198,14 +205,25 @@ function pickCenter(act) {
   const mine = act.side === 'ours' && inParty(act.i);
   let strip = '';
   if (mine) {
-    const G = suggestGroups(act.i), tg = G.g.try.filter((x) => x.vs === 'good').slice(0, 2), top = [...(G.g.best.length ? G.g.best : G.g.learn).slice(0, 3), ...tg].filter((x, k, a) => a.findIndex((y) => y.id === x.id) === k).slice(0, 5);
-    if (top.length) strip = `<div class="lp-sg"><small>Te sugiero</small>${top.map((x) => `<button class="lp-sgc" data-dui="pick:${x.id}" title="${esc(whyLines(act.i, x.row).slice(0, 2).join(' · '))}">${cimg(x.id, 'md')}<span><b>${esc(champ(x.id).name)}</b><em>${esc(whyLines(act.i, x.row)[0] || '')}</em></span></button>`).join('')}</div>`;
+    const G = suggestGroups(act.i), own = G.g.best.find((x) => !G.g.top.slice(0, 3).some((y) => y.id === x.id));
+    const top = [...G.g.top.slice(0, 3), ...(own ? [own] : [])];
+    if (top.length) {
+      const foes = S.draft.theirs.some(Boolean);
+      // lo que comparten todas se dice una sola vez arriba; en cada tarjeta, lo que la distingue de las demás
+      const whys = top.map((x) => whyLines(act.i, x.row)), common = top.length > 1 ? whys[0].filter((w) => !w.startsWith('ojo:') && whys.every((l) => l.includes(w))) : [];
+      const card1 = (x, k) => {
+        const why = whys[k], good = why.filter((w) => !w.startsWith('ojo:') && !common.includes(w)).slice(0, 2), bad = why.find((w) => w.startsWith('ojo:'));
+        const tag = x.comfort ? `<em class="lp-cf cf-${x.comfort}">${COMFORT[x.comfort]}</em>` : '<em class="lp-cf">No lo usas</em>';
+        return `<button class="lp-sgc ${k === 0 ? 'first' : ''}" data-dui="pick:${x.id}" title="Pulsa para elegirlo">${cimg(x.id, 'md')}<span><b>${esc(champ(x.id).name)}</b>${tag}${good.map((w) => `<i>${esc(w)}</i>`).join('')}${bad ? `<i class="dn">${esc(bad)}</i>` : ''}</span></button>`;
+      };
+      strip = `<div class="lp-sg"><div class="lp-sgh"><small>${foes ? 'Lo mejor contra su composición' : 'Lo mejor para vuestro equipo'}</small><button class="lnk" data-dui="sg:ours:${act.i}">Ver más y por qué</button></div>${common.length ? `<p class="lp-all"><b>Cualquiera de estos:</b> ${common.map(esc).join(' · ')}</p>` : ''}<div class="lp-sgs">${top.map(card1).join('')}</div></div>`;
+    }
   }
   return grid(act, strip); // la sugerencia va DENTRO de la columna central (si no, rompe las tres columnas)
 }
 // centro en la fase de análisis: el análisis del coach, dentro de la pantalla (sin ventanas flotantes)
 function analysisCenter(bodies) {
-  const U = S.dui, tabs = [['now', 'Plan y bans'], ['team', 'Equipo y líneas'], ['analysis', 'Estimación']].map(([k, l]) => `<button class="${U.ctab === k ? 'on' : ''}" data-dui="ctab:${k}">${l}</button>`).join('');
+  const U = S.dui, tabs = [['now', 'Plan y bans'], ['report', 'Informe del draft'], ['team', 'Equipo y líneas'], ['analysis', 'Estimación']].map(([k, l]) => `<button class="${U.ctab === k ? 'on' : ''}" data-dui="ctab:${k}">${l}</button>`).join('');
   return `<div class="lp-center lp-an"><div class="lp-tabs">${tabs}</div><div class="lp-anb">${bodies && bodies[U.ctab] ? bodies[U.ctab]() : ''}</div></div>`;
 }
 
@@ -220,7 +238,7 @@ export function lolBoard(extraBanner, bodies) {
   const slots = [bans.slice(0, mineN), bans.slice(mineN)].flatMap((side) => Array.from({ length: 5 }, (_, i) => slot(side[i])));
   const left2 = timeLeft();
   const head = `<header class="cx-top lv"><div class="cx-bans mine"><small>Baneados</small><div>${slots.slice(0, 5).join('')}</div></div><div class="cx-head"><small>Selección de campeón</small><h2>${ph === 'ban' ? 'Fase de baneos' : ph === 'analysis' ? 'Análisis del coach' : 'Elige campeón'}</h2>${left2 != null ? `<div class="cx-time"><b id="lv-time">${left2}</b></div>` : ''}</div><div class="cx-bans foe"><small>&nbsp;</small><div>${slots.slice(5).join('')}</div></div></header>`;
-  return `<div class="lp-wrap">${extraBanner || ''}${head}${phaseTabs(ph)}${adaptPopup()}
+  return `<div class="lp-wrap lp-live">${extraBanner || ''}${head}${phaseTabs(ph)}${adaptPopup()}
     <div class="lp-layout"><aside class="lp-col"><h4>Tu equipo</h4>${left}</aside>${center}<aside class="lp-col foe"><h4>Rival</h4>${right}</aside></div></div>${planChooser()}`;
 }
 
@@ -257,12 +275,12 @@ export function sgDrawer() {
       <div class="sg-b"><button class="btn primary" data-set="ours:${i}:${x.id}">Elegir</button><button class="btn" data-ck="why:${x.id}">Por qué</button></div></div>`;
   const sec = (title, sub, list, cls) => (list.length ? `<h4 class="sg-h ${cls}">${title} <small>${sub}</small></h4>${list.map((x, k) => row(x, k + 1, cls)).join('')}` : '');
   const body = ok
-    ? sec('Los que quieres probar', 'de tu lista «quiero probar», con cómo van contra su composición', g.try, 'try') + sec('Tus mejores', 'cómodos y que encajan con su composición', g.best, 'good') + sec('Cómodos, pero ojo', 'van mal contra su composición', g.warn, 'warn') + sec('Para probar', 'buenos contra su composición aunque no los uses', g.learn, 'learn') + sec('Evitar', 'van mal contra su composición', g.avoid, 'bad')
+    ? sec(S.draft.theirs.some(Boolean) ? 'Lo mejor contra su composición' : 'Lo mejor para vuestro equipo', 'por lo que aporta en este draft, lo uses o no', g.top, 'good') + sec('Los que quieres probar', 'de tu lista «quiero probar», con cómo van contra su composición', g.try, 'try') + sec('Tus mejores', 'de los que ya juegas, los que mejor encajan', g.best, 'good') + sec('Cómodos, pero ojo', 'van mal contra su composición', g.warn, 'warn') + sec('Para probar', 'buenos contra su composición aunque no los uses', g.learn, 'learn') + sec('Evitar', 'van mal contra su composición', g.avoid, 'bad')
     : '<div class="empty sm">Aún no hay datos para sugerir: elige rivales o fija tu línea.</div>';
   return `<aside class="sgdock"><header><div><small>Sugerencias del coach</small><h3>${esc(who)} · ${role}</h3></div><button class="ck-x" data-dui="sgclose" title="Cerrar (Esc)">×</button></header>
     <div class="sg-body"><div class="btns"><button class="btn primary" data-dui="speak:${i}">🔊 Escuchar sugerencia</button><button class="btn" data-dui="speakstop">Parar</button><button class="btn" data-view="team">Mi tier list</button></div>
       ${body}
-      <p class="hint">${planNow() ? `Plan activo: <b>${esc(planName(planNow()))}</b>. Orden: 1) encaja con la composición, 2) lo cómodo que te sientes (tu tier list y tus partidas), 3) la línea.` : 'Sin plan: orden por lo cómodo que te sientes (tu tier list y tus partidas) y la línea.'} Pulsa S, A o B para ponerlo en tu tier list sin salir del draft.</p></div></aside>`;
+      <p class="hint">${planNow() ? `Plan activo: <b>${esc(planName(planNow()))}</b>. ` : ''}${'Orden: lo que hace contra sus campeones y lo que aporta a los vuestros; tu comodidad solo desempata entre opciones parecidas.'} Pulsa S, A o B para ponerlo en tu tier list sin salir del draft.</p></div></aside>`;
 }
 
 // ---------- panel del coach (plan, bans, equipo y análisis) ----------

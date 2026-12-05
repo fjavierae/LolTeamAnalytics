@@ -70,12 +70,19 @@ export function advise(pi, draft, { n = 4, plan = null } = {}) {
     const dPlan = plan ? planFit(plan, a2).fit - planFit(plan, a).fit : 0;
     const combo = comboGain(a.filter((x, k) => x && k !== r), id); // ¿completa un wombo-combo con los que ya están?
     const v = pickValue(a, b, id, r, { plan, base: baseEval }), ex = explain(v, a, b);
-    rows.push({ id, team: teamDelta(v), ev: ex, combo, comp: cf, dPlan, pc: plan ? planContribution(plan, id) : 0, pro: pp[0] + pp[1] + pp[2], pp, proN: cro.g, proWr: smv(cro, 20), lane: laneO, syn, og: ogMeta(id), P, mu: mu ? { g: mu.g, w: mu.w } : null });
+    rows.push({ id, team: teamDelta(v), value: v.score, vsFoe: v.parts.answers + v.parts.lane + v.parts.matchup, ev: ex, combo, comp: cf, dPlan, pc: plan ? planContribution(plan, id) : 0, pro: pp[0] + pp[1] + pp[2], pp, proN: cro.g, proWr: smv(cro, 20), lane: laneO, syn, og: ogMeta(id), P, mu: mu ? { g: mu.g, w: mu.w } : null });
   }
-  // orden por prioridad: 1) composición (plan) 2) nivel del jugador con el campeón 3) fase de líneas
+  // nota de cada candidato para ESTE draft: lo que vale según el evaluador (composición propia y plan), con peso extra a lo que hace
+  // contra los rivales ya elegidos; la comodidad del jugador solo desempata entre opciones parecidas
+  for (const x of rows) {
+    const stats = x.P.g ? Math.max(0, Math.min(1, (x.P.sm - 0.42) / 0.2)) * (0.6 + 0.4 * Math.min(x.P.g, 10) / 10) : (x.P.mas ? Math.min(0.35, x.P.mas.points / 400000) : 0);
+    const cf = comfortOf(pi, x.id);
+    x.hand = cf != null ? Math.max(stats, 0.9 * cf) : stats;
+    x.fit = x.value + 0.6 * x.vsFoe + 0.9 * x.hand;
+  }
+  // medidores de la vista de plan: encaje con la composición, nivel del jugador y fase de líneas
   if (plan && rows.length) {
     const ds = rows.map((x) => x.dPlan), lo = Math.min(...ds), hi = Math.max(...ds), span = hi - lo || 1;
-    const ts = rows.map((x) => x.team), tlo = Math.min(...ts), tspan = Math.max(...ts) - tlo || 1;
     const clamp01 = (v) => Math.max(0, Math.min(1, v));
     for (const x of rows) {
       x.planC = (x.dPlan - lo) / span;
@@ -85,17 +92,15 @@ export function advise(pi, draft, { n = 4, plan = null } = {}) {
       x.laneS = lw != null ? clamp01((lw - 0.44) / 0.12) : clamp01((x.proWr - 0.44) / 0.12) * 0.7;
       const cf = comfortOf(pi, x.id); // lo que el propio jugador dice dominar cuenta aunque aún no tenga partidas
       if (cf != null) { x.lvl = Math.max(x.lvl, 0.9 * cf); x.declared = true; }
-      // LA COMPOSICIÓN MANDA: encaje con el plan (5) + lo que mejora al equipo contra este rival según el evaluador (6) frente a nivel (1.5) y línea (0.7)
-      x.teamN = (x.team - tlo) / tspan;
-      x.score3 = 5 * x.planC + 6 * x.teamN + 1.5 * x.lvl + 0.7 * x.laneS + (!foe && flexRoles(x.id).length >= 2 ? 0.2 : 0); // un flex esconde la línea mientras el rival no ha elegido la suya
+      // la misma nota que usa la bombilla del draft: composición y plan, lo que hace contra ellos y, al final, vuestra comodidad
+      x.score3 = x.fit + (!foe && flexRoles(x.id).length >= 2 ? 0.2 : 0); // un flex esconde la línea mientras el rival no ha elegido la suya
     }
   }
   const knows = (x) => x.P.g >= 3 || (x.P.mas && x.P.mas.points >= 30000) || comfortOf(pi, x.id) != null && !wantsToTry(pi, x.id);
-  const persPP = (x) => (x.P.g ? 100 * x.P.delta : 0);
-  const best = rows.filter((x) => knows(x) && x.P.verdict !== 'risk' && x.proN >= 5).map((x) => ({ ...x, score: x.pro + x.team + 0.8 * persPP(x) })).sort((p, q) => q.score - p.score).slice(0, n);
+  const best = rows.filter((x) => knows(x) && x.P.verdict !== 'risk' && x.proN >= 5).map((x) => ({ ...x, score: x.fit })).sort((p, q) => q.score - p.score).slice(0, n);
   const bestIds = new Set(best.map((x) => x.id));
   const practice = rows.filter((x) => ((x.P.g <= 2 && x.proN >= 20 && x.pro >= 0.5) || wantsToTry(pi, x.id)) && !bestIds.has(x.id))
-    .map((x) => ({ ...x, aff: tagShare[(champ(x.id).tags || [])[0]] || 0 })).map((x) => ({ ...x, score: x.pro + x.team + 1.5 * x.aff })).sort((p, q) => q.score - p.score).slice(0, n);
+    .map((x) => ({ ...x, aff: tagShare[(champ(x.id).tags || [])[0]] || 0 })).map((x) => ({ ...x, score: x.fit + 1.5 * x.aff })).sort((p, q) => q.score - p.score).slice(0, n);
   const ranked = plan ? rows.filter((x) => knows(x) && x.P.verdict !== 'risk').sort((p, q) => q.score3 - p.score3).slice(0, 5) : [];
   return { ok: true, all: rows, ranked, plan, role, offRole: !fixed, roleG: pl.g ?? pl.a.g, r, foe, allies: a.filter(Boolean).length, enemies: b.filter(Boolean).length, best, practice, EC, rep: PM.report };
 }

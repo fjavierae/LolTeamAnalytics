@@ -14,6 +14,8 @@ import { recGameBox } from './recview.js';
 import { refreshFlex } from './flex.js';
 import { cooldownPanel } from './cooldowns.js';
 import { pregameHtml } from './pregame.js';
+import { byRole } from './drafteval.js';
+import { reportHtml } from './draftreport.js';
 import { lolBoard, sgDrawer, coachDrawer, planNow } from './lolpick.js';
 import { evaluatePlans, activePlan, planName } from './plans.js';
 
@@ -211,6 +213,11 @@ export function draft() {
   // contenido del panel del coach (se calcula solo si está abierto)
   const bodies = {
     now: () => `${S.me == null ? sessionBar() : ''}${nowPanel(A, advise(pi, S.draft), pi, rr)}${sug}<details class="dmore"><summary>Ver el asesor completo de cada jugador</summary>${advisorPanel()}</details>`,
+    report: () => {
+      const mineByRole = byRole(ours, roleOf);
+      const nm = mineByRole.filter(Boolean).length, nf = theirs.filter(Boolean).length;
+      return reportHtml(mineByRole, theirs, ['Vuestro equipo', 'Rival']) || `<div class="empty">El informe compara cinco contra cinco: faltan ${5 - nm} de los vuestros y ${5 - nf} del rival.</div>`;
+    },
     team: () => `${sessionBar()}<div class="grid g-dr">${panel('Nuestro equipo', `${A.filled}/5 campeones`, `<div class="slots">${slots}</div>`)}${panel('Equipo rival', 'Opcional · añade lo que conozcas del draft enemigo', `<div class="eslots">${enemy}</div>`)}</div>${swapPanel()}${saved}`,
     analysis: () => `<div class="grid g-dr">${panel('Estimación', 'Win rate esperado', pred)}${panel('Alertas', 'Riesgos y fortalezas del draft', warns)}</div><div class="grid g3">${panel('Composición', 'Tipos de daño y frontline', comp)}${panel('Sinergias del draft', 'Qué os ha funcionado juntos', syn)}${panel('Recomendaciones', 'Cambios y bans', recs)}</div>`,
   };

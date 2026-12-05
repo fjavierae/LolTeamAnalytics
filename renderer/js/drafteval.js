@@ -269,7 +269,7 @@ export function explain(v, team, foe) {
   const brings = NEEDS.filter(([k, , , need]) => lv(id, k) >= 0.5 && total(team.filter(Boolean), k) < need).map(([, label]) => label);
   const synergies = B.synergies.filter((s) => s.ids.includes(id)).slice(0, 3).map((s) => s.text);
   const answers = B.threats.filter((x) => x.who.includes(id) && x.level >= 0.35).sort((a, b) => b.w * b.level - a.w * a.level).slice(0, 3)
-    .map((x) => (x.key === 'backline' ? `puede castigar ${x.from.length ? `a ${names(x.from.slice(0, 2))}` : x.label}` : `responde a ${x.label}${x.from.length ? ` (${names(x.from.slice(0, 2))})` : ''}`));
+    .map((x) => (x.key === 'backline' ? `puede castigar ${x.from.length ? `a ${names(x.from.slice(0, 2))}` : x.label}` : `responde ${/^el /.test(x.label) ? 'al ' + x.label.slice(3) : 'a ' + x.label}${x.from.length ? ` (${names(x.from.slice(0, 2))})` : ''}`));
   const old = new Map(A.risks.map((x) => [x.key, x.v]));
   const weak = B.risks.filter((x) => x.v > (old.get(x.key) || 0) + 0.05).map((x) => x.text);
   if (v.duel && v.duel.wr < 0.48) weak.push(`línea difícil contra ${nm(foe[r])} (${Math.round(v.duel.wr * 100)}% en ${v.duel.src})`);

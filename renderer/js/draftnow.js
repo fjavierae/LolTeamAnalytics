@@ -171,5 +171,5 @@ export function nowPanel(A, R0, pi, rerender) {
     ${step(1, 'Plan de composición', 'qué equipo queréis ser contra el suyo', `${compBlock(ev)}${planBlock(ev, ap)}${banBlock(A)}`)}
     ${step(2, 'Nivel con los campeones', 'quién juega qué: primero que encaje con el plan, luego cómo lo domina', levelBlock(ap.none ? null : ap.cur.key, pi))}
     ${step(3, 'Fase de líneas y build', 'cómo se juega tu línea y con qué', `<div class="nw-grid1">${buildBlock(pi, R, mine)}</div>`)}`;
-  return panel('Qué hacer ahora', 'Composición → nivel → líneas. Cambia de plan si el rival cambia el suyo', body);
+  return panel('Qué hacer ahora', 'Lo que mejor encaja contra su equipo y en el vuestro. Cambia de plan si el rival cambia el suyo', body);
 }
