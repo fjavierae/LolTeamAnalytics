@@ -47,7 +47,7 @@ export function mapSession(sess, profiles = S.profiles, roles = (S.draft && S.dr
     if (r >= 0 && !theirs[r]) theirs[r] = m.champ; else pending.push(m.champ);
   }
   assignRoles(pending, theirs).forEach(([id, r]) => { theirs[r] = id; });
-  return { ours, theirs, mePi, bans: sess.bans || [] };
+  return { ours, theirs, mePi, bans: sess.bans || [], banMine: sess.banMine ?? null };
 }
 
 // Reparte campeones sin posición conocida entre las posiciones libres, maximizando lo habitual en pro (y las etiquetas como respaldo)
@@ -76,7 +76,7 @@ let timer = null, liveRerender = () => {}, liveGo = null, simTimer = null;
 // vacía el draft y lo que dependía de él (para que no se mezcle una partida con la siguiente)
 export function clearDraft() {
   ensureDraft();
-  S.draft.ours = [null, null, null, null, null]; S.draft.theirs = [null, null, null, null, null]; S.draft.flex = [false, false, false, false, false]; S.draft.bans = []; S.draft.planChosen = false;
+  S.draft.ours = [null, null, null, null, null]; S.draft.theirs = [null, null, null, null, null]; S.draft.flex = [false, false, false, false, false]; S.draft.bans = []; S.draft.banMine = null; S.draft.planChosen = false;
   S.dplan = 'auto';
   if (S.dui) { S.dui.sg = null; S.dui.coach = false; S.dui.side = null; S.dui.i = null; S.dui.dismiss = []; S.dui.phaseSel = null; S.dui.q = ''; }
   saveDraft();
@@ -99,7 +99,7 @@ function applyState(r) {
     if (!(S.lcu.sim && S.lcu.sim.on)) watchSuggestions(M.mePi); // lo que se sugería con lo que había ANTES de tu pick
     M.ours.forEach((id, i) => { if (id) S.draft.ours[i] = id; });
     S.draft.theirs = M.theirs.slice(); // el rival se lee entero de cada sesión (así no quedan picks de una partida anterior)
-    S.draft.bans = M.bans;
+    S.draft.bans = M.bans; S.draft.banMine = M.banMine;
     if (M.mePi != null) S.adv = { pi: M.mePi };
     saveDraft();
   } else if (was === 'select' && !(S.lcu.sim && S.lcu.sim.on)) { if (lastMe != null) { logPick(lastMe); if (S.draft.ours[lastMe]) S.cdSnap = { ours: [...S.draft.ours], theirs: [...S.draft.theirs], mePi: lastMe, ts: Date.now() }; } lastMe = null; clearDraft(); if (S.cdSnap && liveGo) liveGo(); } // se guarda y se muestra el informe previo mientras carga // terminó el champ select: se vacía todo
@@ -115,7 +115,7 @@ export function startLive(rerender, goDraft) {
   liveRerender = rerender; liveGo = goDraft;
   if (timer) return;
   timer = setInterval(async () => {
-    if (!S.lcu.on || document.hidden || !window.api.lcuSession || (S.lcu.sim && S.lcu.sim.on)) return; // se vigila desde cualquier pantalla
+    if (!S.lcu.on || !window.api.lcuSession || (S.lcu.sim && S.lcu.sim.on)) return; // se vigila desde cualquier pantalla
     const r = await window.api.lcuSession().catch(() => ({ state: 'noclient' }));
     const { left, ...rest } = r; // el tiempo cambia en cada lectura: no obliga a repintar
     S.lcu.endsAt = r.state === 'select' && left ? Date.now() + left * 1000 : 0;

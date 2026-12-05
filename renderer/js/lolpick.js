@@ -214,7 +214,10 @@ export function lolBoard(extraBanner, bodies) {
   const left = S.profiles.map((_, i) => card('ours', i, act)).join('');
   const right = ROLES.map((_, i) => card('theirs', i, act)).join('');
   const center = ph === 'ban' ? banCenter() : ph === 'analysis' ? analysisCenter(bodies) : pickCenter(act);
-  const bans = S.draft.bans || [], slots = Array.from({ length: 10 }, (_, i) => `<span class="cx-ban ${bans[i] ? 'done' : ''}">${bans[i] ? cimg(bans[i], 'md') : ''}</span>`);
+  // en vivo se sabe cuántos bans son vuestros (si alguien no banea, su hueco queda vacío); a mano, los 5 primeros
+  const bans = S.draft.bans || [], mineN = S.lcu && S.lcu.state === 'select' && S.draft.banMine != null ? S.draft.banMine : 5;
+  const slot = (id) => `<span class="cx-ban ${id ? 'done' : ''}">${id ? cimg(id, 'md') : ''}</span>`;
+  const slots = [bans.slice(0, mineN), bans.slice(mineN)].flatMap((side) => Array.from({ length: 5 }, (_, i) => slot(side[i])));
   const left2 = timeLeft();
   const head = `<header class="cx-top lv"><div class="cx-bans mine"><small>Baneados</small><div>${slots.slice(0, 5).join('')}</div></div><div class="cx-head"><small>Selección de campeón</small><h2>${ph === 'ban' ? 'Fase de baneos' : ph === 'analysis' ? 'Análisis del coach' : 'Elige campeón'}</h2>${left2 != null ? `<div class="cx-time"><b id="lv-time">${left2}</b></div>` : ''}</div><div class="cx-bans foe"><small>&nbsp;</small><div>${slots.slice(5).join('')}</div></div></header>`;
   return `<div class="lp-wrap">${extraBanner || ''}${head}${phaseTabs(ph)}${adaptPopup()}

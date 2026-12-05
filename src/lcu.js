@@ -38,12 +38,16 @@ function trimSession(s) {
   if (!s || !Array.isArray(s.myTeam)) return null;
   const t = (p) => ({ cell: p.cellId, champ: p.championId || 0, intent: p.championPickIntent || 0, pos: String(p.assignedPosition || '').toLowerCase() });
   const ids = (a) => (Array.isArray(a) ? a.filter((x) => Number.isInteger(x) && x > 0) : []);
-  const b = s.bans || {};
   // fase actual: baneos mientras quede alguna acción de baneo sin hacer; después, picks
   const acts = [].concat(...(Array.isArray(s.actions) ? s.actions : [])).filter((a) => a && typeof a === 'object');
   const pend = acts.find((a) => !a.completed), ph = pend ? (pend.type === 'ban' ? 'ban' : 'pick') : 'pick';
+  // los bans: el cliente suele dejar vacía la lista `bans` y solo los refleja en las acciones; se juntan ambas, por equipos
+  const b = s.bans || {}, mine = new Set(s.myTeam.map((p) => p.cellId));
+  const done = acts.filter((a) => a.type === 'ban' && a.completed);
+  const side = (own, listed) => [...new Set(ids(done.filter((a) => mine.has(a.actorCellId) === own).map((a) => a.championId)).concat(ids(listed)))];
+  const ours = side(true, b.myTeamBans), foes = side(false, b.theirTeamBans);
   const ms = s.timer && Number(s.timer.adjustedTimeLeftInPhase);
-  return { ph, ...(ms > 0 ? { left: Math.round(ms / 1000) } : {}), me: s.localPlayerCellId, phase: (s.timer && s.timer.phase) || '', myTeam: s.myTeam.map(t), theirTeam: (s.theirTeam || []).map(t), bans: ids((b.myTeamBans || []).concat(b.theirTeamBans || [])) };
+  return { ph, ...(ms > 0 ? { left: Math.round(ms / 1000) } : {}), me: s.localPlayerCellId, phase: (s.timer && s.timer.phase) || '', myTeam: s.myTeam.map(t), theirTeam: (s.theirTeam || []).map(t), bans: ours.concat(foes), banMine: ours.length };
 }
 
 async function session(extraDir) {
