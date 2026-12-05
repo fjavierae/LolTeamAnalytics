@@ -1553,3 +1553,11 @@ body:has(#view .cx) #dock{width:78px;height:92px}body:has(#view .cx) #dock .dk-i
 .mx-vsw{margin-bottom:14px}.mx-vsb{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));column-gap:28px}
 .mx-vr{display:grid;grid-template-columns:92px minmax(0,1fr);column-gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid rgba(200,170,110,.14)}
 .mx-vr>b{grid-row:span 2;font:700 10px var(--body);letter-spacing:.18em;text-transform:uppercase;color:#a09b8c}.mx-vr .mx-chain{margin:0;padding:0;border:0}.mx-vr>small{font-size:11px;color:#8f8b80;margin-top:3px}.mx-pri{font:800 17px var(--disp);color:var(--gold2)}
+
+/* bans: cuadrados como en el cliente, con la cara entera (el rombo recortaba y desplazaba la foto) */
+.cx-ban{width:48px;height:48px;transform:none;overflow:hidden}
+.cx-ban .cimg{position:absolute;inset:0;width:100%;height:100%;transform:none;border:0;border-radius:0;object-fit:cover}
+.cx-ban.done .cimg{filter:grayscale(.45) brightness(.9)}
+.cx-ban.done::after{left:50%;top:-12px;bottom:-12px;width:2px;transform:rotate(45deg);box-shadow:0 0 3px #000}
+.cx-ban.none::before{content:'';position:absolute;inset:0;background:rgba(232,64,87,.08)}
+@media (max-width:1250px){.cx-ban{width:40px;height:40px}}
