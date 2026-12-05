@@ -37,4 +37,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/*.exe --title "Premade Analytics $GITHUB_REF_NAME" --notes "Instalador (Setup) y versión portable para Windows. Cada uno necesita su propia API key de Riot (Ajustes). Windows puede avisar porque la app no está firmada: Más información → Ejecutar de todos modos."
+          # si la release ya existe (se ha movido la etiqueta), se sustituyen sus instaladores
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" dist/*.exe --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" dist/*.exe --title "Premade Analytics $GITHUB_REF_NAME" --notes "Instalador (Setup) y versión portable para Windows. Cada uno necesita su propia API key de Riot (Ajustes). Windows puede avisar porque la app no está firmada: Más información → Ejecutar de todos modos."
+          fi
