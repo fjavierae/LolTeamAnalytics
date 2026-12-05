@@ -8,6 +8,9 @@ import { wrColor } from './charts.js';
 import { evaluatePlans, styleOf, advantage, planName, planIcon, nonsenseOf } from './plans.js';
 import { compProfile, FLAGS } from './comp.js';
 import { fights, checklist } from './pregame.js';
+import { ogLaneList, ogLane, ogSyn } from './opggdata.js';
+import { lmGet, lmRow, lmRole } from './lmdata.js';
+import { botSynergy } from './botsyn.js';
 
 const REC = 'duel_rec_v3', HIST = 'duel_hist_v1';
 const rec = () => { try { return JSON.parse(localStorage.getItem(REC) || '{"w":0,"l":0,"d":0}'); } catch { return { w: 0, l: 0, d: 0 }; } };
@@ -235,25 +238,40 @@ function resultView() {
   const rel = `<div class="tiles2"><div class="tile"><small>Acierto del modelo</small><b>${accTxt}</b><em>en ${rp.n} partidas pro que no vio</em></div><div class="tile"><small>Apostar siempre al azul</small><b>${pct(rp.accSide, 1)}</b><em>el azul ganó ${pct(rp.blueWr, 1)}</em></div></div>
     <ul class="mv-q" style="margin-top:10px"><li><b>Lectura honesta:</b> el modelo acierta ${rp.acc > rp.accSide + 0.02 ? 'algo más' : 'prácticamente lo mismo que'} apostar siempre al lado azul. Los drafts mueven poco el resultado: incluso en competición, con muestras grandes, la ventaja real de un draft suele ser de pocos puntos.</li><li><b>Cuando el modelo está más seguro</b> (tercio de predicciones con más ventaja) acierta ${pct(rp.bins[0].acc, 0)}; en las más dudosas, ${pct(rp.bins[2].acc, 0)} (50% = azar).</li><li><b>Datos:</b> ${S.PM.n} partidas profesionales (${rp.from} → ${rp.to}, LEC/LCK/LPL/LCS/Worlds/MSI). Estadísticas calculadas con partidas anteriores a las usadas para la prueba. No son partidas de cola clasificatoria.</li></ul>`;
 
-  // línea a línea
+  // línea a línea: manda la solo queue (muchas partidas); el competitivo solo si no hay otra cosa
   const dt = ev.det;
-  const smTxt = (sm, c) => (c && c.g >= 3 ? `${Math.round(sm * 100)}% <small>(${c.g} pro)</small>` : '<span class="dim">sin datos</span>');
-  const fside = me === 'blue' ? 'red' : 'blue', mp = st.picks[me], fp = st.picks[fside];
-  const botRow = () => { // línea de bot: dúo contra dúo, nunca ADC con ADC ni support con support
-    const q3 = dt.roles[3], q4 = dt.roles[4];
-    const cell = (q, side) => { const x = side === me ? (me === 'blue' ? [q.a, q.ca, q.smA] : [q.b, q.cb, q.smB]) : (me === 'blue' ? [q.b, q.cb, q.smB] : [q.a, q.ca, q.smA]); return `<div class="ch">${cimg(x[0], 'sm')}<div><b>${esc(champ(x[0]).name)}</b><small>${smTxt(x[2], x[1])}</small></div></div>`; };
-    const full = mp[3] && mp[4] && fp[3] && fp[4], l = full ? S.PM.st.du.get(`${mp[3]}+${mp[4]}|${fp[3]}+${fp[4]}`) : null, wr = l ? (l.w + 6 * 0.5) / (l.g + 6) : null;
-    return `<tr><td>${roleGlyph(ROLES[3])} ADC + Support</td><td>${cell(q3, me)}${cell(q4, me)}</td><td>${cell(q3, fside)}${cell(q4, fside)}</td>
-      <td>${l && l.g >= 3 ? `<b style="color:${wrColor(wr)}">${Math.round(wr * 100)}%</b> <small>(${l.g} duelos pro de dúo contra dúo)</small>` : '<span class="dim">sin duelos de dúo suficientes</span>'}</td></tr>`;
+  const fside = me === 'blue' ? 'red' : 'blue', idOf = (r, side) => (side === 'blue' ? dt.roles[r].a : dt.roles[r].b);
+  const rr = () => { try { window.__lta.render(true); } catch { /* sin ventana */ } };
+  const own = (r, id) => {
+    const sq = ogLaneList(ROLES[r]).find((x) => x.id === id);
+    if (sq) return `${Math.round(sq.wr * 100)}% <small>(${sq.play.toLocaleString('es-ES')} solo queue)</small>`;
+    const c = S.PM.st.cr.get(`${r}:${id}`);
+    return c && c.g >= 3 ? `${Math.round((100 * (c.w + 10)) / (c.g + 20))}% <small>(${c.g} pro)</small>` : '<span class="dim">sin datos</span>';
   };
-  const lanes = dt.roles.slice(0, 3).map((q) => {
-    const mine = me === 'blue' ? [q.a, q.ca, q.smA, q.b, q.cb, q.smB] : [q.b, q.cb, q.smB, q.a, q.ca, q.smA];
-    const mid = me === 'blue' ? q.smL : q.smL == null ? null : 1 - q.smL;
-    const l = me === 'blue' ? q.lane : q.lane ? { g: q.lane.g, w: q.lane.g - q.lane.w } : null;
-    return `<tr><td>${roleGlyph(ROLES[q.r])} ${ROLE_NAME[ROLES[q.r]]}</td><td class="ch">${cimg(mine[0], 'sm')}<div><b>${esc(champ(mine[0]).name)}</b><small>${smTxt(mine[2], mine[1])}</small></div></td><td class="ch">${cimg(mine[3], 'sm')}<div><b>${esc(champ(mine[3]).name)}</b><small>${smTxt(mine[5], mine[4])}</small></div></td>
-      <td>${l && l.g >= 3 ? `<b style="color:${wrColor(mid)}">${Math.round(mid * 100)}%</b> <small>(${l.g} duelos pro)</small>` : '<span class="dim">sin duelos suficientes</span>'}</td></tr>`;
-  }).join('') + botRow();
-  const laneTbl = `<table class="tbl dense"><thead><tr><th>Línea</th><th>Tu pick (% pro)</th><th>Pick de la IA (% pro)</th><th>Tu resultado en ese duelo</th></tr></thead><tbody>${lanes}</tbody></table><p class="hint">Porcentajes suavizados hacia el 50% cuando hay pocas partidas. «Sin datos» = menos de 3 partidas pro: ese campeón no suma ni resta.</p>`;
+  const cell = (r, side) => { const id = idOf(r, side); return id ? `<div class="pg-t">${cimg(id, 'sm')}<div><b>${esc(champ(id).name)}</b><small class="du-w">${own(r, id)}</small></div></div>` : '—'; };
+  const shown = (wr, text) => `<b class="du-v" style="color:${wrColor(wr)}">${Math.round(wr * 100)}%</b> <small>${text}</small>`;
+  const duelCell = (r) => {
+    const a = idOf(r, me), b = idOf(r, fside);
+    if (!a || !b) return '<span class="dim">—</span>';
+    const lm = lmGet(a, rr), row = lm && !lm.error && (!lmRole(lm) || lmRole(lm) === ROLES[r]) ? lmRow(lm, b) : null;
+    if (row) return `${shown(row.wr / 100, `${row.games.toLocaleString('es-ES')} duelos Master+${row.gold15 != null ? ` · ${row.gold15 > 0 ? '+' : ''}${row.gold15.toLocaleString('es-ES')} de oro al 15` : ''}`)}${row.tips ? ` <button class="btn lm-open" data-lm="open:${a}:${b}">Consejos ›</button>` : ''}`;
+    const o = ogLane(a, ROLES[r], b);
+    if (o) return shown(o.wr, `${o.g.toLocaleString('es-ES')} duelos en solo queue`);
+    const q = dt.roles[r], l = me === 'blue' ? q.lane : q.lane ? { g: q.lane.g, w: q.lane.g - q.lane.w } : null;
+    if (l && l.g >= 3) return shown((l.w + 3) / (l.g + 6), `${l.g} duelos pro`);
+    return `<span class="dim">${lm ? 'nadie tiene muestra de este cruce' : 'buscando el cruce…'}</span>`;
+  };
+  const botCell = () => { // la bot, siempre dúo contra dúo: nunca ADC con ADC ni support con support
+    const A = [idOf(3, me), idOf(4, me)], B = [idOf(3, fside), idOf(4, fside)];
+    if (![...A, ...B].every(Boolean)) return '<span class="dim">—</span>';
+    const l = S.PM.st.du.get(`${A[0]}+${A[1]}|${B[0]}+${B[1]}`);
+    if (l && l.g >= 3) return shown((l.w + 3) / (l.g + 6), `${l.g} duelos pro de dúo contra dúo`);
+    const duo = (ids, who) => { const s = ogSyn(ids[0], 'BOTTOM', 'UTILITY', ids[1]) || ogSyn(ids[1], 'UTILITY', 'BOTTOM', ids[0]), why = botSynergy(ids[0], ids[1]).why; return `<div class="du-duo"><b>${who}:</b> ${s ? `${Math.round(s.wr * 100)}% juntos en solo queue (${s.g.toLocaleString('es-ES')})` : 'dúo sin dato en solo queue'}${why ? ` · <small>${esc(why)}</small>` : ''}</div>`; };
+    return `<small class="dim">Nadie publica este 2 contra 2 con muestra. Cómo es cada pareja:</small>${duo(A, 'Tu dúo')}${duo(B, 'El suyo')}`;
+  };
+  const lanes = [0, 1, 2].map((r) => `<tr><td>${roleGlyph(ROLES[r])} ${ROLE_NAME[ROLES[r]]}</td><td>${cell(r, me)}</td><td>${cell(r, fside)}</td><td>${duelCell(r)}</td></tr>`).join('')
+    + `<tr><td>${roleGlyph(ROLES[3])} ADC + Support</td><td>${cell(3, me)}${cell(4, me)}</td><td>${cell(3, fside)}${cell(4, fside)}</td><td>${botCell()}</td></tr>`;
+  const laneTbl = `<table class="tbl dense du-tbl"><thead><tr><th>Línea</th><th>Tu pick</th><th>Pick de la IA</th><th>Tu resultado en ese duelo</th></tr></thead><tbody>${lanes}</tbody></table><p class="hint">Duelo: lolmatchups.gg (Master+) y, si no está, OP.GG; el competitivo solo cuando no hay nada más. El porcentaje bajo cada campeón es su win rate general en esa línea.</p>`;
   // sinergias
   const syn = dt.pairs.map((p) => { const A = me === 'blue' ? p.a : p.b, B = me === 'blue' ? p.b : p.a; const cell = (X) => (X && X.g >= 4 ? `${esc(champ(X.x).name)} + ${esc(champ(X.y).name)}: <b style="color:${wrColor(X.w / X.g)}">${Math.round((100 * X.w) / X.g)}%</b> <small>(${X.g})</small>` : '<span class="dim">sin datos suficientes</span>'); return `<tr><td>${p.name}</td><td>${cell(A)}</td><td>${cell(B)}</td></tr>`; }).join('');
   const synTbl = `<table class="tbl dense"><thead><tr><th>Dúo</th><th>Tu equipo</th><th>IA</th></tr></thead><tbody>${syn}</tbody></table>`;
@@ -291,7 +309,7 @@ function resultView() {
     <div class="pg">${fights(st.picks[me].filter(Boolean), st.picks[ai].filter(Boolean))}${checklist(st.picks[me].filter(Boolean), st.picks[ai].filter(Boolean))}</div>
     ${panel('Tu valoración', 'Tú decides quién ha drafteado mejor', valuation)}
     <div class="grid g2">${panel('Referencia estadística (no es el veredicto)', 'De 50% a la probabilidad según datos pro', wf)}${panel('Cuánto fiarse de la referencia', 'Fiabilidad medida con partidas reales', rel)}</div>
-    ${panel('Línea a línea', 'Datos reales de competición detrás de cada número', laneTbl)}
+    ${panel('Línea a línea', 'Solo queue y alto elo', laneTbl)}
     <div class="grid g2">${panel('Sinergias de dúo', 'Resultados históricos de las parejas de campeones', synTbl)}${panel('Observaciones de composición', 'Sentido común (no entran en el cálculo)', nt)}</div>
     <div class="grid g2">${panel('Los dos drafts', '', `<div class="rs-teams">${team(me)}${team(ai)}</div>`)}${panel('Revisión de tus picks', 'Dónde dejaste probabilidad', `<h4 class="sub-h">Peores decisiones</h4>${bad}${good ? '<h4 class="sub-h" style="margin-top:12px">Aciertos</h4>' + good : ''}`)}</div>`;
 }

@@ -10,7 +10,7 @@ const link = (key, text = 'Ver en lolmatchups.gg ›') => `<a class="btn" href="
 
 export function lmGet(key, rerender) {
   const L = S.lm;
-  if (L.data[key] || L.asked[key] || !window.api || !window.api.lmChampion) return L.data[key] || null;
+  if (L.data[key] || L.asked[key] || typeof window === 'undefined' || !window.api || !window.api.lmChampion) return L.data[key] || null;
   L.asked[key] = true;
   window.api.lmChampion(champ(key).id).then((r) => { L.data[key] = r.ok ? r.data : { error: r.message }; rerender(); }).catch((e) => { L.data[key] = { error: String(e) }; rerender(); });
   return null;
@@ -34,7 +34,7 @@ export const lmClose = () => { const d = S.lm.detail; S.lm.detail = null; return
 
 function tipsGet(key, rerender) {
   const L = S.lm;
-  if (L.tips[key] || L.tipsAsked[key] || !window.api || !window.api.lmTips) return L.tips[key] || null;
+  if (L.tips[key] || L.tipsAsked[key] || typeof window === 'undefined' || !window.api || !window.api.lmTips) return L.tips[key] || null;
   L.tipsAsked[key] = true;
   window.api.lmTips(champ(key).id).then((r) => { L.tips[key] = r.ok ? r.data : { error: r.message }; L.tipsAsked[key] = false; rerender(); }).catch((e) => { L.tips[key] = { error: String(e) }; L.tipsAsked[key] = false; rerender(); });
   return null;
