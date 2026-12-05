@@ -56,5 +56,5 @@ export function matchupHtml(a, b, rerender) {
 }
 // la build para la ficha del campeón
 export function buildPanelHtml(key, rerender) {
-  return `<section class="panel"><header><h3>Build y habilidades</h3><span>Alto elo · lolmatchups.gg</span></header><div class="mx-grid one">${buildBox(key, lmGet(key, rerender), rerender)}</div></section>`;
+  return `<div class="mx-grid one">${buildBox(key, lmGet(key, rerender), rerender)}</div><p class="hint">Build de alto elo según lolmatchups.gg.</p>`;
 }

@@ -647,10 +647,15 @@ test('enciclopedia: lista, filtra y pinta la ficha con datos pro y parches', asy
   assert.ok(CV.encycView(rr).includes('Cargando la ficha'));
   await new Promise((r) => setTimeout(r, 60));
   assert.deepEqual(calls, ['Azir'], 'pide la ficha una sola vez');
-  const html = CV.encycView(rr);
+  const tab = (k) => { S.ce.tab = k; return CV.encycView(rr); };
+  assert.equal((tab('learn').match(/data-ce="tab:/g) || []).length, 4, 'cuatro pestañas');
+  assert.ok(!tab('learn').includes('Cambios de parche recientes'), 'solo se pinta la pestaña abierta');
+  const html = tab('learn') + tab('build') + tab('match') + tab('patch');
   for (const t of ['Azir', 'El emperador de las arenas', 'Herencia de Shurima', 'Hab R', 'Coloca los soldados', 'Rompe su torre', 'Estadísticas base', 'Meta profesional', 'Cambios de parche recientes']) assert.ok(html.includes(t), 'falta: ' + t);
+  S.ce.tab = 'learn';
+  const learn = CV.encycView(rr);
   assert.ok(html.includes('Parche 26.16') && html.includes('↑ Mejora'), 'historial de parches desde las notas');
-  assert.ok(html.includes('Daño mágico') && html.includes('a distancia'));
+  assert.ok(learn.includes('Daño mágico') && learn.includes('a distancia'));
   assert.ok(renders >= 1);
   assert.equal(calls.length, 1);
   // error: mensaje claro, sin romper
@@ -741,7 +746,7 @@ test('builds pro: índice por campeón, posición y rival; panel con muestra y a
   assert.equal(PB.itemOf("Death's Dance").name, 'Danza de la muerte');
   // panel dentro de la ficha
   globalThis.window = { api: { champGet: async () => ({ ok: true, data: { version: '16.23.1', id: 'Jax', key: key('Jax'), name: 'Jax', title: 'Maestro de armas', lore: '', tags: ['Fighter'], resource: 'Maná', info: { attack: 7, defense: 5, magic: 7, difficulty: 5 }, stats: { hp: 665, hpperlevel: 103, mp: 338, mpperlevel: 52, movespeed: 350, armor: 36, armorperlevel: 5.5, spellblock: 32, spellblockperlevel: 2.05, attackrange: 125, hpregen: 8.5, hpregenperlevel: 0.9, mpregen: 7, mpregenperlevel: 0.7, attackdamage: 68, attackdamageperlevel: 3, attackspeedperlevel: 3.4, attackspeed: 0.638 }, allytips: [], enemytips: [], cd: null, passive: { name: 'P', text: 't' }, spells: ['Q', 'W', 'E', 'R'].map((k) => ({ key: k, name: k, text: 't', cooldown: '8', cost: '30', range: '700', maxrank: 5 })) } }), patchList: async () => ({ ok: true, list: [] }), patchGet: async () => ({ ok: false }), buildsLoad: async () => ({ ok: false }) } };
-  S.ce = { q: '', role: 'all', sel: key('Jax'), data: {}, loading: false, error: '' }; S.pt = { started: false, list: null, sel: '', data: {}, error: '', loading: false, scope: 'group', kind: 'champions', histDone: true };
+  S.ce = { q: '', role: 'all', sel: key('Jax'), tab: 'build', data: {}, loading: false, error: '' }; S.pt = { started: false, list: null, sel: '', data: {}, error: '', loading: false, scope: 'group', kind: 'champions', histDone: true };
   CV.encycView(() => {}); await new Promise((r) => setTimeout(r, 30));
   const h = CV.encycView(() => {});
   for (const t of ['Runas, hechizos y objetos de los profesionales', '12 partidas', 'Conquistador', 'Qué hace Conquistador', 'Cargas de daño', 'Danza de la muerte', 'Leaguepedia', 'CC BY-SA 3.0', 'no de jugadores de solo queue']) assert.ok(h.includes(t), 'falta: ' + t);

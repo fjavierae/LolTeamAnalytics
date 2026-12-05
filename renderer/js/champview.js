@@ -29,6 +29,7 @@ function proMatchups(key, r) {
   return { best: rows.slice(0, 5), worst: rows.slice(-5).reverse() };
 }
 
+export const CE_TABS = [['learn', 'Aprender'], ['build', 'Build'], ['match', 'Matchups'], ['patch', 'Parches']];
 const stars = (v, max = 10) => `<span class="ce-bar"><i style="width:${Math.min(100, (v / max) * 100)}%"></i></span>`;
 
 function listView() {
@@ -107,8 +108,14 @@ function detail(key, rerender) {
   const st = d.stats, row = (l, a, b, dec = 0) => `<tr><td>${l}</td><td>${(+a).toFixed(dec)}</td><td>${b ? '+' + (+b).toFixed(dec === 0 ? 1 : dec) : ''}</td></tr>`;
   const stats = `<table class="tbl dense"><thead><tr><th>Estadística</th><th>Nivel 1</th><th>Por nivel</th></tr></thead><tbody>${row('Vida', st.hp, st.hpperlevel)}${row('Regen. de vida', st.hpregen, st.hpregenperlevel, 1)}${row(esc(d.resource), st.mp, st.mpperlevel)}${row('Armadura', st.armor, st.armorperlevel, 1)}${row('Resistencia mágica', st.spellblock, st.spellblockperlevel, 1)}${row('Daño de ataque', st.attackdamage, st.attackdamageperlevel, 1)}${row('Velocidad de ataque', st.attackspeed, st.attackspeedperlevel / 100 * st.attackspeed, 3)}${row('Alcance', st.attackrange, 0)}${row('Velocidad de movimiento', st.movespeed, 0)}</tbody></table>`;
 
-  return `${back}${head}${panel('Perfil', 'Cómo se juega', prof)}${panel('En una composición', 'Funciones, peleas y combos', champTacticHtml(key))}<div class="grid g2">${panel('Habilidades', 'Pasiva y Q W E R', abil)}<div class="stack">${panel('Consejos', 'Oficiales', tips)}${panel('Estadísticas base', '', stats)}</div></div>
-    ${panel('Meta profesional', 'Dónde se juega y contra quién rinde', pro)}${(loadOg(rerender), ogPanelHtml(key))}${buildPanelHtml(key, rerender)}${lmPanelHtml(key, rerender)}${buildsPanel(key, rerender)}${panel('Cambios de parche recientes', 'Notas oficiales', `<div class="ce-hist">${hist}</div>`)}`;
+  // la ficha por pestañas: solo se calcula lo de la pestaña abierta
+  const tab = CE_TABS.some(([k]) => k === E.tab) ? E.tab : 'learn';
+  const tabs = `<div class="seg ce-tabs">${CE_TABS.map(([k, t]) => `<button class="${k === tab ? 'on' : ''}" data-ce="tab:${k}">${t}</button>`).join('')}</div>`;
+  const body = tab === 'build' ? `${buildPanelHtml(key, rerender)}${(loadOg(rerender), ogPanelHtml(key))}${buildsPanel(key, rerender)}`
+    : tab === 'match' ? `${lmPanelHtml(key, rerender)}${panel('Meta profesional', 'Dónde se juega y contra quién rinde', pro)}`
+      : tab === 'patch' ? panel('Cambios de parche recientes', 'Notas oficiales', `<div class="ce-hist">${hist}</div>`)
+        : `${panel('En una composición', 'Funciones, peleas y combos', champTacticHtml(key))}${panel('Perfil', 'Cómo se juega', prof)}<div class="grid g2">${panel('Habilidades', 'Pasiva y Q W E R', abil)}<div class="stack">${panel('Consejos', 'Oficiales', tips)}${panel('Estadísticas base', '', stats)}</div></div>`;
+  return `${back}${head}${tabs}${body}`;
 }
 
 export function encycView(rerender) {
