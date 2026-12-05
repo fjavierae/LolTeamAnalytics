@@ -465,7 +465,7 @@ ipcMain.handle('champ:get', async (_e, id) => {
   try {
     const dd = await loadDDragon();
     const dir = path.join(udata(), 'champs'); fs.mkdirSync(dir, { recursive: true });
-    const f = path.join(dir, `${dd.version}_${id}.json`), c = readJSON(f, null);
+    const f = path.join(dir, `${dd.version}_${id}.v2.json`), c = readJSON(f, null);
     if (c) return { ok: true, data: c };
     const j = await (await fetch(`https://ddragon.leagueoflegends.com/cdn/${dd.version}/data/es_ES/champion/${id}.json`)).json();
     const ch = j.data && j.data[id];
@@ -475,8 +475,8 @@ ipcMain.handle('champ:get', async (_e, id) => {
     const data = {
       version: dd.version, id: ch.id, key: +ch.key, name: ch.name, title: ch.title, lore: clean(ch.lore), tags: ch.tags, resource: ch.partype, info: ch.info, stats: ch.stats,
       allytips: (ch.allytips || []).map(clean), enemytips: (ch.enemytips || []).map(clean), cd,
-      passive: { name: ch.passive.name, text: clean(ch.passive.description) },
-      spells: ch.spells.map((sp, i) => ({ key: 'QWER'[i], name: sp.name, text: clean(sp.description), cooldown: sp.cooldownBurn, cost: clean(String(sp.costBurn) + ' ' + String(sp.costType || '').replace(/\{\{ abilityresourcename \}\}/g, ch.partype)), range: sp.rangeBurn, maxrank: sp.maxrank })),
+      passive: { name: ch.passive.name, text: clean(ch.passive.description), img: ch.passive.image && ch.passive.image.full },
+      spells: ch.spells.map((sp, i) => ({ key: 'QWER'[i], img: sp.image && sp.image.full, name: sp.name, text: clean(sp.description), cooldown: sp.cooldownBurn, cost: clean(String(sp.costBurn) + ' ' + String(sp.costType || '').replace(/\{\{ abilityresourcename \}\}/g, ch.partype)), range: sp.rangeBurn, maxrank: sp.maxrank })),
     };
     fs.writeFileSync(f, JSON.stringify(data));
     return { ok: true, data };

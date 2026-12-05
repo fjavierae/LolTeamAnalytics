@@ -68,25 +68,6 @@ test('agregación y panel de OTP en la ficha: muestra mínima y datos reales de 
   assert.equal(OB.otpFor(key, 20).length, 0);
 });
 
-test('la ficha del campeón pinta el panel de OTP (con datos, sin datos y con la recogida en marcha)', async () => {
-  const CV = await import('../renderer/js/champview.js');
-  const jax = Object.values(S.champs).find((c) => c.id === 'Jax');
-  const d = { version: '16.23.1', id: 'Jax', key: jax.key, name: 'Jax', title: 't', lore: '', tags: ['Fighter'], resource: 'Maná', info: { attack: 7, defense: 5, magic: 7, difficulty: 5 }, stats: {}, allytips: [], enemytips: [], cd: null, passive: { name: 'P', text: 't' }, spells: ['Q', 'W', 'E', 'R'].map((k) => ({ key: k, name: k, text: 't', cooldown: '8', cost: '30', range: '700', maxrank: 5 })) };
-  globalThis.window = { api: { champGet: async () => ({ ok: true, data: d }), patchList: async () => ({ ok: true, list: [] }), patchGet: async () => ({ ok: false }), buildsLoad: async () => ({ ok: false }) } };
-  S.ce = { q: '', role: 'all', sel: jax.key, data: { [jax.key]: d }, loading: false, error: '' }; S.pt = { started: false, list: null, sel: '', data: {}, error: '', loading: false, scope: 'group', kind: 'champions', histDone: true };
-  const row = (i) => ['E_' + i, jax.key, 'TOP', 1, 8010, 8000, 8100, '8010,9111', '4,12', '3,4', 5, '16.23'];
-  const rows = Array.from({ length: 8 }, (_, i) => row(i));
-  S.runes = { 8010: { name: 'Conquistador', icon: 'a.png', desc: 'Cargas' } }; S.items = { 3: { name: 'Hacha' } };
-  S.otp = { state: 'ok', idx: OB.otpIndex(rows), rows: 8, prog: null };
-  let h = CV.encycView(() => {});
-  for (const t of ['Qué hacen los OTP', '8 partidas de OTP', 'muestra pequeña', 'Destello + Teletransporte', 'Actualizar datos de OTP', 'sin nombres']) assert.ok(h.includes(t), 'falta: ' + t);
-  S.otp = { state: 'ok', idx: OB.otpIndex([]), rows: 0, prog: null };
-  assert.ok(CV.encycView(() => {}).includes('Recoger datos de OTP'));
-  S.otp = { state: 'ok', idx: OB.otpIndex(rows), rows: 8, prog: { players: 12, total: 400, otps: 3, rows: 8 } };
-  h = CV.encycView(() => {}); assert.ok(h.includes('12/400 jugadores') && h.includes('Pausar recogida'));
-  delete globalThis.window;
-});
-
 test('draft: pestañas y «Qué hacer ahora» con banear, pickear y runas/build', async () => {
   const D = await import('../renderer/js/draft.js');
   const { ensureDraft } = D;

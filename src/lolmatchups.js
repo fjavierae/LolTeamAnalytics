@@ -31,7 +31,50 @@ function parse(html) {
     const row = { foe: decode(raw[0]), diff: rating ? rating[1] : decode(raw[1]), ease: rating ? +rating[2] / +rating[3] : null, wr: num(decode(raw[2])), gold15: num(decode(raw[3])), games: num(decode(raw[4])), tips: num(decode(raw[6]).match(/\d+/)?.[0] || 0), take: /^Click to view/i.test(take) ? '' : clip(take, 220) };
     if (row.foe && row.wr != null && row.games != null) rows.push(row);
   }
-  return rows.length ? { role: m ? m[1] : '', patch: m ? m[2] : '', rows } : null;
+  if (!rows.length) return null;
+  const out = { role: m ? m[1] : '', patch: m ? m[2] : '', rows };
+  // la página trae además, incrustados, los datos de línea de cada cruce y la build del campeón
+  const list = embedded(html, '__INITIAL_MATCHUPS__');
+  if (Array.isArray(list)) {
+    const key = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, ''), by = new Map();
+    for (const e of list) { by.set(key(e.translatedName), e); by.set(key(e.SK), e); }
+    for (const r of rows) { const e = by.get(key(r.foe)); if (e) { r.cs15 = round1(e.average_csdiff_at_15); r.xp15 = Math.round(e.average_xpdiff_at_15 || 0); } }
+  }
+  const base = embedded(html, '__BASE_BUILD_DATA__');
+  if (base && base.roles) out.builds = Object.fromEntries(Object.entries(base.roles).map(([k, v]) => [k, slimBuild(v)]));
+  return out;
+}
+const round1 = (v) => Math.round((Number(v) || 0) * 10) / 10;
+// lee el JSON asignado a window.NOMBRE (cuenta llaves respetando las cadenas)
+function embedded(html, name) {
+  let i = html.indexOf(`window.${name}`);
+  if (i < 0) return null;
+  i = html.indexOf('=', i) + 1;
+  while (/\s/.test(html[i] || '')) i++;
+  if (html[i] !== '{' && html[i] !== '[') return null;
+  let depth = 0, str = false;
+  for (let k = i; k < html.length; k++) {
+    const c = html[k];
+    if (str) { if (c === '\\') k++; else if (c === '"') str = false; continue; }
+    if (c === '"') str = true; else if (c === '{' || c === '[') depth++; else if (c === '}' || c === ']') { depth--; if (!depth) { try { return JSON.parse(html.slice(i, k + 1)); } catch { return null; } } }
+  }
+  return null;
+}
+const pickN = (l, n) => (Array.isArray(l) ? l.slice(0, n) : []);
+const item = (e) => ({ id: String(e.itemId), pick: e.pickrate, wr: e.winrate });
+function slimBuild(v) {
+  const first = pickN(v.firstItems, 4).map(item);
+  const tree = {};
+  for (const f of first.slice(0, 4)) { const t = v.buildTree && v.buildTree[f.id]; if (t) tree[f.id] = { boots: pickN(t.boots, 1).map(item), cores: pickN(t.cores, 2).map((c) => ({ ...item(c), next: c.next && c.next[0] ? c.next[0].items.map(String) : [] })) }; }
+  const ks = pickN(v.keystones, 2).map((k) => { const set = k.sets && [...k.sets].sort((a, b) => b.games - a.games)[0]; return { id: String(k.keystone), pick: k.pickrate, wr: k.winrate, runes: set ? [...(set.primaryPerks || []), ...(set.secondaryPerks || [])].map(String) : [] }; });
+  const vs = {};
+  const charts = v.matchupCharts || {};
+  for (const [foe, d] of Object.entries(charts.vs || {})) if (d.fights) vs[foe] = { won: d.fights.won, lost: d.fights.lost };
+  return {
+    games: v.games, wr: v.winrate, cohort: v.cohort, first, tree,
+    keystones: ks, skills: pickN(v.skills, 1).map((s) => ({ max: s.maxOrder, order: s.skillOrder, pick: s.pickrate, wr: s.winrate })),
+    spells: pickN(v.summonerSpells, 1).map((s) => ({ ids: s.spells, pick: s.pickrate })), buckets: charts.fightBuckets || [], vs,
+  };
 }
 
 let last = 0, chain = Promise.resolve();
@@ -42,7 +85,7 @@ function polite(fn) { const p = chain.then(async () => { const d = last + GAP - 
 async function champion({ dir, id, fetcher = fetch, now = Date.now }) {
   if (!/^[A-Za-z]{2,20}$/.test(String(id))) return { ok: false, message: 'campeón no válido' };
   fs.mkdirSync(dir, { recursive: true });
-  const file = path.join(dir, `${id}.json`);
+  const file = path.join(dir, `${id}.v2.json`);
   let old = null;
   try { old = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { /* sin caché */ }
   if (old && now() - old.at < TTL) return { ok: true, data: old };
@@ -62,13 +105,13 @@ async function champion({ dir, id, fetcher = fetch, now = Date.now }) {
 
 // ---------- consejos completos de cada enfrentamiento ----------
 const tipsUrl = (id) => `${BASE}/bulk-tips/${id}?full=1&languageCode=es`;
-// texto enriquecido de la web -> bloques simples { li, parts: [[texto, negrita]] }; de las imágenes se queda solo su nombre
+// texto enriquecido de la web -> bloques simples { li, parts: [[texto, negrita]] }; los iconos se omiten
 function blocksOf(doc) {
   const out = [];
   const inline = (n, parts) => {
     if (!n) return;
     if (n.type === 'text') { if (n.text) parts.push([String(n.text), !!(n.marks || []).some((m) => m.type === 'bold')]); return; }
-    if (n.type === 'image') { const alt = n.attrs && n.attrs.alt; if (alt) parts.push([`[${String(alt).slice(0, 40)}] `, false]); return; }
+    if (n.type === 'image') return; // el texto ya nombra la habilidad u objeto que ilustra
     if (n.type === 'hardBreak') { parts.push([' ', false]); return; }
     for (const c of n.content || []) inline(c, parts);
   };
@@ -96,7 +139,7 @@ function parseTips(json) {
 async function tips({ dir, id, fetcher = fetch, now = Date.now }) {
   if (!/^[A-Za-z]{2,20}$/.test(String(id))) return { ok: false, message: 'campeón no válido' };
   fs.mkdirSync(dir, { recursive: true });
-  const file = path.join(dir, `${id}.tips.json`);
+  const file = path.join(dir, `${id}.tips2.json`);
   let old = null;
   try { old = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { /* sin caché */ }
   if (old && now() - old.at < TTL) return { ok: true, data: old };
@@ -114,4 +157,4 @@ async function tips({ dir, id, fetcher = fetch, now = Date.now }) {
   }
 }
 
-module.exports = { champion, parse, urlOf, tips, parseTips, tipsUrl };
+module.exports = { champion, parse, urlOf, tips, parseTips, tipsUrl, embedded };

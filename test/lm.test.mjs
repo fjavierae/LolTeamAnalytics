@@ -35,7 +35,17 @@ test('lolmatchups: consejos en bloques simples, atribuidos y sin identificadores
     tips: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Hola ' }, { type: 'image', attrs: { alt: 'Q', src: 'z' } }, { type: 'text', marks: [{ type: 'bold' }], text: 'fuerte' }] }, { type: 'bulletList', content: [{ type: 'listItem', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'uno' }] }] }] }] } }], Vacio: [0] } });
   const t = d.opponents.Jayce[0];
   assert.equal(t.author, 'Autor'); assert.equal(t.date, '2026-11-26'); assert.equal(t.blocks.length, 2); assert.equal(t.blocks[1].li, true);
-  assert.deepEqual(t.blocks[0].parts, [['Hola ', false], ['[Q] ', false], ['fuerte', true]]);
+  assert.deepEqual(t.blocks[0].parts, [['Hola ', false], ['fuerte', true]]);
   assert.ok(!JSON.stringify(d).includes('secreto') && !JSON.stringify(d).includes('socials'));
   assert.equal(d.opponents.Vacio, undefined);
+});
+
+test('lolmatchups: build y datos de línea incrustados en la página', () => {
+  const base = { roles: { TOP: { games: 888, winrate: 53.7, cohort: 'x', firstItems: [{ itemId: '6692', pickrate: 51.6, winrate: 56 }], buildTree: { 6692: { boots: [{ itemId: '3047', pickrate: 65 }], cores: [{ itemId: '3053', pickrate: 43, next: [{ items: ['6333', '3065'] }] }] } }, keystones: [{ keystone: '8010', pickrate: 52, sets: [{ games: 3, primaryPerks: ['8010'], secondaryPerks: ['8473'] }] }], skills: [{ maxOrder: 'q-e-w', skillOrder: ['q', 'e'], pickrate: 72 }], summonerSpells: [{ spells: ['12', '4'], pickrate: 57 }], matchupCharts: { fightBuckets: ['0-5'], vs: { Ambessa: { fights: { won: [3], lost: [1] } } } } } } };
+  const list = [{ SK: 'Ambessa', translatedName: 'Ambessa', average_csdiff_at_15: 14.66, average_xpdiff_at_15: 440.1 }];
+  const h = `<script>window.__INITIAL_MATCHUPS__ = ${JSON.stringify(list)};\nwindow.__BASE_BUILD_DATA__ = ${JSON.stringify(base)};</script>${HTML}`;
+  const d = LM.parse(h);
+  assert.equal(d.rows[0].cs15, 14.7); assert.equal(d.rows[0].xp15, 440);
+  assert.equal(d.builds.TOP.tree['6692'].cores[0].id, '3053'); assert.deepEqual(d.builds.TOP.vs.Ambessa.won, [3]);
+  assert.deepEqual(LM.embedded('window.X = {"a":"} \\" {","b":[1]};', 'X'), { a: '} " {', b: [1] });
 });

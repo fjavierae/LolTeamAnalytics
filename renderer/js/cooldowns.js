@@ -3,6 +3,7 @@
 import { S, ROLES, ROLE_NAME, esc, champ, cimg, pname } from './core.js';
 import { roleOf, inParty } from './analytics.js';
 import { lmLineHtml } from './lmdata.js';
+import { abilityIcon } from './abilicon.js';
 
 const data = new Map(); // key -> ficha de Data Dragon (o null mientras llega)
 function need(key, rerender) {
@@ -14,6 +15,8 @@ function need(key, rerender) {
   }
   return null;
 }
+
+export const champData = (key, rerender) => need(key, rerender);
 
 // "16/14/12/10/8" -> [16,14,12,10,8]; sin enfriamiento -> []
 export const cdList = (s) => { const l = String(s || '').split('/').map(Number).filter((v) => Number.isFinite(v)); return l.some((v) => v > 0) ? l : []; };
@@ -50,9 +53,9 @@ function column(key, other, side, rerender) {
   const rows = d.spells.map((s, i) => {
     const mine = cdList(s.cooldown)[0], his = o && o.spells[i] ? cdList(o.spells[i].cooldown)[0] : null;
     const cls = o && mine && his ? (mine < his ? 'less' : mine > his ? 'more' : '') : '';
-    return `<div class="cdr" title="${esc(s.text)}"><i>${s.key}</i><div><b>${esc(s.name)}</b><small>${esc(short(s.text))}</small></div><em class="${cls}">${cdText(s.cooldown)}</em></div>`;
+    return `<div class="cdr" title="${esc(s.text)}">${abilityIcon(d, s)}<div><b>${esc(s.name)}</b><small>${esc(short(s.text))}</small></div><em class="${cls}">${cdText(s.cooldown)}</em></div>`;
   }).join('');
-  return `<div class="cdc">${head}${rows}<div class="cdr pas" title="${esc(d.passive.text)}"><i>P</i><div><b>${esc(d.passive.name)}</b><small>${esc(short(d.passive.text))}</small></div><em></em></div></div>`;
+  return `<div class="cdc">${head}${rows}<div class="cdr pas" title="${esc(d.passive.text)}">${abilityIcon(d, d.passive)}<div><b>${esc(d.passive.name)}</b><small>${esc(short(d.passive.text))}</small></div><em></em></div></div>`;
 }
 
 function tip(m, rerender) {
