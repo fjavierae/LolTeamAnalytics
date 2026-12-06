@@ -140,15 +140,16 @@ function slimMatch(m) {
 function slimTimeline(t) {
   const frames = t && t.info && t.info.frames;
   if (!frames || !frames.length) return null;
-  const g = [], x = [], c = [], kills = [], mon = [], bld = [], wd = [], wk = [];
+  const g = [], x = [], c = [], pos = [], kills = [], mon = [], bld = [], wd = [], wk = [];
   for (const f of frames) {
     const pf = f.participantFrames || {};
-    const gg = [], xx = [], cc = [];
+    const gg = [], xx = [], cc = [], pp = [];
     for (let i = 1; i <= 10; i++) {
       const p = pf[i] || pf[String(i)] || {};
       gg.push(p.totalGold || 0); xx.push(p.xp || 0); cc.push((p.minionsKilled || 0) + (p.jungleMinionsKilled || 0));
+      pp.push(p.position ? [Math.round(p.position.x), Math.round(p.position.y)] : null); // dónde estaba cada uno en ese minuto
     }
-    g.push(gg); x.push(xx); c.push(cc);
+    g.push(gg); x.push(xx); c.push(cc); pos.push(pp);
     for (const e of f.events || []) {
       const ts = Math.round(e.timestamp / 1000);
       if (e.type === 'CHAMPION_KILL') kills.push([ts, e.killerId || 0, e.victimId, (e.assistingParticipantIds || []).length, e.position ? e.position.x : null, e.position ? e.position.y : null]);
@@ -158,7 +159,7 @@ function slimTimeline(t) {
       else if (e.type === 'BUILDING_KILL') bld.push([ts, e.teamId, e.buildingType]);
     }
   }
-  return { v: 2, g, x, c, kills, mon, bld, wd, wk };
+  return { v: 3, g, x, c, pos, kills, mon, bld, wd, wk }; // v3 añade las posiciones; las timelines v2 ya guardadas siguen valiendo, sin ellas
 }
 
 module.exports = { RiotClient, RiotError, slimMatch, slimTimeline, REGIONAL };

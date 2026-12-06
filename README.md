@@ -73,6 +73,7 @@ Menú lateral, todo a la vista:
 ### Análisis y entrenamiento
 
 - Análisis de cada partida con **diagnóstico causal** (qué pesó en el resultado), mapa de muertes, línea temporal y enlaces **directos al vídeo** de cada momento.
+- **Mi plan** con objetivos **por partida**: uno o dos pequeños para la próxima (sin morir antes del 10, farmeo a los 10, oro a los 15, pocas muertes en el mid game, no morir antes de un objetivo, estar cerca de dragón/Heraldo/Barón, control wards, visión, participación en kills). Se marcan solos con la línea de tiempo de cada partida, con las últimas marcas y la racha; el coach propone lo que más se falla (con más peso el mid game) y se pueden elegir a mano. La posición de cada jugador se guarda cada minuto solo en las partidas descargadas desde ahora: en las antiguas, las comprobaciones de posición no se miden. Las metas numéricas son referencias propias, no datos de Riot.
 - Coach con hábitos a corregir y plan de entrenamiento medible, entrenamiento individual para jugar en solo.
 - **Equipo**: tier list personal de comodidad por jugador (S/A/B/C/«quiero probar»), flex declarado y consejos para ampliar la champion pool.
 

@@ -2,6 +2,7 @@
 import { S, esc, pct, f1, champ, cimg, pimg, pname, ago, clamp, ROLE_NAME, coachImg } from './core.js';
 import { diag, playerHabits, HABITS } from './diagnosis.js';
 import { isSolo } from './me.js';
+import { mgPanel, lastGamePanel, mgPlayer } from './matchgoals.js';
 
 const KEY = 'plan_goals_v1';
 export const loadGoals = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { return []; } };
@@ -201,7 +202,9 @@ export function plan() {
     : `<button class="btn primary" data-plan="new">Nuevo objetivo</button><button class="btn" data-plan="review">Revisar con el coach</button><button class="btn" data-view="coach">Ver propuestas del coach</button>`;
   return `<section class="stage mini"><div class="st-fig"><img src="${coachImg(rv ? rcur.mood : done.length ? 'hype' : failed.length ? 'cry' : goals.length ? 'talk' : 'laugh')}" alt="Coach"></div><div class="st-main"><div class="bubble big" key="${rv ? rv.i : 'm'}">${rcur ? rcur.html : msg}</div>
       <div class="st-actions">${actions}</div></div></section>
+    <div class="grid g2 mg-top">${mgPanel(mgPlayer())}${lastGamePanel(mgPlayer())}</div>
     ${proposalsPanel()}
+    ${goals.length ? '<h3 class="pl-sec">Objetivos a largo plazo <small>medias de varias partidas</small></h3>' : ''}
     ${sect('En marcha', active)}${sect('Cumplidos', done)}${sect('Sin cumplir', failed)}
     ${routinePanel()}
     ${goals.length ? '' : '<div class="panel"><div class="empty">Aún no hay objetivos. Pulsa «Nuevo objetivo» o añade los que te propone el coach.</div></div>'}`;

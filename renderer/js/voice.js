@@ -129,6 +129,7 @@ export function tipsFor(view) {
     }
     case 'plan': {
       const g = loadGoals();
+      add('Arriba tienes <b>los objetivos de tu próxima partida</b>: solo uno o dos, y al acabar se marcan solos con ✔ o ✘. Cuando cumplas uno 4 de cada 5 veces, pasa al siguiente.', 'hype');
       add(g.length ? `Tienes ${g.length} objetivo${g.length === 1 ? '' : 's'} en el plan. Cuando juegues unas partidas, pulsa <b>Revisar con el coach</b>.` : 'Un buen plan tiene pocos objetivos y medibles: dos o tres como mucho.', 'talk');
       break;
     }

@@ -9,6 +9,7 @@ import { computeMeta } from './meta.js';
 import { buildModel } from './promodel.js';
 import { renderDock, dockAction, stageAction, celebrate } from './voice.js';
 import { coachImg, COACH_MOODS } from './core.js';
+import { mgAction } from './matchgoals.js';
 import { plan as planView, goalModal, METRICS, habitRule, addGoal, removeGoal, reviewMessages, toggleFocus, rtToggle } from './plan.js';
 import { progressView, weeklyReport } from './progress.js';
 import { setNote, toggleDone } from './review.js';
@@ -518,6 +519,7 @@ function planAction(a) {
   else if (a.startsWith('del:')) { removeGoal(a.slice(4)); render(true); }
   else if (a.startsWith('focus:')) { toggleFocus(a.slice(6)); render(true); }
   else if (a.startsWith('rt:')) { S.rt.role = a.slice(3); render(true); }
+  else if (a.startsWith('mg')) { mgAction(a); render(true); }
   else if (a === 'review') { S.review = { i: 0, items: reviewMessages() }; render(true); }
   else if (a === 'rnext') { S.review.i = Math.min(S.review.items.length - 1, S.review.i + 1); render(true); }
   else if (a === 'rprev') { S.review.i = Math.max(0, S.review.i - 1); render(true); }

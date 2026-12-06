@@ -6,6 +6,7 @@ import { getState } from './review.js';
 import { diagnose } from './diagnosis.js';
 import { watchBtn, recForMatch } from './recview.js';
 import { reportHtml, reviewQuestions } from './gamereport.js';
+import { matchGoalsHtml } from './matchgoals.js';
 
 const sum = (idx, f) => idx.reduce((s, i) => s + f(i), 0);
 const MON = { DRAGON: 'dragón', BARON_NASHOR: 'barón', RIFTHERALD: 'heraldo', HORDE: 'larvas del Vacío', ELDER_DRAGON: 'dragón anciano', ATAKHAN: 'Atakhan' };
@@ -237,6 +238,7 @@ export function matchModal(id) {
     <div class="mv-top"><div class="mv-fig"><img src="${coachImg(V.mood)}" alt="Coach"></div><div class="bubble big">${V.text}</div></div>
     ${recForMatch(id) ? `<div class="rv-banner"><b>🎬 Tienes la grabación de esta partida.</b> Cada momento del análisis tiene un botón <span class="lnk">▶</span> que abre el vídeo justo ahí. ${watchBtn(id, 0, 'Ver desde el principio')}</div>` : ''}
     <div class="tiles mv-tiles">${tiles}</div>
+    ${matchGoalsHtml(m)}
     ${reportHtml(m, (t) => watchBtn(m.id, t, '▶ vídeo'))}
     ${A.tl ? `<details class="dmore"><summary>Todos los problemas detectados (detalle técnico)</summary>${diagnosisPanel(m)}</details>` : ''}
     ${A.tl ? ph('Curva de ventaja de oro', chart(A)) : ''}
