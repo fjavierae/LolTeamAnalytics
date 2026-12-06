@@ -52,8 +52,12 @@ function drawMap() {
     x.globalAlpha = 1;
   });
   const lab = document.getElementById('mm-tl'); if (lab) lab.textContent = mmss(V.t);
+  const vid = document.getElementById('mm-vid'); if (vid) vid.dataset.rc = `watch:${vid.dataset.rc.split(':')[1]}:${Math.max(0, Math.round(V.t + +vid.dataset.off))}`;
   const sl = document.getElementById('mm-sl'); if (sl && +sl.value !== V.t) sl.value = V.t;
 }
+
+// segundos que el vídeo va por delante del reloj de Riot en esa partida (medido al calibrar; 15 si aún no se ha analizado)
+export const videoOffset = (id) => (cache[id] && cache[id].cal && cache[id].cal.offset) || 15;
 
 export function minimapHtml(m, noLoad) {
   if (!m || typeof window === 'undefined' || !window.api || !window.api.minimapGet || !m.participants || m.participants.length !== 10) return '';
@@ -76,7 +80,8 @@ export function minimapHtml(m, noLoad) {
   if (V.id !== m.id) { V.id = m.id; V.t = Math.min(R.end, 300); }
   const P = m.participants;
   setTimeout(drawMap, 60); // el mapa se dibuja cuando la sección ya está en la página
-  const watch = (t, label) => (rec ? watchBtn(m.id, t, label) : '');
+  const off = (an.cal && an.cal.offset) || 15; // el vídeo va unos segundos por delante del reloj de Riot: se ajusta con lo que midió la calibración
+  const watch = (t, label) => (rec ? watchBtn(m.id, t + off, label) : '');
 
   // resumen en una frase y cuatro cifras
   const parts = [];
@@ -98,7 +103,7 @@ export function minimapHtml(m, noLoad) {
   const enemies = `<div class="mm-ens"><h5>A quién se veía</h5>${R.enemies.map(row).join('')}<p class="hint">Porcentaje de fotogramas en que ese rival estaba a la vista. Al que menos se ve es al que más sorprende.</p></div>`;
 
   const map = `<div class="mm-map"><div><canvas id="mm-cv" width="${MAPSZ}" height="${MAPSZ}"></canvas>
-    <div class="mm-ctl"><button class="btn" data-mm="step:-10">‹ 10 s</button><button class="btn" data-mm="play">▶</button><button class="btn" data-mm="step:10">10 s ›</button><input id="mm-sl" type="range" min="0" max="${end}" step="1" value="${V.t}"><b id="mm-tl">${mmss(V.t)}</b>${watch(V.t, '▶ vídeo')}</div></div>${enemies}</div>`;
+    <div class="mm-ctl"><button class="btn" data-mm="step:-10">‹ 10 s</button><button class="btn" data-mm="play">▶</button><button class="btn" data-mm="step:10">10 s ›</button><input id="mm-sl" type="range" min="0" max="${end}" step="1" value="${V.t}"><b id="mm-tl">${mmss(V.t)}</b>${rec ? `<button class="lnk rv-go" id="mm-vid" data-rc="watch:${esc(rec.id)}:${Math.max(0, Math.round(V.t + off - (rec.g0 || 0)))}" data-off="${off - (rec.g0 || 0)}" title="Abre la grabación en este momento del mapa">▶ ver este momento en el vídeo</button>` : ''}</div></div>${enemies}</div>`;
 
   // momentos clave
   const cards = R.items.length ? `<div class="mm-it">${R.items.map((i) => `<div class="mm-i ${i.tone}"><small>${esc(KIND[i.kind])} · ${esc(mmss(i.t))}</small><p>${esc(i.text)}</p><div><button class="btn" data-mm="seek:${Math.max(0, i.t - 20)}">Ver en el mapa</button> ${watch(i.t, '▶ vídeo')}</div></div>`).join('')}</div>` : '<p class="hint">No hay momentos claros que corregir: ninguna pelea a ciegas ni objetivo al que llegarais tarde.</p>';
