@@ -7,6 +7,7 @@ import { diagnose } from './diagnosis.js';
 import { watchBtn, recForMatch } from './recview.js';
 import { reportHtml, reviewQuestions } from './gamereport.js';
 import { matchGoalsHtml } from './matchgoals.js';
+import { minimapHtml } from './minimapview.js';
 
 const sum = (idx, f) => idx.reduce((s, i) => s + f(i), 0);
 const MON = { DRAGON: 'dragón', BARON_NASHOR: 'barón', RIFTHERALD: 'heraldo', HORDE: 'larvas del Vacío', ELDER_DRAGON: 'dragón anciano', ATAKHAN: 'Atakhan' };
@@ -240,6 +241,7 @@ export function matchModal(id) {
     <div class="tiles mv-tiles">${tiles}</div>
     ${matchGoalsHtml(m)}
     ${reportHtml(m, (t) => watchBtn(m.id, t, '▶ vídeo'))}
+    ${minimapHtml(m)}
     ${A.tl ? `<details class="dmore"><summary>Todos los problemas detectados (detalle técnico)</summary>${diagnosisPanel(m)}</details>` : ''}
     ${A.tl ? ph('Curva de ventaja de oro', chart(A)) : ''}
     <div class="mv-grid">${ph('Cronología completa', timeline)}<div>${A.tl ? ph('Objetivos', objectives(A)) : ''}${A.tl ? ph('Mapa de muertes', deathMap(A)) : ''}</div></div>

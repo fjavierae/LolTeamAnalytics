@@ -10,6 +10,7 @@ import { buildModel } from './promodel.js';
 import { renderDock, dockAction, stageAction, celebrate } from './voice.js';
 import { coachImg, COACH_MOODS } from './core.js';
 import { mgAction } from './matchgoals.js';
+import { mmAction } from './minimapview.js';
 import { plan as planView, goalModal, METRICS, habitRule, addGoal, removeGoal, reviewMessages, toggleFocus, rtToggle } from './plan.js';
 import { progressView, weeklyReport } from './progress.js';
 import { setNote, toggleDone } from './review.js';
@@ -332,7 +333,7 @@ function showSearch(q) {
 // ---------- eventos ----------
 document.addEventListener('click', async (e) => {
   if (e.target.id === 'modal') return closeModal();
-  const t = e.target.closest('[data-view],[data-go],[data-queue],[data-range],[data-min],[data-role],[data-act],[data-toggle],[data-pick],[data-set],[data-clear],[data-use],[data-dock],[data-ck],[data-dui],[data-stage],[data-plan],[data-prog],[data-dload],[data-ddel],[data-match],[data-ml],[data-duel],[data-section],[data-learn],[data-pt],[data-rc],[data-ce],[data-mcp],[data-lm],[data-lo],[data-gym],[data-ld],[data-tm],[data-nt],[data-gs]');
+  const t = e.target.closest('[data-view],[data-go],[data-queue],[data-range],[data-min],[data-role],[data-act],[data-toggle],[data-pick],[data-set],[data-clear],[data-use],[data-dock],[data-ck],[data-dui],[data-stage],[data-plan],[data-prog],[data-dload],[data-ddel],[data-match],[data-ml],[data-duel],[data-section],[data-learn],[data-pt],[data-rc],[data-ce],[data-mcp],[data-lm],[data-lo],[data-gym],[data-ld],[data-mm],[data-tm],[data-nt],[data-gs]');
   if (!t) return;
   const d = t.dataset;
   if (d.gs) { const [k, v] = d.gs.split(':'); if (k === 'view') S.view = v; else { S.view = 'encyc'; S.ce.sel = +v; S.ce.error = ''; } const g = document.getElementById('gs'); if (g) g.value = ''; showSearch(''); render(); }
@@ -379,6 +380,7 @@ document.addEventListener('click', async (e) => {
     render(true);
   }
   else if (d.ld) loldleAction(d.ld);
+  else if (d.mm) mmAction(d.mm);
   else if (d.gym) { gymAction(d.gym); if (S.view === 'gym') render(true); }
   else if (d.lo) { ensureDraft(); loAction(d.lo, () => { if (S.view === 'draft') render(true); }); }
   else if (d.dui) { ensureDraft(); const was = myChamp(); duiAction(d.dui, { save: saveDraft, closeCk }); render(true); syncHover(was, () => { if (S.view === 'draft') render(true); }); }

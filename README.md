@@ -95,6 +95,7 @@ Menú lateral, todo a la vista:
 - Interruptor general en el menú **Jugar** y casilla «grabar esta partida» en la pantalla de Draft.
 - Marcadores de kills, objetivos y errores sobre el vídeo, y notas por momento.
 - Si graban la call, **avisad a quien esté en ella**.
+- **Minimapa del vídeo (nuevo):** en el análisis de una partida con grabación, «Analizar el minimapa» lee el vídeo en tu ordenador (unos 30 s por partida) y cuenta si se veía a los rivales antes de cada pelea y cuántos de vosotros estabais cerca de dragón/barón/heraldo antes de que se tomaran. Reconoce los iconos de campeón comparando imágenes (sin IA) y se calibra solo con las posiciones por minuto de Riot. Límites: solo ve lo que enseña el minimapa (un rival en la niebla no aparece), reconoce alrededor del 30–40 % de los iconos por fotograma y está probado con vídeos de 1080p con el minimapa en la esquina inferior derecha.
 
 ### Biblia de LoL
 

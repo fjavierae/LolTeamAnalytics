@@ -226,7 +226,8 @@ ipcMain.handle('team:load', async (_e, opts) => {
   catch (e) { return { ok: false, code: e.code || 'ERR', message: e.message }; }
 });
 // Datos de UNA partida para repasarla en el mapa: posiciones cada minuto, wards (sin posición: Riot no la da) y torres; se guarda en disco
-ipcMain.handle('timeline:pos', async (_e, { id }) => {
+ipcMain.handle('timeline:pos', (_e, { id }) => loadPos(id));
+async function loadPos(id) {
   if (!lastNs || !/^[A-Z0-9_]+$/i.test(String(id))) return { ok: false, message: 'sin datos' };
   const f = path.join(udata(), 'cache', lastNs, id + '.pos2.json');
   const c = readJSON(f, null);
@@ -250,6 +251,36 @@ ipcMain.handle('timeline:pos', async (_e, { id }) => {
     fs.writeFileSync(f, JSON.stringify(data));
     return { ok: true, data };
   } catch (e) { return { ok: false, message: e.message || 'No se pudo descargar la partida.' }; }
+}
+
+// ---- Minimapa de las grabaciones: dónde estaba cada uno y a quién se veía, leído del vídeo (src/minimap.js) ----
+const MINIMAP = require('./src/minimap');
+const mmFile = (matchId) => path.join(udata(), 'minimap', String(matchId).replace(/[^A-Za-z0-9_]/g, '') + '.json');
+let mmBusy = null; // { recId, cancel }
+ipcMain.handle('minimap:get', (_e, { matchId }) => (matchId ? readJSON(mmFile(matchId), null) : null));
+ipcMain.handle('minimap:status', () => ({ busy: mmBusy ? mmBusy.recId : null }));
+ipcMain.handle('minimap:cancel', () => { if (mmBusy) mmBusy.cancel = true; return true; });
+ipcMain.handle('minimap:run', async (_e, { recId }) => {
+  if (mmBusy) return { ok: false, message: 'Ya se está analizando otra grabación.' };
+  if (!lastNs) return { ok: false, message: 'Abre primero el equipo para cargar las partidas.' };
+  const rec = readJSON(path.join(udata(), 'recordings.json'), []).find((r) => r.id === recId);
+  if (!rec || !rec.matchId) return { ok: false, message: 'Esta grabación no está enlazada a una partida.' };
+  if (!fs.existsSync(rec.file)) return { ok: false, message: 'No se encuentra el vídeo.' };
+  const m = readJSON(path.join(udata(), 'cache', lastNs, rec.matchId + '.json'), null);
+  if (!m || !m.participants || m.participants.length !== 10) return { ok: false, message: 'Faltan los datos de la partida.' };
+  const job = { recId, cancel: false };
+  mmBusy = job;
+  try {
+    const pos = await loadPos(rec.matchId);
+    if (!pos.ok) return { ok: false, message: pos.message };
+    const dd = await loadDDragon();
+    send('minimap-progress', { recId, p: 0 });
+    const r = await MINIMAP.analyze({ BrowserWindow, file: rec.file, champs: m.participants.map((p) => p.champ), version: dd.version, frames: pos.data.frames, durationSec: rec.durationSec, iconsDir: path.join(udata(), 'minimap', 'icons'), onProgress: (p) => send('minimap-progress', { recId, p }), cancelled: () => job.cancel });
+    if (!r.ok) return { ok: false, message: r.reason };
+    fs.mkdirSync(path.dirname(mmFile(rec.matchId)), { recursive: true });
+    fs.writeFileSync(mmFile(rec.matchId), JSON.stringify(r.data));
+    return { ok: true, data: r.data };
+  } finally { mmBusy = null; send('minimap-progress', { recId, p: 1, done: true }); }
 });
 // Timelines (throws, fase de líneas, muertes...) — en segundo plano, con caché en disco
 ipcMain.handle('timelines:load', async (_e, { ids }) => {
