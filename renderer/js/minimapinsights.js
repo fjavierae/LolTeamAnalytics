@@ -4,6 +4,12 @@
 const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
 const PIT = { DRAGON: [9866, 4414], ELDER_DRAGON: [9866, 4414], BARON_NASHOR: [5007, 10471], RIFTHERALD: [5007, 10471] };
 const NAME = { DRAGON: 'el dragón', ELDER_DRAGON: 'el dragón anciano', BARON_NASHOR: 'el barón', RIFTHERALD: 'el heraldo' };
+// última posición vista de un jugador a ese segundo: { p: [x, y], age } o null
+export function posAt(an, i, t) {
+  let best = null;
+  for (const s of an.samples) { if (s[0] > t) break; if (s[1][i]) best = { p: [s[1][i][0], s[1][i][1]], age: t - s[0] }; }
+  return best;
+}
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
 // g: { teams: [teamId × 10], us: teamId, kills: [[t, killerId, victimId, asistentes, x, y]], mon: [[t, teamId, tipo, subtipo]] }
@@ -57,7 +63,23 @@ export function minimapInsights(an, g) {
     const avg = w.reduce((n, s) => n + theirs.filter((i) => s[1][i]).length, 0) / w.length;
     vision.push({ label, avg: +avg.toFixed(1) });
   }
+  // tus muertes: ¿se veía a quien te mató?
+  let fogDeaths = 0, myDeaths = 0;
+  if (g.me != null) {
+    for (const k of ks.filter((q) => q[2] === g.me + 1 && q[1] > 0)) {
+      if (inWin(k[0] - 30, k[0] - 4).length < 2) continue;
+      myDeaths++;
+      const killer = k[1] - 1, seen = inWin(k[0] - 30, k[0] - 4).some((s) => s[1][killer]);
+      if (!seen && theirs.includes(killer)) { fogDeaths++; items.push({ t: k[0], kind: 'death', tone: 'bad', w: 45, text: `Moriste a las ${mmss(k[0])} y quien te mató no se veía en el minimapa en los 30 s anteriores: te llegó desde la niebla. Sin un ward o sin mirar el mapa, esa muerte no se ve venir.` }); }
+    }
+  }
   items.sort((a, b) => b.w - a.w);
   const cov = S.reduce((n, s) => n + s[1].filter(Boolean).length, 0) / (S.length * 10);
-  return { items: items.slice(0, 8).sort((a, b) => a.t - b.t), vision, coverage: +cov.toFixed(2), samples: S.length };
+  // a qué rival se le veía más y menos, y cuántos se veían en cada momento
+  const enemies = theirs.map((i) => ({ i, pct: Math.round((100 * S.filter((s) => s[1][i]).length) / S.length) })).sort((a, b) => a.pct - b.pct);
+  const strip = S.map((s) => [s[0], theirs.filter((i) => s[1][i]).length]);
+  const blind = items.filter((x) => x.kind === 'fight' && x.tone !== 'good').length, nFights = fights.filter((f) => f.k.length >= 2 && inWin(f.k[0][0] - 30, f.k[0][0] - 4).length >= 2).length;
+  const late = items.filter((x) => x.kind === 'obj' && x.tone === 'bad').length;
+  const marks = items.map((x) => ({ t: x.t, kind: x.kind, tone: x.tone }));
+  return { items: items.slice(0, 10).sort((a, b) => a.t - b.t), marks, vision, enemies, strip, fogDeaths, myDeaths, blind, nFights, late, coverage: +cov.toFixed(2), samples: S.length, end: S[S.length - 1][0] };
 }
