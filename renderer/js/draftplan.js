@@ -25,11 +25,11 @@ export function flexRoles(id) {
 }
 const proIn = (r, id) => { const o = S.PM.st.cr.get(`${r}:${id}`) || { g: 0, w: 0 }; return { g: o.g, wr: sm(o, K_PRO) }; };
 
-export function suggestPlan(draft = S.draft, { max = 3, allowRoles = false } = {}) {
+export function suggestPlan(draft = S.draft, { max = 3, allowRoles = false, party: forceParty = null } = {}) {
   const PM = S.PM;
   if (!PM) return { ok: false, reason: 'Cargando las partidas pro…' };
   if (!S.T) return { ok: false, reason: 'Sin datos del equipo.' };
-  const party = (S.party && S.party.length ? S.party : S.profiles.map((_, i) => i));
+  const party = forceParty || (S.party && S.party.length ? S.party : S.profiles.map((_, i) => i));
   const roleCur = (i) => (draft === S.draft && S.flexMap && S.flexMap[i]) || (draft.role && draft.role[i]) || S.profiles[i].role;
   const members = party.slice();
   const others = S.profiles.map((_, i) => i).filter((i) => !party.includes(i));
