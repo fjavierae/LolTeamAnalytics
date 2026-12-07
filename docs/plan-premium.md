@@ -57,5 +57,5 @@ Pendiente:
 ## Orden propuesto
 
 1. ~~Fase 2: Sala de mando, entrenador integrado y sistema de movimiento.~~ Hecha.
-2. Fase 3: pantalla de fin de partida y ¿Qué harías aquí?
+2. ~~Fase 3: pantalla de fin de partida y ¿Qué harías aquí?~~ Hecha.
 3. Fase 4: contratos del equipo, identidad por región y resumen de temporada.

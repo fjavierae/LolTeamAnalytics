@@ -2924,3 +2924,28 @@ body:has(#view .cx) .dk-img{width:46px;height:54px}
 .sala-wait{animation:salaWait 1.4s ease-in-out infinite}
 @keyframes salaWait{50%{opacity:.4}}
 body.v-board:has(#dock:not(.off)) .mp{height:calc(100vh - 164px);min-height:540px}
+/* ---------- fin de partida ---------- */
+.modal-card.endg{padding:0;width:min(780px,100%)}
+.endg-hero{position:relative;padding:92px 28px 18px;background-size:cover;background-position:center 20%;isolation:isolate}
+.endg-hero::after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(6,13,26,.15),rgba(6,13,26,.55) 55%,#0b1527)}
+.endg-hero .x{position:absolute;right:12px;top:10px}
+.endg-hero small{font:700 10.5px var(--body);letter-spacing:.3em;text-transform:uppercase;color:var(--gold2)}
+.endg-hero h2{margin:2px 0;font:800 46px/1.1 var(--disp);letter-spacing:.1em;text-transform:uppercase;color:var(--gold2);animation:endgIn .6s cubic-bezier(.2,.8,.2,1) backwards}
+.endg.w .endg-hero h2{color:var(--win);text-shadow:0 0 26px rgba(10,200,185,.5)}
+.endg.l .endg-hero h2{color:var(--loss);text-shadow:0 0 26px rgba(232,64,87,.45)}
+.endg-hero p{margin:0;font:600 14px var(--body);color:#e6e1d3}
+.endg-body{padding:14px 28px 22px}
+.endg-body h4{margin:0 0 10px;font:700 12px var(--disp);letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+.endg-goals{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.endg-goals .mg-r{animation:up .35s backwards}
+.endg-body .btns{margin-top:16px}
+.endg-wait{margin:6px 0;color:var(--mut)}
+.endg-wait.on{animation:salaWait 1.6s ease-in-out infinite}
+@keyframes endgIn{from{opacity:0;transform:scale(1.25);letter-spacing:.35em}}
+/* ---------- ¿qué harías aquí? ---------- */
+.whatif video{display:block;width:100%;max-height:52vh;background:#000;border:1px solid #785a2855}
+.wi-n{margin-top:12px;font:700 10.5px var(--body);letter-spacing:.2em;text-transform:uppercase;color:var(--teal)}
+.wi-q{margin:6px 0 10px;font-size:15px}
+.wi-what{margin:4px 0;color:var(--gold2)}
+.wi-fact{margin:4px 0;padding-left:10px;border-left:2px solid var(--gold3);font-size:13px;color:#c9d1e0}
+.wi-opts{display:flex;flex-wrap:wrap;gap:8px}

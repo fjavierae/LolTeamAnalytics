@@ -27,6 +27,8 @@ import { evaluatePlans, activePlan } from './plans.js';
 import { patchesView, startPatches, selectPatch } from './patchview.js';
 import { learnView } from './learn.js';
 import { keyboardSupport } from './keyboard.js';
+import { whatifOpen, whatifAction } from './whatif.js';
+import { endHtml, worthShowing } from './endgame.js';
 import { notesView, addNote, delNote, setGoalNote } from './notesview.js';
 import { encycView } from './champview.js';
 import { ensureBuilds } from './probuilds.js';
@@ -44,7 +46,7 @@ import { gymView, gymAction, gymChange } from './gym.js';
 import { loldleView, loldleAction, loldleInput, loldleEnter, loldleAfter } from './loldleview.js';
 
 const $ = (s) => document.querySelector(s);
-window.__lta = { S, go: (v) => { S.view = v; render(); }, render: (f) => render(f), closeModal: () => closeModal() }; // para las pruebas automáticas
+window.__lta = { S, showEnd: (id) => showEnd(id), go: (v) => { S.view = v; render(); }, render: (f) => render(f), closeModal: () => closeModal() }; // para las pruebas automáticas
 let cfg = null;
 let notice = null; // {kind, text}
 
@@ -209,7 +211,7 @@ async function boot(force) {
   cfg = await window.api.getConfig();
   S.sugLog = cfg.sugLog || [];
   S.cfgLcu = { hover: cfg.lcuHover !== false };
-  S.lcu.on = !!cfg.lcuEnabled; startLive(() => { if (S.view === 'draft') render(true); }, () => { S.view = 'draft'; S.dtab = 'now'; render(); });
+  S.lcu.on = !!cfg.lcuEnabled; startLive(() => { if (S.view === 'draft') render(true); }, () => { if ($('#modal .endg, #modal .whatif')) closeModal(); S.view = 'draft'; S.dtab = 'now'; render(); });
   startRecorder(() => { if (S.view === 'rec') render(true); render(true); });
   refreshRec().then(() => nav()).catch(() => {}); // estado de la grabación para el interruptor del menú
   if (!window.__recNavPoll) window.__recNavPoll = setInterval(() => { if (!document.hidden) refreshRec().then(() => nav()).catch(() => {}); }, 6000);
@@ -304,6 +306,47 @@ window.api.onSyncDone(async (p) => {
   if (p.ok) startExtras();
   else if (p.error === 'AUTH') { notice = { kind: 'warn', text: '<b>La API key ha dejado de ser válida</b> durante la sincronización. Se muestran las partidas ya descargadas.' }; render(true); }
 });
+// ---------- fin de partida ----------
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+// pide a Riot las partidas nuevas sin pantalla de carga
+async function quietSync() {
+  if (S.demo || (S.sync && S.sync.running)) return;
+  const res = await window.api.loadTeam({ force: false }).catch(() => null);
+  if (!res || !res.ok) return;
+  syncBuf.push(...res.data.matches);
+  await applySync();
+  if (!(res.data.sync && res.data.sync.total)) await startExtras();
+}
+const recById = (id) => (S.rc.list || []).find((r) => r.id === id);
+const ready = (rec) => !!(rec && rec.matchId && S.matches.some((m) => m.id === rec.matchId && m.tl));
+function paintEnd(id, waiting) {
+  const rec = recById(id), card = $('#modal .endg');
+  if (rec && card && card.dataset.rec === id) { $('#modal').innerHTML = endHtml(rec, { waiting }); $('#modal .endg').dataset.rec = id; }
+}
+export function showEnd(id) {
+  const rec = recById(id), m = $('#modal');
+  if (!rec || m.classList.contains('on')) return false;
+  m.innerHTML = endHtml(rec); m.querySelector('.endg').dataset.rec = id; m.classList.add('on'); pickCtx = {};
+  return true;
+}
+window.api.onRecDone(async (p) => {
+  await refreshRec().catch(() => {});
+  if (!worthShowing(recById(p.id))) return;
+  showEnd(p.id);
+  // Riot tarda un poco en publicar la partida: se mira varias veces
+  for (const wait of [45e3, 60e3, 90e3, 180e3]) {
+    await pause(wait);
+    if (ready(recById(p.id))) break;
+    await quietSync();
+    await refreshRec().catch(() => {});
+    paintEnd(p.id, true);
+  }
+  paintEnd(p.id, false);
+  // de paso se lee el minimapa, para que el análisis y el repaso ya lo tengan (nunca mientras se graba otra partida)
+  const rec = recById(p.id), st = await window.api.recStatus().catch(() => null);
+  if (rec && rec.matchId && st && st.state.phase !== 'recording' && !(await window.api.minimapGet(rec.matchId).catch(() => true))) window.api.minimapRun(rec.id).catch(() => {});
+});
+
 // Las timelines llegan por trozos: Coach y Progreso se van rellenando mientras se descargan
 let tlBuf = {}, tlTimer = null;
 function applyTl(force) {
@@ -337,7 +380,7 @@ function showSearch(q) {
 
 // ---------- eventos ----------
 // todo lo que reacciona a un clic (lo usa también el teclado)
-const CLICKABLE = '[data-view],[data-go],[data-queue],[data-range],[data-min],[data-role],[data-act],[data-toggle],[data-pick],[data-set],[data-clear],[data-use],[data-dock],[data-ck],[data-dui],[data-stage],[data-plan],[data-prog],[data-dload],[data-ddel],[data-match],[data-ml],[data-duel],[data-section],[data-learn],[data-pt],[data-rc],[data-ce],[data-mcp],[data-lm],[data-lo],[data-gym],[data-ld],[data-mm],[data-mvt],[data-cp],[data-tm],[data-nt],[data-gs]';
+const CLICKABLE = '[data-view],[data-go],[data-queue],[data-range],[data-min],[data-role],[data-act],[data-toggle],[data-pick],[data-set],[data-clear],[data-use],[data-dock],[data-ck],[data-dui],[data-stage],[data-plan],[data-prog],[data-dload],[data-ddel],[data-match],[data-ml],[data-duel],[data-section],[data-learn],[data-pt],[data-rc],[data-ce],[data-mcp],[data-lm],[data-lo],[data-gym],[data-ld],[data-mm],[data-mvt],[data-cp],[data-tm],[data-nt],[data-gs],[data-wi]';
 keyboardSupport(CLICKABLE);
 document.addEventListener('click', async (e) => {
   if (e.target.id === 'modal') return closeModal();
@@ -357,6 +400,7 @@ document.addEventListener('click', async (e) => {
     render(true);
   }
   else if (d.ce) { const [k, v] = d.ce.split(':'); if (k === 'tab') S.ce.tab = v; else if (k === 'sel') { S.ce.sel = +v; S.ce.error = ''; S.ce.tab = 'learn'; } else if (k === 'back') { S.ce.sel = null; S.ce.error = ''; } else if (k === 'retry') S.ce.error = ''; else if (k === 'role') S.ce.role = v; else if (k === 'otpstart') { S.otp.prog = { players: 0, total: 0, otps: 0, rows: S.otp.rows }; window.api.otpStart().then((r) => { if (!r.ok) { S.otp.prog = { error: r.message }; } else if (r.fresh) S.otp.prog = null; render(true); }); } else if (k === 'otpstop') { window.api.otpStop(); S.otp.prog = null; S.otp.state = 'idle'; } render(k === 'sel' ? false : true); }
+  else if (d.wi) { if (d.wi.startsWith('start:')) whatifOpen(d.wi.slice(6)); else whatifAction(d.wi); }
   else if (d.rc) { recAction(d.rc, () => render(true)); }
   else if (d.learn) { S.learn = { id: d.learn }; render(true); }
   else if (d.pt) { const [k, v] = d.pt.split(':'); if (k === 'retry') { S.pt.started = false; S.pt.error = ''; } else S.pt[k] = v; render(true); }
@@ -475,7 +519,7 @@ function openModal(side, i) {
 function openSession() { const m = $('#modal'); m.innerHTML = sessionModal(); m.classList.add('on'); pickCtx = {}; sessionOpen = true; }
 let sessionOpen = false;
 function refreshSession() { const m = $('#modal'); if (m.classList.contains('on') && sessionOpen) m.innerHTML = sessionModal(); render(true); }
-function closeModal() { sessionOpen = false; pickCtx = null; const m = $('#modal'); m.classList.remove('on'); m.innerHTML = ''; }
+function closeModal() { sessionOpen = false; pickCtx = null; const m = $('#modal'); m.querySelectorAll('video').forEach((v) => { try { v.pause(); v.removeAttribute('src'); v.load(); } catch { /* ya liberado */ } }); m.classList.remove('on'); m.innerHTML = ''; }
 // tier list del equipo: arrastrar campeones entre tiers (también desde la búsqueda) y soltarlos en la papelera para quitarlos
 document.addEventListener('dragstart', (e) => {
   const el = e.target.closest && e.target.closest('[data-tmdrag]');

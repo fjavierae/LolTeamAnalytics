@@ -107,6 +107,8 @@ Menú lateral, todo a la vista:
 - Marcadores de kills, objetivos y errores sobre el vídeo, y notas por momento.
 - Si graban la call, **avisad a quien esté en ella**.
 - **Minimapa del vídeo:** en el análisis de una partida con grabación, «Analizar el minimapa» lee el vídeo en tu ordenador (unos 30 s por partida). Muestra un resumen (peleas a ciegas, objetivos a los que llegasteis tarde, tus muertes desde la niebla), una franja con cuántos rivales se veían en cada momento, un **mapa reproducible** con la posición de todos cada 10 s, a qué rival se veía más y menos, y los momentos clave con botón ▶ al vídeo. Reconoce los iconos de campeón comparando imágenes (sin IA) y se calibra solo con las posiciones por minuto de Riot. Límites: solo ve lo que enseña el minimapa (un rival en la niebla no aparece), reconoce alrededor del 30–40 % de los iconos por fotograma y está probado con vídeos de 1080p con el minimapa en la esquina inferior derecha.
+- **Fin de partida:** al terminar de grabar sale un resumen y, cuando Riot publica la partida (un par de minutos), tus objetivos cumplidos y fallados. Después se lee el minimapa solo.
+- **¿Qué harías aquí?:** el vídeo se para unos segundos antes de una muerte tuya o de un objetivo rival, eliges qué harías y luego ves lo que pasó. Lo que cambiarías queda como nota (las grabaciones con notas no se borran solas).
 
 ### Biblia de LoL
 

@@ -1,6 +1,7 @@
 // Grabaciones: captura automática de la partida (como Ascent / Insights Capture), línea de tiempo con marcadores y notas.
-import { S, esc, champ, champByName, mmss, ago } from './core.js';
+import { S, esc, champ, champByName, champLabel, mmss, ago } from './core.js';
 import { diagnose } from './diagnosis.js';
+import { pickMoments } from './whatif.js';
 
 const panel = (t, s, b, c = '') => `<section class="panel ${c}"><header><h3>${t}</h3>${s ? `<span>${s}</span>` : ''}</header>${b}</section>`;
 S.rc = S.rc || { list: [], status: null, sel: '', filt: { mine: true, obj: true, kills: false, ana: true }, started: false, msg: '' };
@@ -125,7 +126,7 @@ const group = (m) => (m.type === 'analysis' ? 'ana' : m.type === 'note' ? 'note'
 function allMarkers(r) {
   const out = r.markers.map((m) => ({ ...m, vt: Math.max(0, m.t - r.g0) }));
   const mt = r.matchId && S.matches.find((x) => x.id === r.matchId);
-  if (mt) { const D = diagnose(mt); if (D.ok) for (const f of D.findings.slice(0, 10)) out.push({ id: 'a' + f.kind + f.t, t: f.t, vt: Math.max(0, f.t - r.g0), type: 'analysis', rel: '', good: false, label: f.title, detail: f.action }); }
+  if (mt) { const D = diagnose(mt, champLabel(mt)); if (D.ok) for (const f of D.findings.slice(0, 10)) out.push({ id: 'a' + f.kind + f.t, t: f.t, vt: Math.max(0, f.t - r.g0), type: 'analysis', rel: '', good: false, label: f.title, detail: f.action }); }
   for (const n of r.notes || []) out.push({ id: n.id, t: n.t + r.g0, vt: n.t, type: 'note', rel: '', good: null, label: n.text, note: true });
   return out.sort((a, b) => a.vt - b.vt);
 }
@@ -140,7 +141,7 @@ function detail(r) {
   const rows = shown.map((m) => `<div class="rv-row ${cls(m)}" data-rc="seek:${m.vt}"><span class="rv-t">${mmss(m.vt)}</span><span class="rv-i">${TYPE[m.type] ? TYPE[m.type][0] : '•'}</span><div><b>${esc(m.label)}</b>${m.detail ? `<small>${esc(m.detail)}</small>` : ''}</div>${m.note ? `<button class="x sm" data-rc="note-del:${m.id}" title="Borrar la nota">×</button>` : ''}</div>`).join('') || '<div class="empty sm">Sin marcadores con estos filtros.</div>';
   const mt = r.matchId && S.matches.find((x) => x.id === r.matchId);
   const res = r.result === 'Win' ? '<b class="up">Victoria</b>' : r.result === 'Lose' ? '<b class="dn">Derrota</b>' : '';
-  return `<div class="btns" style="margin-bottom:12px"><button class="btn" data-rc="back">‹ Todas las grabaciones</button>${mt ? `<button class="btn primary" data-match="${mt.id}">Analizar esta partida</button>` : ''}<button class="btn" data-rc="keep:${r.id}">${r.keep ? '★ Conservada' : '☆ Conservar siempre'}</button><button class="btn" data-rc="del:${r.id}">Borrar</button></div>
+  return `<div class="btns" style="margin-bottom:12px"><button class="btn" data-rc="back">‹ Todas las grabaciones</button>${pickMoments(r).length ? `<button class="btn primary" data-wi="start:${r.id}">¿Qué harías aquí?</button>` : ''}${mt ? `<button class="btn primary" data-match="${mt.id}">Analizar esta partida</button>` : ''}<button class="btn" data-rc="keep:${r.id}">${r.keep ? '★ Conservada' : '☆ Conservar siempre'}</button><button class="btn" data-rc="del:${r.id}">Borrar</button></div>
     ${panel(`${esc(r.champion || (r.test ? 'Captura de prueba' : 'Partida'))} ${res}`, `${ago(r.startedAt)} · ${mmss(dur)} · ${GB(r.size)}${r.width ? ` · ${r.width}×${r.height}` : ''}${r.audio ? ` · sonido: ${esc(r.audio)}` : ''}`, `${r.audioNote ? `<p class="hint"><b>${esc(r.audioNote)}</b> Se grabó sin esa parte del sonido.</p>` : ''}<video id="rv" class="rv-video" src="lta-video://rec/${r.id}" controls preload="metadata"></video>${tl}
       <div class="seg wrap" style="margin-top:10px">${fb('mine', 'Mis kills, muertes y asistencias')}${fb('obj', 'Objetivos')}${fb('kills', 'Otras kills')}${fb('ana', 'Análisis')}</div>
       <p class="hint">${mt ? 'Partida enlazada con su análisis de Riot: los marcadores ⚠ son los problemas detectados en el diagnóstico.' : 'Sin partida de Riot enlazada todavía (aparece unos minutos después de acabar, al sincronizar).'} Los tiempos están sincronizados con el reloj de la partida.</p>`)}

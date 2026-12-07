@@ -23,6 +23,8 @@ const CD = 'https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-static-ass
 // lo que ya no puede elegir esa casilla: baneos, campeones del rival y de los compañeros
 export const takenFor = (draft, pi) => new Set([...(draft.bans || []), ...(draft.theirs || []), ...(draft.ours || []).filter((_, i) => i !== pi)].filter(Boolean));
 export const champ = (id) => S.champs[id] || { id: 'Aatrox', name: 'Desconocido', key: id, tags: [] };
+// quién es cada uno en una partida, por su campeón (para los textos del diagnóstico)
+export const champLabel = (m) => (i) => champ(m.participants[i].championId).name;
 export const champByName = (n) => Object.values(S.champs || {}).find((c) => c.name === n || c.id === n) || null;
 export const champIcon = (id) => `${DD}/${S.ver}/img/champion/${champ(id).id}.png`;
 export const splash = (id, kind = 'splash') => `${DD}/img/champion/${kind}/${champ(id).id}_0.jpg`;
