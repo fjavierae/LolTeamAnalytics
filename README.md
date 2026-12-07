@@ -15,10 +15,15 @@ Windows puede avisar con *«Windows protegió su PC»* porque la app no está fi
 
 Después, consigue **tu propia API key de Riot** (ver abajo) y pégala en **Ajustes**. Al guardar, la app descarga vuestro historial en segundo plano.
 
-### Si prefieres ejecutarla desde el código (sin instalador)
+### Si prefieres ejecutarla desde el código (se actualiza sola)
 
-1. Instala **Node.js LTS** desde <https://nodejs.org>.
-2. Descarga o clona este repositorio y haz doble clic en **`iniciar.bat`** (la primera vez instala lo necesario y abre la app). Es lo mismo que `npm install` y `npm start`.
+1. Instala **Node.js LTS** (<https://nodejs.org>) y **Git** (<https://git-scm.com/download/win>).
+2. Descarga el repositorio una sola vez: en GitHub, **Code → Download ZIP** no vale para actualizarse; usa **Code → Open with GitHub Desktop**, o en una carpeta: `git clone https://github.com/fjavierae/LolTeamAnalytics.git`.
+3. Haz doble clic en **`Premade Analytics.exe`** (en la carpeta del repositorio). Cada vez que lo abres comprueba si hay una versión nueva en GitHub, la descarga (`git pull`), instala lo que falte (la primera vez tarda un par de minutos) y abre la app. Si hubo novedades, te las enseña. Sin internet abre la versión que tengas.
+   - Si en esa carpeta hay cambios propios que impiden actualizar, no toca nada y abre la versión que tienes.
+   - Windows puede avisar de que el programa no está firmado: **Más información → Ejecutar de todos modos**.
+   - Se puede crear un acceso directo al escritorio (clic derecho → Enviar a → Escritorio).
+   - Para regenerar el `.exe` tras tocar `build/launcher/Launcher.cs`: ejecuta `build/launcher/build-launcher.bat` (usa el compilador que ya trae Windows).
 
 ### Construir el instalador tú mismo
 
