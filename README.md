@@ -88,6 +88,9 @@ Menú lateral, todo a la vista:
 
 - Con la champion pool de los cinco: lo que cada uno juega de verdad (partidas y winrate), a qué otras posiciones llega y si su pool es corta; drafts recomendados con vuestras posiciones, alternativas con cambios de posición o campeones flex, y un orden de pick sugerido. «Llevar al draft» lo carga en el Draft.
 
+### Wrapped (Inicio → Wrapped)
+Tu año en la Grieta en láminas de 1080 × 1920 para subir a historias: horas, campeones, mejor partida, dúo, némesis, rachas, estilo de juego y un resumen del grupo. «Descargar mi año completo» baja las partidas que faltan (con tu API key; puede tardar unos minutos). Se guardan en Imágenes → Premade Analytics o se copian al portapapeles.
+
 ### Minijuegos de entrenamiento
 
 - Siete ejercicios: **esquivar**, **kiteo**, **último golpe**, **farmeo bajo torre**, **puntería y minimapa**, **castigo** y **reacción**, con diez niveles (la reacción no tiene) y el alcance, velocidad y daño base del campeón que elijas.

@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, ipcMain, shell, Menu, desktopCapturer, protocol, dialog } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, Menu, desktopCapturer, protocol, dialog, clipboard, nativeImage } = require('electron');
 const RECMAIN = require('./src/recmain');
 if (process.env.LTA_FAKEMIC) { app.commandLine.appendSwitch('use-fake-device-for-media-stream'); app.commandLine.appendSwitch('use-fake-ui-for-media-stream'); } // pruebas: micrófono falso que emite pitidos
 RECMAIN.registerScheme(protocol); // debe hacerse antes de que la app esté lista
@@ -256,6 +256,12 @@ async function loadPos(id) {
     return { ok: true, data };
   } catch (e) { return { ok: false, message: e.message || 'No se pudo descargar la partida.' }; }
 }
+
+// ---- Wrapped: el año completo de un jugador y las láminas para subir a historias ----
+require('./src/wrappedmain').init({
+  app, ipcMain, shell, clipboard, nativeImage, send: (ch, p) => send(ch, p), loadConfig, RiotClient, slimMatch,
+  cacheDir: () => (lastNs ? path.join(udata(), 'cache', lastNs) : null), coachDir: path.join(__dirname, 'renderer', 'assets', 'coach'),
+});
 
 // ---- Minimapa de las grabaciones: dónde estaba cada uno y a quién se veía, leído del vídeo (src/minimap.js) ----
 const MINIMAP = require('./src/minimap');

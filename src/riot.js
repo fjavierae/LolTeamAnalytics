@@ -67,8 +67,8 @@ class RiotClient {
   summoner(puuid) { return this.get(this.platform, `/lol/summoner/v4/summoners/by-puuid/${puuid}`); }
   leagues(puuid) { return this.get(this.platform, `/lol/league/v4/entries/by-puuid/${puuid}`); }
   mastery(puuid, count = 10) { return this.get(this.platform, `/lol/champion-mastery/v4/champion-masteries/by-puuid/${puuid}/top?count=${count}`); }
-  matchIds(puuid, { start = 0, count = 100, queue } = {}) {
-    const q = queue ? `&queue=${queue}` : '';
+  matchIds(puuid, { start = 0, count = 100, queue, startTime } = {}) {
+    const q = (queue ? `&queue=${queue}` : '') + (startTime ? `&startTime=${startTime}` : '');
     return this.get(this.regional, `/lol/match/v5/matches/by-puuid/${puuid}/ids?start=${start}&count=${count}${q}`);
   }
   leagueTop(tier) { return this.get(this.platform, `/lol/league/v4/${tier}leagues/by-queue/RANKED_SOLO_5x5`); }

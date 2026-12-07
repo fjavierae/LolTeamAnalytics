@@ -29,6 +29,7 @@ import { learnView } from './learn.js';
 import { keyboardSupport } from './keyboard.js';
 import { whatifOpen, whatifAction } from './whatif.js';
 import { endHtml, worthShowing } from './endgame.js';
+import { wrappedView, wrappedAfter, wrappedAction, wrappedProgress, closeStory, wrapYear } from './wrappedview.js';
 import { notesView, addNote, delNote, setGoalNote } from './notesview.js';
 import { encycView } from './champview.js';
 import { ensureBuilds } from './probuilds.js';
@@ -52,7 +53,7 @@ let notice = null; // {kind, text}
 
 // Estructura de la app: secciones (menú lateral) y subsecciones (pestañas de arriba). Cada vista conserva su id.
 const SECTIONS = [
-  { id: 'home', label: 'Inicio', icon: 'grid', tabs: [['overview', 'Resumen'], ['progress', 'Progreso'], ['synergy', 'Sinergias'], ['macro', 'Macro']] },
+  { id: 'home', label: 'Inicio', icon: 'grid', tabs: [['overview', 'Resumen'], ['progress', 'Progreso'], ['synergy', 'Sinergias'], ['macro', 'Macro'], ['wrapped', `Wrapped ${wrapYear()}`]] },
   { id: 'play', label: 'Draft', icon: 'swords', tabs: [['draft', 'Draft en vivo'], ['duel', 'Duelo contra IA']] },
   { id: 'squad', label: 'Equipo', icon: 'users', tabs: [['players', 'Jugadores'], ['team', 'Tier list'], ['comps', 'Composiciones'], ['champions', 'Tus campeones']] },
   { id: 'bible', label: 'Campeones', icon: 'skull', tabs: [['encyc', 'Enciclopedia'], ['meta', 'Meta pro'], ['patches', 'Parches']] },
@@ -73,6 +74,7 @@ const TITLES = {
   team: ['Equipo', 'Tier list de comodidad de cada jugador, flex y cómo ampliar la champion pool'],
   comps: ['Composiciones', 'Drafts y posiciones recomendados según la champion pool de los cinco'],
   notes: ['Cuaderno', 'Tus notas de entrenamiento, partidas y grabaciones en un solo sitio'], encyc: ['Enciclopedia', 'Aprende cada campeón: habilidades, build, matchups, composición y parches'], rec: ['Grabaciones', 'Graba tus partidas automáticamente y revísalas con los momentos importantes'], patches: ['Parches', 'Notas oficiales de Riot y cómo afectan a vuestros campeones'], learn: ['Aprender', 'Composiciones: cómo se juegan, contra qué pierden y cómo se contrarrestan'],
+  wrapped: ['Wrapped', 'Vuestro año en la Grieta, en imágenes para subir a historias'],
   matches: ['Partidas', 'Historial de partidas premade'], macro: ['Macro', 'Objetivos, ritmo y horarios'], settings: ['Ajustes', 'API, región y datos'],
 };
 const RF = [['all', 'Todo'], ['30', '30 días'], ['90', '90 días'], ['180', '6 meses']];
@@ -121,7 +123,7 @@ function onViewScroll() {
 }
 function topbar() {
   // en el draft y en el duelo la cabecera con filtros sobra: pantalla limpia, como el champ select del juego
-  const bare = S.view === 'draft' || S.view === 'duel' || S.view === 'learn';
+  const bare = S.view === 'draft' || S.view === 'duel' || S.view === 'learn' || S.view === 'wrapped';
   $('#top').style.display = bare ? 'none' : '';
   if (bare) { $('#top').innerHTML = ''; return; }
   const [t, s] = TITLES[S.view];
@@ -166,12 +168,13 @@ export async function render(keep) {
     else if (S.view === 'gym') html = gymView();
     else if (S.view === 'loldle') html = loldleView();
     else if (S.view === 'notes') html = notesView();
+    else if (S.view === 'wrapped') html = wrappedView();
     else if (S.view === 'team') html = teamView();
     else if (S.view === 'comps') html = compsView();
     else if (S.view === 'encyc') html = encycView(() => render(true));
     else if (!S.T.games.length) html = '<div class="empty big">No hay partidas con este filtro. Prueba con «Todas» o reduce el mínimo de premade.</div>';
     else html = S.view === 'draft' ? draft() : S.view === 'coach' ? coach() : S.view === 'plan' ? planView() : S.view === 'progress' ? progressView() : S.view === 'matches' ? matchesView() : S.view === 'board' ? boardView() : S.view === 'duel' ? duelView() : S.view === 'meta' ? meta() : V[S.view]();
-    if (S.view !== 'settings' && S.view !== 'board' && S.view !== 'duel' && S.T.games.length) html += deepExtra(S.view);
+    if (S.view !== 'settings' && S.view !== 'board' && S.view !== 'duel' && S.view !== 'wrapped' && S.T.games.length) html += deepExtra(S.view);
   } catch (e) { console.error(e); html = `<div class="empty big">Error al dibujar la vista: ${esc(e.message)}</div>`; }
   // Un <video> que se quita del DOM sigue sonando: al repintar hay que pararlo y soltarlo, o se oye el audio de un vídeo que ya no se ve
   const oldV = el.querySelector('video');
@@ -185,6 +188,7 @@ export async function render(keep) {
   if (S.view === 'board') initBoard();
   mountCharts(el);
   if (S.view === 'loldle') loldleAfter();
+  if (S.view === 'wrapped') wrappedAfter(() => { if (S.view === 'wrapped') render(true); }); else closeStory();
   if (S.view === 'patches') startPatches(() => render(true));
   if (S.view === 'rec') { enterRec(); initRecView(); }
   renderDock();
@@ -211,7 +215,7 @@ async function boot(force) {
   cfg = await window.api.getConfig();
   S.sugLog = cfg.sugLog || [];
   S.cfgLcu = { hover: cfg.lcuHover !== false };
-  S.lcu.on = !!cfg.lcuEnabled; startLive(() => { if (S.view === 'draft') render(true); }, () => { if ($('#modal .endg, #modal .whatif')) closeModal(); S.view = 'draft'; S.dtab = 'now'; render(); });
+  S.lcu.on = !!cfg.lcuEnabled; startLive(() => { if (S.view === 'draft') render(true); }, () => { closeStory(); if ($('#modal .endg, #modal .whatif')) closeModal(); S.view = 'draft'; S.dtab = 'now'; render(); });
   startRecorder(() => { if (S.view === 'rec') render(true); render(true); });
   refreshRec().then(() => nav()).catch(() => {}); // estado de la grabación para el interruptor del menú
   if (!window.__recNavPoll) window.__recNavPoll = setInterval(() => { if (!document.hidden) refreshRec().then(() => nav()).catch(() => {}); }, 6000);
@@ -380,7 +384,7 @@ function showSearch(q) {
 
 // ---------- eventos ----------
 // todo lo que reacciona a un clic (lo usa también el teclado)
-const CLICKABLE = '[data-view],[data-go],[data-queue],[data-range],[data-min],[data-role],[data-act],[data-toggle],[data-pick],[data-set],[data-clear],[data-use],[data-dock],[data-ck],[data-dui],[data-stage],[data-plan],[data-prog],[data-dload],[data-ddel],[data-match],[data-ml],[data-duel],[data-section],[data-learn],[data-pt],[data-rc],[data-ce],[data-mcp],[data-lm],[data-lo],[data-gym],[data-ld],[data-mm],[data-mvt],[data-cp],[data-tm],[data-nt],[data-gs],[data-wi]';
+const CLICKABLE = '[data-view],[data-go],[data-queue],[data-range],[data-min],[data-role],[data-act],[data-toggle],[data-pick],[data-set],[data-clear],[data-use],[data-dock],[data-ck],[data-dui],[data-stage],[data-plan],[data-prog],[data-dload],[data-ddel],[data-match],[data-ml],[data-duel],[data-section],[data-learn],[data-pt],[data-rc],[data-ce],[data-mcp],[data-lm],[data-lo],[data-gym],[data-ld],[data-mm],[data-mvt],[data-cp],[data-tm],[data-nt],[data-gs],[data-wi],[data-wr]';
 keyboardSupport(CLICKABLE);
 document.addEventListener('click', async (e) => {
   if (e.target.id === 'modal') return closeModal();
@@ -400,6 +404,7 @@ document.addEventListener('click', async (e) => {
     render(true);
   }
   else if (d.ce) { const [k, v] = d.ce.split(':'); if (k === 'tab') S.ce.tab = v; else if (k === 'sel') { S.ce.sel = +v; S.ce.error = ''; S.ce.tab = 'learn'; } else if (k === 'back') { S.ce.sel = null; S.ce.error = ''; } else if (k === 'retry') S.ce.error = ''; else if (k === 'role') S.ce.role = v; else if (k === 'otpstart') { S.otp.prog = { players: 0, total: 0, otps: 0, rows: S.otp.rows }; window.api.otpStart().then((r) => { if (!r.ok) { S.otp.prog = { error: r.message }; } else if (r.fresh) S.otp.prog = null; render(true); }); } else if (k === 'otpstop') { window.api.otpStop(); S.otp.prog = null; S.otp.state = 'idle'; } render(k === 'sel' ? false : true); }
+  else if (d.wr) wrappedAction(d.wr);
   else if (d.wi) { if (d.wi.startsWith('start:')) whatifOpen(d.wi.slice(6)); else whatifAction(d.wi); }
   else if (d.rc) { recAction(d.rc, () => render(true)); }
   else if (d.learn) { S.learn = { id: d.learn }; render(true); }
@@ -493,6 +498,7 @@ document.addEventListener('click', async (e) => {
   }
 });
 
+if (window.api.onWrappedProgress) window.api.onWrappedProgress(wrappedProgress);
 window.api.onProgress((p) => { if ($('#loading').classList.contains('on')) setLoading(true, p.msg, p.pct ?? null); });
 boot(false);
 
@@ -542,6 +548,7 @@ document.addEventListener('drop', (e) => {
 });
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && (pickCtx || $('#modal').classList.contains('on'))) { closeModal(); return; }
+  if (document.getElementById('wr-story')) { if (e.key === 'Escape') closeStory(); else if (e.key === 'ArrowRight') wrappedAction('next'); else if (e.key === 'ArrowLeft') wrappedAction('prev'); return; }
   if (e.key === 'Enter' && e.target && e.target.id === 'ld-q') { e.preventDefault(); loldleEnter(); return; }
   const tag = (e.target && e.target.tagName) || '';
   if (S.view !== 'draft' || pickCtx || e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(tag)) return;
