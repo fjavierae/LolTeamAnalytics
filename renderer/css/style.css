@@ -1756,3 +1756,4 @@ tr.me td{color:var(--gold2)}
 :root{--card-bg:linear-gradient(160deg,#101a2e,#0a101d);--card-bd:1px solid #785a2833}
 .me-banner{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 14px;padding:10px 16px;background:linear-gradient(90deg,rgba(200,170,110,.14),rgba(200,170,110,.03));border:1px solid #785a2866;border-left:4px solid var(--gold)}
 .dk-hint{position:absolute;right:140px;bottom:14px;padding:4px 10px;font-size:11px;color:var(--mut);background:rgba(10,20,40,.85);border:1px solid #785a2855;cursor:pointer;pointer-events:auto;white-space:nowrap}
+.lp-role{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px;padding:3px 8px;font-size:11px;color:var(--mut);background:rgba(255,255,255,.03)}

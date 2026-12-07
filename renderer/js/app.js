@@ -553,7 +553,7 @@ document.addEventListener('change', (e) => {
   if (t.dataset && t.dataset.rcfg) { recCfg(t.dataset.rcfg, t.value); return; }
   if (t.dataset && t.dataset.gymsel) { gymChange(t.dataset.gymsel, t.value); render(true); return; }
   if (t.id === 'ptSel') { selectPatch(t.value, () => render(true)); return; }
-  if (t.dataset && t.dataset.drole !== undefined) { ensureDraft(); setSlotRole(+t.dataset.drole, t.value); saveDraft(); render(true); return; }
+  if (t.dataset && t.dataset.drole !== undefined) { ensureDraft(); const before = [...S.draft.role]; setSlotRole(+t.dataset.drole, t.value); const lk = S.draft.roleLock || (S.draft.roleLock = {}); S.draft.role.forEach((r, k) => { if (r !== before[k]) lk[k] = true; }); saveDraft(); render(true); return; }
   if (t.id === 'patchSel') { S.filters.patch = t.value; recompute(); return; }
   if (t.dataset && t.dataset.rev && t.dataset.rev.startsWith('done:')) { toggleDone(t.dataset.rev.slice(5)); render(true); return; }
   if (t.dataset && t.dataset.revNote) { setNote(t.dataset.revNote, t.value); return; }

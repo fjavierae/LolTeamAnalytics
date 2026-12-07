@@ -140,7 +140,7 @@ function card(side, i, act) {
       <span class="cx-face">${id ? cimg(id, 'lg') : roleGlyph(role)}</span>
       <span class="cx-n"><b>${esc(name)}</b><small>${esc(line)}${me ? ' <u>TÚ</u>' : ''}</small>${flex ? `<small class="cs-fx">Flex → ${ROLE_NAME[role]}</small>` : ''}</span>
       <div class="lp-ic">${icons}</div>
-    </div></div>`;
+    </div>${side === 'ours' ? `<label class="lp-role" title="Si te han flexeado a otra posición, cámbiala aquí: las sugerencias se recalculan para esa posición">Posición <select class="sel xs" data-drole="${i}">${ROLES.map((r) => `<option value="${r}" ${roleOf(i) === r ? 'selected' : ''}>${ROLE_NAME[r]}</option>`).join('')}</select></label>` : ''}</div>`;
 }
 
 // ---------- rejilla de campeones ----------

@@ -25,17 +25,30 @@ function logPick(pi) {
 }
 
 // Traduce la sesión (campeón y posición por casilla) a las casillas del draft: ours[índice de jugador], theirs[línea].
-export function mapSession(sess, profiles = S.profiles, roles = (S.draft && S.draft.role) || null) {
+export function mapSession(sess, profiles = S.profiles, roles = (S.draft && S.draft.role) || null, meIdx = S.me) {
   const roleIdx = (pos) => ({ top: 0, jungle: 1, middle: 2, bottom: 3, utility: 4 }[pos] ?? -1);
   const roleOfSlot = (i) => (roles && roles[i]) || profiles[i].role;
   const piOf = (r) => profiles.findIndex((p, i) => ROLES.indexOf(roleOfSlot(i)) === r);
   const ours = [null, null, null, null, null], theirs = [null, null, null, null, null];
   let mePi = null;
-  for (const m of sess.myTeam || []) {
-    const r = roleIdx(m.pos), id = m.champ || m.intent;
+  // Primero se reconoce al jugador local (tú) por quién es, no por la posición que le asignó el cliente: si te han flexeado a otra posición,
+  // sigues siendo tú. Los demás se reparten por posición entre los huecos libres.
+  const team = sess.myTeam || [], slot = new Map(), taken = new Set(), flexed = {};
+  for (const m of team) {
+    let pi = -1; // la sesión no trae cuentas (a propósito: no se guardan nombres ni PUUID), así que solo se sabe quién eres tú
+    if (m.cell === sess.me && meIdx != null && meIdx >= 0 && meIdx < profiles.length) pi = meIdx;
+    if (pi >= 0 && !taken.has(pi)) { taken.add(pi); slot.set(m.cell, pi); const r = roleIdx(m.pos); if (r >= 0) flexed[pi] = ROLES[r]; }
+  }
+  for (const m of team) {
+    if (slot.has(m.cell)) continue;
+    const r = roleIdx(m.pos);
     if (r < 0) continue;
-    const pi = piOf(r);
-    if (pi < 0) continue;
+    const pi = profiles.findIndex((p, i) => !taken.has(i) && ROLES.indexOf(roleOfSlot(i)) === r);
+    if (pi >= 0) { taken.add(pi); slot.set(m.cell, pi); }
+  }
+  for (const m of team) {
+    const pi = slot.get(m.cell), id = m.champ || m.intent;
+    if (pi == null) continue;
     if (m.cell === sess.me) mePi = pi;
     if (id) ours[pi] = id;
   }
@@ -47,7 +60,7 @@ export function mapSession(sess, profiles = S.profiles, roles = (S.draft && S.dr
     if (r >= 0 && !theirs[r]) theirs[r] = m.champ; else pending.push(m.champ);
   }
   assignRoles(pending, theirs).forEach(([id, r]) => { theirs[r] = id; });
-  return { ours, theirs, mePi, bans: sess.bans || [], banMine: sess.banMine ?? null };
+  return { ours, theirs, mePi, bans: sess.bans || [], banMine: sess.banMine ?? null, flexed };
 }
 
 // Reparte campeones sin posición conocida entre las posiciones libres, maximizando lo habitual en pro (y las etiquetas como respaldo)
@@ -79,7 +92,7 @@ export function clearDraft() {
   if (S.load) { S.load.open = false; S.load.foe = null; S.load.opt = null; S.load.msg = null; }
   S.draft.ours = [null, null, null, null, null]; S.draft.theirs = [null, null, null, null, null]; S.draft.flex = [false, false, false, false, false]; S.draft.bans = []; S.draft.banMine = null; S.draft.planChosen = false;
   S.dplan = 'auto';
-  S.held = null; S.preview = false;
+  S.held = null; S.preview = false; S.draft.roleLock = {};
   if (S.dui) { S.dui.sg = null; S.dui.coach = false; S.dui.side = null; S.dui.i = null; S.dui.dismiss = []; S.dui.phaseSel = null; S.dui.q = ''; }
   saveDraft();
 }
@@ -100,6 +113,15 @@ export function applyState(r) {
     if (M.mePi != null) lastMe = M.mePi;
     S.lcu.mePi = M.mePi; S.lcu.locked = !!r.locked;
     if (!(S.lcu.sim && S.lcu.sim.on)) watchSuggestions(M.mePi); // lo que se sugería con lo que había ANTES de tu pick
+    // la posición que el cliente da a cada uno del grupo se sigue sola, salvo que la hayas cambiado a mano en esta selección
+    const lock = S.draft.roleLock || (S.draft.roleLock = {});
+    if (Array.isArray(S.draft.role) && S.draft.role.length === 5) {
+      for (const [k, role] of Object.entries(M.flexed || {})) {
+        const i = +k, j = S.draft.role.findIndex((x, q) => q !== i && x === role);
+        if (lock[i] || S.draft.role[i] === role) continue;
+        const old = S.draft.role[i]; S.draft.role[i] = role; if (j >= 0) S.draft.role[j] = old;
+      }
+    }
     M.ours.forEach((id, i) => { if (id) S.draft.ours[i] = id; });
     S.draft.theirs = M.theirs.slice(); // el rival se lee entero de cada sesión (así no quedan picks de una partida anterior)
     S.draft.bans = M.bans; S.draft.banMine = M.banMine;
