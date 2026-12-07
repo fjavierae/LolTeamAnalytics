@@ -90,7 +90,7 @@ export function minimapHtml(m, noLoad) {
   if (R.myDeaths) parts.push(`${R.fogDeaths} de tus ${R.myDeaths} muertes vinieron desde la niebla`);
   const sum = parts.length ? parts.join('; ') + '.' : 'No hay peleas ni objetivos con datos suficientes para sacar conclusiones.';
   const tile = (l, v, bad) => `<div class="tile ${bad ? 'bad' : ''}"><small>${l}</small><b>${v}</b></div>`;
-  const tiles = `<div class="mm-vis">${tile('Peleas a ciegas', `${R.blind} <small>de ${R.nFights}</small>`, R.blind > R.nFights / 2)}${tile('Objetivos rivales sin llegar', R.late, R.late > 0)}${tile('Tus muertes desde la niebla', `${R.fogDeaths} <small>de ${R.myDeaths}</small>`, R.myDeaths && R.fogDeaths / R.myDeaths > 0.5)}${R.vision.map((v) => tile('Rivales a la vista · ' + esc(v.label), `${v.avg} <small>de 5</small>`, v.avg < 1.5)).join('')}</div>`;
+  const tiles = `<div class="mm-vis">${tile('Peleas a ciegas', `${R.blind} <small>de ${R.nFights}</small>`, R.blind > R.nFights / 2)}${tile('Objetivos rivales sin llegar', R.late, R.late > 0)}${tile('Tus muertes desde la niebla', `${R.fogDeaths} <small>de ${R.myDeaths}</small>`, R.myDeaths && R.fogDeaths / R.myDeaths > 0.5)}${R.vision.map((v) => tile('A la vista · ' + esc(v.label), `${v.avg} <small>de 5</small>`, v.avg < 1.5)).join('')}</div>`;
 
   // franja de visión: una barra por fotograma (altura = rivales a la vista), con las peleas y objetivos marcados
   const end = R.end || 1;

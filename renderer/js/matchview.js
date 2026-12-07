@@ -236,20 +236,27 @@ export function matchModal(id) {
   const mom = A.tl ? moments(A) : [];
   const timeline = mom.length ? `<div class="mom">${mom.map((q) => `<div class="mo ${q.kind}"><span class="mo-t">${mmss(q.t)}${watchBtn(id, q.t, '▶')}</span><div><b>${esc(q.text)}</b>${q.note ? `<p><img class="cc" src="${coachImg(q.kind === 'good' ? 'smug' : q.kind === 'bad' ? 'think' : 'talk')}" alt="">${esc(q.note)}</p>` : ''}</div></div>`).join('')}</div>` : '<div class="empty sm">Sin línea temporal para esta partida.</div>';
   const qs = reviewQuestions(m);
-  return `<div class="modal-card wide mv"><header><h3>Análisis de la partida · ${m.win ? 'Victoria' : 'Derrota'} ${ago(m.start)}</h3><button class="x" data-act="close-modal">×</button></header>
-    <div class="mv-top"><div class="mv-fig"><img src="${coachImg(V.mood)}" alt="Coach"></div><div class="bubble big">${V.text}</div></div>
+  // el análisis se reparte en pestañas: lo importante arriba (Resumen) y el detalle en su sitio
+  const mmHtml = minimapHtml(m), wvHtml = wavesHtml(m);
+  const tab = ['resumen', 'macro', 'jugadores', 'repaso'].includes(S.mvTab) || (S.mvTab === 'minimapa' && mmHtml) ? S.mvTab : 'resumen'; // la pestaña recordada solo vale si existe en esta partida
+  const pane = (k, body) => `<div class="mv-pane" data-pane="${k}">${body}</div>`;
+  const tabs = [['resumen', 'Resumen'], ['macro', 'Oleadas y objetivos'], ...(mmHtml ? [['minimapa', 'Minimapa']] : []), ['jugadores', 'Jugadores'], ['repaso', 'Repaso']];
+  return `<div class="modal-card wide mv" data-tab="${tab}"><header><h3>Análisis de la partida · ${m.win ? 'Victoria' : 'Derrota'} ${ago(m.start)}</h3><button class="x" data-act="close-modal">×</button></header>
+    <nav class="mv-tabs">${tabs.map(([k, l]) => `<button class="${k === tab ? 'on' : ''}" data-mvt="${k}">${l}</button>`).join('')}</nav>
+    ${pane('resumen', `<div class="mv-top"><div class="mv-fig"><img src="${coachImg(V.mood)}" alt="Coach"></div><div class="bubble big">${V.text}</div></div>
     ${recForMatch(id) ? `<div class="rv-banner"><b>🎬 Tienes la grabación de esta partida.</b> Cada momento del análisis tiene un botón <span class="lnk">▶</span> que abre el vídeo justo ahí. ${watchBtn(id, 0, 'Ver desde el principio')}</div>` : ''}
     <div class="tiles mv-tiles">${tiles}</div>
     ${matchGoalsHtml(m)}
-    ${reportHtml(m, (t) => watchBtn(m.id, t, '▶ vídeo'))}
-    ${wavesHtml(m)}
-    ${minimapHtml(m)}
-    ${A.tl ? `<details class="dmore"><summary>Todos los problemas detectados (detalle técnico)</summary>${diagnosisPanel(m)}</details>` : ''}
+    ${reportHtml(m, (t) => watchBtn(m.id, t, '▶ vídeo'), 'head')}`)}
+    ${pane('macro', `${wvHtml}
     ${A.tl ? ph('Curva de ventaja de oro', chart(A)) : ''}
     <div class="mv-grid">${ph('Cronología completa', timeline)}<div>${A.tl ? ph('Objetivos', objectives(A)) : ''}${A.tl ? ph('Mapa de muertes', deathMap(A)) : ''}</div></div>
-    ${ph('Jugadores y comentarios', playersTable(A))}
-    ${qs.length ? ph('Preguntas para el repaso', `<ul class="mv-q">${qs.map((q) => `<li>${esc(q)}</li>`).join('')}</ul>`) : ''}
-    ${ph('Tus comentarios', `<textarea class="rv-note" data-rev-note="${id}" placeholder="Escribe aquí lo que has visto en esta partida…" rows="3">${esc(st.note || '')}</textarea><label class="rv-ck" style="margin-top:8px"><input type="checkbox" data-rev="done:${id}" ${st.done ? 'checked' : ''}> Marcar como revisada</label>`)}
+    ${A.tl ? `<details class="dmore"><summary>Todos los problemas detectados (detalle técnico)</summary>${diagnosisPanel(m)}</details>` : ''}`)}
+    ${mmHtml ? pane('minimapa', mmHtml) : ''}
+    ${pane('jugadores', `${reportHtml(m, (t) => watchBtn(m.id, t, '▶ vídeo'), 'players')}
+    ${ph('Jugadores y comentarios', playersTable(A))}`)}
+    ${pane('repaso', `${qs.length ? ph('Preguntas para el repaso', `<ul class="mv-q">${qs.map((q) => `<li>${esc(q)}</li>`).join('')}</ul>`) : ''}
+    ${ph('Tus comentarios', `<textarea class="rv-note" data-rev-note="${id}" placeholder="Escribe aquí lo que has visto en esta partida…" rows="3">${esc(st.note || '')}</textarea><label class="rv-ck" style="margin-top:8px"><input type="checkbox" data-rev="done:${id}" ${st.done ? 'checked' : ''}> Marcar como revisada</label>`)}`)}
   </div>`;
 }
 export { ROLES, roleGlyph, pimg };

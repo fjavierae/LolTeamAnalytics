@@ -172,7 +172,7 @@ export function gameReport(m) {
 
 // ---- HTML ----
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-export function reportHtml(m, watch = () => '') {
+export function reportHtml(m, watch = () => '', part = 'all') {
   const R = gameReport(m);
   if (!R.ok) return '';
   const st = R.story;
@@ -181,6 +181,10 @@ export function reportHtml(m, watch = () => '') {
   const lanes = st.lanes.length ? `<div class="gr-lanes">${st.lanes.map((l) => `<div class="gr-l ${l.d >= 500 ? 'good' : l.d <= -500 ? 'bad' : ''}"><small>${esc(l.role)}</small><b>${esc(l.who)}</b><span>${esc(l.me)} vs ${esc(l.foe)}</span><em>${sgn(l.d)}</em></div>`).join('')}</div><p class="hint">Diferencia de oro con tu rival directo al minuto 15.</p>` : '';
   const lines = st.lines.length ? `<ul class="gr-ul">${st.lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` : '';
   const pl = R.players.map((p) => `<div class="gr-pl ${p.tone}"><div class="gr-h"><b>${esc(p.who)}</b><span>${esc(p.champ)} · ${esc(ROLE_ES[p.role] || '')} · ${esc(p.kda)}</span><em>${p.verdict}</em></div>${p.obs.length ? `<ul>${p.obs.map((q) => `<li class="${q.tone}">${esc(q.text)}</li>`).join('')}</ul>` : '<p class="hint">Nada se sale de lo normal en esta partida: tus números están en tu media.</p>'}</div>`).join('');
+  const head = `<section class="mv-sec gr"><h4>Análisis de esta partida</h4>${R.summary ? `<p class="gr-sum">${esc(R.summary)}</p>` : ''}${turning}${phases}${lines}${lanes}${R.hasTimeline ? '' : '<p class="hint">Esta partida no tiene línea de tiempo descargada: solo se comparan estadísticas finales.</p>'}</section>`;
+  if (part === 'head') return head;
+  if (part === 'players') return `<section class="mv-sec gr"><h4>Cada jugador, esta partida</h4><div class="gr-pls">${pl}</div>
+    <p class="hint">Solo se comenta lo que se sale de lo normal en ESTA partida, comparado con tu media y con tu rival directo; por eso cambia de una partida a otra.</p></section>`;
   return `<section class="mv-sec gr"><h4>Análisis de esta partida</h4>${R.summary ? `<p class="gr-sum">${esc(R.summary)}</p>` : ''}${turning}${phases}${lines}${lanes}<h4 class="sub-h" style="margin-top:14px">Cada jugador, esta partida</h4><div class="gr-pls">${pl}</div>
     <p class="hint">Solo se comenta lo que se sale de lo normal en ESTA partida, comparado con tu media y con tu rival directo; por eso cambia de una partida a otra.${R.hasTimeline ? '' : ' Esta partida no tiene línea de tiempo descargada: solo se comparan estadísticas finales.'}</p></section>`;
 }
