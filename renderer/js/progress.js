@@ -25,12 +25,12 @@ function compare() {
       const d = a.v - b.v, good = M.dir === 'down' ? d < 0 : d > 0, flat = Math.abs(d) < (M.rate ? 0.01 : 0.05);
       const col = flat ? 'var(--mut)' : good ? 'var(--win)' : 'var(--loss)';
       const dtxt = M.rate ? `${d >= 0 ? '+' : '−'}${Math.abs(d * 100).toFixed(0)} pp` : `${d >= 0 ? '+' : '−'}${Math.abs(d).toFixed(M.dec === 2 ? 2 : 1)}`;
-      return `<td><b>${fmt(M, a.v)}</b><small style="color:${col}">${flat ? '=' : good ? '▲' : '▼'} ${dtxt}</small></td>`;
+      return `<td><b>${fmt(M, a.v)}</b><small style="color:${col}">${flat ? '=' : d > 0 ? '▲' : '▼'} ${dtxt}</small></td>`;
     }).join('');
     return `<tr><td class="ch">${pimg(pi, 'xs')}<div><b>${esc(p.gameName)}</b><small>${ROLE_NAME[p.role]}</small></div></td>${cells}</tr>`;
   }).join('');
   return `<table class="tbl cmp"><thead><tr><th>Jugador</th>${CMP.map(([, l]) => `<th>${l}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>
-    <p class="hint">Últimos 30 días frente a los 30 anteriores (mínimo 4 partidas en cada periodo). Verde = mejora; rojo = empeora.</p>`;
+    <p class="hint">Últimos 30 días frente a los 30 anteriores (mínimo 4 partidas en cada periodo). La flecha indica si sube o baja; azul = mejora, rojo = empeora.</p>`;
 }
 
 // ---------- evolución semanal ----------
@@ -133,10 +133,20 @@ export function weeklyReport() {
   return lines.join('\n');
 }
 
+// lo mismo que se copia, pero pintado: negritas, listas y párrafos
+export function reportCard(md) {
+  const bold = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+  return md.split('\n\n').map((block) => {
+    const lines = block.split('\n'), items = lines.filter((l) => l.startsWith('- '));
+    const text = lines.filter((l) => !l.startsWith('- ')).map((l) => `<p>${bold(l)}</p>`).join('');
+    return text + (items.length ? `<ul>${items.map((l) => `<li>${bold(l.slice(2))}</li>`).join('')}</ul>` : '');
+  }).join('');
+}
+
 export function progressView() {
   if (!S.T || !S.T.games.length) return '<div class="empty big">No hay partidas con este filtro.</div>';
   const rep = weeklyReport();
-  return `${panel('Esta semana', 'Resumen listo para compartir en Discord', `<pre class="report">${esc(rep)}</pre><div class="btns" style="margin-top:10px"><button class="btn primary" data-act="copy-report">Copiar informe</button></div>`)}
+  return `${panel('Esta semana', 'Resumen listo para compartir en Discord', `<div class="report">${reportCard(rep)}</div><div class="btns" style="margin-top:10px"><button class="btn primary" data-act="copy-report">Copiar informe</button></div>`)}
     ${panel('Ahora vs hace 30 días', 'Comparativa por jugador', compare())}
     ${panel('Evolución semanal', 'Cómo cambian tus números semana a semana', evolution())}
     <div class="grid g2">${panel('Sesiones y tilt', 'Cómo rendís según la duración de la sesión y las derrotas seguidas', sessions())}${panel('Parches y lados', 'Rendimiento del equipo por parche y por lado del mapa', patches())}</div>

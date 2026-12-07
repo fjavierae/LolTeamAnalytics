@@ -32,7 +32,7 @@ const poolRow = (pi) => {
   const { p, main, others, deep } = poolOf(pi);
   const chips = main.length ? main.map((c) => `<span class="cp-ch" title="${esc(champ(c.id).name)} · ${c.g} partidas · ${pct(c.wr)}">${cimg(c.id, 'sm')}<small>${c.g}p · ${Math.round(c.wr * 100)}%</small></span>`).join('') : '<span class="hint">Pocas partidas en esta posición</span>';
   const alt = others.length ? others.slice(0, 2).map((x) => `${ROLE_NAME[x.r]} (${x.d.g} partidas, ${Math.round(x.d.wr * 100)}%)`).join(' · ') : 'ninguna con partidas suficientes';
-  const warn = deep < 3 ? `<em class="cp-w">Pool corta: solo ${deep} campeón${deep === 1 ? '' : 'es'} con 3+ partidas. Si se banea o pickean lo suyo, se queda sin red.</em>` : '';
+  const warn = deep < 3 ? `<em class="cp-w">Pool corta: solo ${deep} ${deep === 1 ? 'campeón' : 'campeones'} con 3+ partidas. Si se banea o pickean lo suyo, se queda sin red.</em>` : '';
   return `<div class="cp-pl"><div class="cp-who">${roleGlyph(p.role)}<b>${esc(pname(pi))}</b><small>${ROLE_NAME[p.role]}</small></div><div class="cp-chs">${chips}</div><div class="cp-sub"><span>También juega: ${esc(alt)}</span>${warn}</div></div>`;
 };
 

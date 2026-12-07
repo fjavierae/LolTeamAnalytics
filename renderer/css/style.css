@@ -2891,3 +2891,18 @@ tr.me td{color:var(--gold2)}
 .me-banner{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 14px;padding:10px 16px;background:linear-gradient(90deg,rgba(200,170,110,.14),rgba(200,170,110,.03));border:1px solid #785a2866;border-left:4px solid var(--gold)}
 .dk-hint{position:absolute;right:140px;bottom:14px;padding:4px 10px;font-size:11px;color:var(--mut);background:rgba(10,20,40,.85);border:1px solid #785a2855;cursor:pointer;pointer-events:auto;white-space:nowrap}
 .lp-role{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px;padding:3px 8px;font-size:11px;color:var(--mut);background:rgba(255,255,255,.03)}
+/* ---------- teclado y movimiento reducido ---------- */
+:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){
+*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+/* ---------- el entrenador no tapa contenido ---------- */
+#view.with-coach{padding-bottom:112px}
+.dk-hint{opacity:0;pointer-events:none;transition:opacity .18s}
+#dock:hover .dk-hint,.dk-hint:focus-visible{opacity:1;pointer-events:auto}
+/* ---------- informe semanal y cabecera del análisis ---------- */
+div.report{white-space:normal}
+.report p{margin:0 0 6px}
+.report ul{margin:0 0 10px;padding-left:18px}
+.mv-tiles{row-gap:12px}
+.mv-tiles .tile,.mv-tiles .tile:first-child{border-left:1px solid rgba(200,170,110,.22);padding-left:12px}

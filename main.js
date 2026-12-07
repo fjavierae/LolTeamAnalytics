@@ -47,6 +47,9 @@ function saveConfig(c) {
   fs.mkdirSync(udata(), { recursive: true }); fs.writeFileSync(cfgFile(), JSON.stringify(out, null, 2));
 }
 
+// solo páginas web: shell.openExternal también abriría archivos y otros protocolos del sistema
+const openWeb = (url) => (/^https?:\/\//i.test(String(url)) ? shell.openExternal(url) : null);
+
 function createWindow() {
   Menu.setApplicationMenu(null);
   win = new BrowserWindow({
@@ -60,7 +63,8 @@ function createWindow() {
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
   // el zoom se guarda por ruta en el perfil de Chromium: si alguna vez quedó pequeño (pruebas, Ctrl+rueda), vuelve a 100 % al abrir
   if (!process.env.LTA_ZOOM) win.webContents.on('did-finish-load', () => { try { if (win.webContents.getZoomFactor() !== 1) win.webContents.setZoomFactor(1); } catch { /* sin ventana */ } });
-  win.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' }; });
+  win.webContents.setWindowOpenHandler(({ url }) => { openWeb(url); return { action: 'deny' }; });
+  win.webContents.on('will-navigate', (e) => e.preventDefault());
 }
 
 // ---------- Data Dragon ----------
@@ -351,7 +355,7 @@ ipcMain.handle('meta:load', () => lpExclusive(async () => {
   }
 }));
 
-ipcMain.handle('open', (_e, url) => shell.openExternal(url));
+ipcMain.handle('open', (_e, url) => openWeb(url));
 // ---- builds de partidas profesionales (Leaguepedia, CC BY-SA 3.0): runas, hechizos y objetos por campeón y posición ----
 // Leaguepedia limita las peticiones (hay que esperar ~25 s cada 2-3 páginas), así que: solo los últimos 6 meses, descarga reanudable
 // (se guarda lo ya bajado) y, una vez completa, actualización diaria incremental (solo las partidas nuevas).

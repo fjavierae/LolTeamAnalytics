@@ -1,5 +1,5 @@
 // Grabaciones: captura automática de la partida (como Ascent / Insights Capture), línea de tiempo con marcadores y notas.
-import { S, esc, champ, mmss, ago } from './core.js';
+import { S, esc, champ, champByName, mmss, ago } from './core.js';
 import { diagnose } from './diagnosis.js';
 
 const panel = (t, s, b, c = '') => `<section class="panel ${c}"><header><h3>${t}</h3>${s ? `<span>${s}</span>` : ''}</header>${b}</section>`;
@@ -116,7 +116,7 @@ function settingsPanel() {
     <div class="btns"><button class="btn" data-rc="open">Abrir carpeta</button><button class="btn" data-rc="pick">Cambiar carpeta</button><button class="btn" data-rc="test">Probar captura (6 s)</button><button class="btn" data-rc="mictest">Probar micrófono</button></div>
     <div id="micmeter" class="micm" style="display:none"><div class="micm-b"><i></i></div><small></small></div>
     ${S.rc.msg ? `<p class="hint"><b>${esc(S.rc.msg)}</b></p>` : ''}
-    <p class="hint">Se guarda solo en tu equipo. «Del ordenador» graba todo lo que suena en él: el juego y lo que oyes de tus amigos en la call (Discord, etc.), pero no tu voz; para eso elige «+ mi micrófono». Avisa a quienes estén en la call de que grabas el audio. La partida se detecta y sus eventos se leen con la Live Client Data API oficial de Riot; mientras juegas no se muestra nada. De los demás jugadores solo se guardan los campeones. <b>No lo he podido probar con una partida real ni con el antitrampas de Riot:</b> haz una prueba jugando y, si el vídeo sale negro, cambia «Qué se graba» a «Pantalla completa».</p>`);
+    <p class="hint">Se guarda solo en tu equipo. «Del ordenador» graba todo lo que suena en él: el juego y lo que oyes de tus amigos en la call (Discord, etc.), pero no tu voz; para eso elige «+ mi micrófono». Avisa a quienes estén en la call de que grabas el audio. La partida se detecta y sus eventos se leen con la Live Client Data API oficial de Riot; mientras juegas no se muestra nada. De los demás jugadores solo se guardan los campeones. Si el vídeo sale negro, cambia «Qué se graba» a «Pantalla completa».</p>`);
 }
 
 const TYPE = { kill: ['⚔', 'Kill'], firstblood: ['✦', 'Primera sangre'], multikill: ['★', 'Multikill'], ace: ['✪', 'Ace'], dragon: ['D', 'Dragón'], herald: ['H', 'Heraldo'], baron: ['B', 'Barón'], grubs: ['L', 'Larvas'], atakhan: ['A', 'Atakhan'], turret: ['T', 'Torre'], inhib: ['I', 'Inhibidor'], end: ['⚑', 'Fin'], analysis: ['⚠', 'Análisis'], note: ['✎', 'Nota'] };
@@ -153,7 +153,7 @@ function list() {
   if (!L.length) return panel('Grabaciones', '', `<div class="empty">Aún no hay grabaciones. Activa la grabación automática arriba y juega una partida, o usa «Probar captura» para comprobar que funciona.</div>`);
   return panel('Grabaciones', `${L.length}`, `<div class="rv-list">${L.map((r) => {
     const mt = r.matchId && S.matches.find((x) => x.id === r.matchId), nm = r.markers.filter((m) => m.type === 'kill' && m.rel === 'death').length, nk = r.markers.filter((m) => m.type === 'kill' && m.rel === 'kill').length;
-    return `<div class="rv-card" data-rc="sel:${r.id}"><div class="rv-th">${r.champion ? `<img class="cimg md" src="https://ddragon.leagueoflegends.com/cdn/${S.ver}/img/champion/${esc(r.champion)}.png" alt="" onerror="this.style.display='none'">` : ''}</div>
+    return `<div class="rv-card" data-rc="sel:${r.id}"><div class="rv-th">${champByName(r.champion) ? `<img class="cimg md" src="https://ddragon.leagueoflegends.com/cdn/${S.ver}/img/champion/${champByName(r.champion).id}.png" alt="">` : ''}</div>
       <div><b>${esc(r.champion || (r.test ? 'Captura de prueba' : 'Partida'))}</b> ${r.result === 'Win' ? '<span class="up">Victoria</span>' : r.result === 'Lose' ? '<span class="dn">Derrota</span>' : ''}${r.keep ? ' ★' : ''}<small>${ago(r.startedAt)} · ${mmss(r.durationSec)} · ${GB(r.size)}${r.test ? '' : ` · ${nk} kills, ${nm} muertes`}${mt ? ' · con análisis' : ''}${(r.notes || []).length ? ` · ${(r.notes || []).length} notas` : ''}</small></div></div>`;
   }).join('')}</div>`);
 }

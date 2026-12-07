@@ -26,6 +26,7 @@ import { mountCharts } from './gfx.js';
 import { evaluatePlans, activePlan } from './plans.js';
 import { patchesView, startPatches, selectPatch } from './patchview.js';
 import { learnView } from './learn.js';
+import { keyboardSupport } from './keyboard.js';
 import { notesView, addNote, delNote, setGoalNote } from './notesview.js';
 import { encycView } from './champview.js';
 import { ensureBuilds } from './probuilds.js';
@@ -55,7 +56,7 @@ const SECTIONS = [
   { id: 'bible', label: 'Campeones', icon: 'skull', tabs: [['encyc', 'Enciclopedia'], ['meta', 'Meta pro'], ['patches', 'Parches']] },
   { id: 'games', label: 'Partidas', icon: 'clock', tabs: [['matches', 'Historial'], ['rec', 'Grabaciones']] },
   { id: 'maps', label: 'Mapa', icon: 'map', tabs: [['board', 'Mapa']] },
-  { id: 'train', label: 'Entrenar', icon: 'star', tabs: [['gym', 'Minijuegos'], ['loldle', 'LoLdle'], ['learn', 'Composiciones'], ['coach', 'Coach'], ['plan', 'Mi plan'], ['notes', 'Cuaderno']] },
+  { id: 'train', label: 'Entrenar', icon: 'star', tabs: [['gym', 'Minijuegos'], ['loldle', 'LoLdle'], ['learn', 'Guía de comps'], ['coach', 'Coach'], ['plan', 'Mi plan'], ['notes', 'Cuaderno']] },
   { id: 'settings', label: 'Ajustes', icon: 'sliders', tabs: [['settings', 'Ajustes']] },
 ];
 const NAV_ICON = { loldle: 'star', gym: 'target', team: 'users', draft: 'swords', duel: 'target', rec: 'eye', coach: 'user', plan: 'list', notes: 'calendar', overview: 'grid', matches: 'clock', players: 'users', progress: 'bars', board: 'map', synergy: 'link', macro: 'tower', meta: 'flame', patches: 'refresh', encyc: 'skull', champions: 'star', learn: 'target', settings: 'sliders' };
@@ -154,6 +155,7 @@ export async function render(keep) {
   const prevScroll = $('#view').scrollTop;
   nav(); topbar(); banner();
   const el = $('#view');
+  el.classList.toggle('with-coach', S.view !== 'board' && !S.dockHidden);
   let html = '';
   try {
     if (S.view === 'settings') html = V.settings(cfg);
@@ -335,9 +337,12 @@ function showSearch(q) {
 }
 
 // ---------- eventos ----------
+// todo lo que reacciona a un clic (lo usa también el teclado)
+const CLICKABLE = '[data-view],[data-go],[data-queue],[data-range],[data-min],[data-role],[data-act],[data-toggle],[data-pick],[data-set],[data-clear],[data-use],[data-dock],[data-ck],[data-dui],[data-stage],[data-plan],[data-prog],[data-dload],[data-ddel],[data-match],[data-ml],[data-duel],[data-section],[data-learn],[data-pt],[data-rc],[data-ce],[data-mcp],[data-lm],[data-lo],[data-gym],[data-ld],[data-mm],[data-mvt],[data-cp],[data-tm],[data-nt],[data-gs]';
+keyboardSupport(CLICKABLE);
 document.addEventListener('click', async (e) => {
   if (e.target.id === 'modal') return closeModal();
-  const t = e.target.closest('[data-view],[data-go],[data-queue],[data-range],[data-min],[data-role],[data-act],[data-toggle],[data-pick],[data-set],[data-clear],[data-use],[data-dock],[data-ck],[data-dui],[data-stage],[data-plan],[data-prog],[data-dload],[data-ddel],[data-match],[data-ml],[data-duel],[data-section],[data-learn],[data-pt],[data-rc],[data-ce],[data-mcp],[data-lm],[data-lo],[data-gym],[data-ld],[data-mm],[data-mvt],[data-cp],[data-tm],[data-nt],[data-gs]');
+  const t = e.target.closest(CLICKABLE);
   if (!t) return;
   const d = t.dataset;
   if (d.gs) { const [k, v] = d.gs.split(':'); if (k === 'view') S.view = v; else { S.view = 'encyc'; S.ce.sel = +v; S.ce.error = ''; } const g = document.getElementById('gs'); if (g) g.value = ''; showSearch(''); render(); }
@@ -493,7 +498,7 @@ document.addEventListener('drop', (e) => {
   if (/^\d+$/.test(id)) { teamAction(`drop:${z.dataset.tmdrop}:${id}`); S.tm.q = ''; render(true); }
 });
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && pickCtx) { closeModal(); return; }
+  if (e.key === 'Escape' && (pickCtx || $('#modal').classList.contains('on'))) { closeModal(); return; }
   if (e.key === 'Enter' && e.target && e.target.id === 'ld-q') { e.preventDefault(); loldleEnter(); return; }
   const tag = (e.target && e.target.tagName) || '';
   if (S.view !== 'draft' || pickCtx || e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(tag)) return;
