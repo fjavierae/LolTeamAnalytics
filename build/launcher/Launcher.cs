@@ -175,13 +175,33 @@ static class Launcher
             if (c != 0) { Log("npm install fallo: " + r); Say("No he podido instalar lo necesario. Mira que tengas conexion a internet y vuelve a probar.", true); return; }
         }
 
+        // npm puede terminar bien sin haber bajado el programa de Electron (descarga cortada, antivirus...): se repara aqui
+        string electron = Path.Combine(Repo, "node_modules", "electron", "dist", "electron.exe");
+        if (!File.Exists(electron) && Directory.Exists(Path.Combine(Repo, "node_modules", "electron")))
+        {
+            SetStatus("Descargando el motor de la aplicacion (Electron)...");
+            string r2 = Cmd("node node_modules\\electron\\install.js", 900000, out c);
+            Log("electron/install.js -> " + c + " " + r2);
+        }
+        if (!File.Exists(electron))
+        {
+            SetStatus("Reinstalando...");
+            string r3 = Cmd("npm install --no-audit --no-fund --force", 900000, out c);
+            Log("npm install --force -> " + c + " " + r3);
+        }
+        if (!File.Exists(electron) && !NoLaunch)
+        {
+            Say("No he conseguido preparar la aplicacion en esta carpeta:\n" + Repo + "\n\nFalta el archivo:\n" + electron + "\n\nComprueba que tienes internet y que el antivirus no bloquea la descarga, y vuelve a abrir este archivo. Si sigue igual, mandale a quien te lo paso este archivo:\n" + LogFile, true);
+            return;
+        }
+
         if (updated && news.Length > 0) Say("Actualizado a la ultima version.\n\nNovedades:\n- " + news.Replace("\r\n", "\n").Replace("\n", "\n- "), false);
 
         if (NoLaunch) { SetStatus("(prueba) no se abre la app"); return; }
         SetStatus("Abriendo Premade Analytics...");
         try
         {
-            ProcessStartInfo p = new ProcessStartInfo(Path.Combine(Repo, "node_modules", "electron", "dist", "electron.exe"), ".");
+            ProcessStartInfo p = new ProcessStartInfo(electron, ".");
             p.WorkingDirectory = Repo; p.UseShellExecute = false;
             Process.Start(p);
         }
