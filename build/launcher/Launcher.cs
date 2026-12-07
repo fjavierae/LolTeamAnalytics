@@ -114,7 +114,8 @@ static class Launcher
         }
         catch (Exception e) { Log("no se pudo ejecutar " + exe + ": " + e.Message); return ""; }
     }
-    static string Git(string args, int timeoutMs, out int code) { return Run("git", args, timeoutMs, out code); }
+    // safe.directory=*: en discos exFAT/FAT32 (D:, discos externos) Git se niega a trabajar porque no puede comprobar el propietario; asi no hace falta configurarlo a mano
+    static string Git(string args, int timeoutMs, out int code) { return Run("git", "-c safe.directory=* " + args, timeoutMs, out code); }
     static string Cmd(string args, int timeoutMs, out int code) { return Run("cmd.exe", "/c " + args, timeoutMs, out code); }
 
     static void Work()
@@ -132,8 +133,8 @@ static class Launcher
         if (hasGit)
         {
             SetStatus("Comprobando si hay una version nueva...");
-            Git("fetch --quiet origin", 30000, out c);
-            if (c != 0) Log("sin conexion o sin acceso a GitHub: se abre la version actual");
+            string fr = Git("fetch --quiet origin", 30000, out c);
+            if (c != 0) Log("no se pudo consultar GitHub (sin conexion o sin acceso), se abre la version actual: " + fr);
             else
             {
                 oldHead = Git("rev-parse HEAD", 10000, out c);
