@@ -154,12 +154,13 @@ const moodOf = (item) => (item && item.mood) || VIEW_MOOD[S.view] || 'talk';
 
 // ---------- dock (barra lateral) ----------
 let lastDockHtml = '';
+const quiet = () => { try { return localStorage.getItem('lta_dock_quiet') === '1'; } catch { return false; } };
 export function renderDock() {
   const el = $('#dock');
   if (!el) return;
   if (S.dockHidden) { el.innerHTML = ''; lastDockHtml = ''; el.classList.add('off'); return; }
   el.classList.remove('off');
-  if (S.dock.view !== S.view) { S.dock.view = S.view; S.dock.i = 0; S.dock.open = !(S.view === 'duel' && S.duel && S.duel.mode === 'draft'); if (!(S.say && S.say.keep)) S.say = null; }
+  if (S.dock.view !== S.view) { S.dock.view = S.view; S.dock.i = 0; S.dock.open = !quiet() && !(S.view === 'duel' && S.duel && S.duel.mode === 'draft'); if (!(S.say && S.say.keep)) S.say = null; }
   // el globo no tapa la pantalla para siempre: se esconde solo a los 12 s (se vuelve a abrir pulsando al entrenador)
   if (S.dock.open && S.dock.autoView !== S.view + '|' + (S.say ? 'say' : 'tip')) { S.dock.autoView = S.view + '|' + (S.say ? 'say' : 'tip'); clearTimeout(S.dock.timer); S.dock.timer = setTimeout(() => { S.dock.open = false; renderDock(); }, 12000); }
   const q = queue();
@@ -171,7 +172,7 @@ export function renderDock() {
     ${open ? `<div class="dk-bub"><div class="bubble dock"><div class="bub-t">${cur.html}</div>
       <div class="bub-c"><span class="dots">${q.map((_, k) => `<i class="${k === idx ? 'on' : ''}"></i>`).join('')}</span>
       ${cur.go ? `<button class="bb" data-view="${cur.go}">${cur.label || 'Verlo'}</button>` : ''}
-      ${q.length > 1 ? '<button class="bb" data-dock="next">Otro ▸</button>' : ''}<button class="bb x2" data-dock="close" title="Cerrar">×</button></div></div></div>` : ''}`;
+      ${q.length > 1 ? '<button class="bb" data-dock="next">Otro ▸</button>' : ''}<button class="bb" data-dock="quiet" title="El globo solo sale si pulsas al entrenador">No molestar</button><button class="bb x2" data-dock="close" title="Cerrar">×</button></div></div></div>` : `${quiet() ? '<span class="dk-hint" data-dock="toggle">Coach en silencio · pulsa para hablar</span>' : ''}`}`;
   // Si no ha cambiado nada no se toca el DOM: reconstruirlo mientras se pulsa (las pantallas se repintan al sincronizar) hacía que se perdiera el clic en «Otro» y «×»
   if (html === lastDockHtml && el.firstChild) return;
   lastDockHtml = html; el.innerHTML = html;
@@ -195,6 +196,7 @@ export function dockAction(a) {
     S.dock.open = !S.dock.open;
     if (S.dock.open) { if (S.say) S.say = null; S.dock.i = (S.dock.i + 1) % Math.max(1, tipsFor(S.view).length); }
   } else if (a === 'close') S.dock.open = false;
+  else if (a === 'quiet') { try { localStorage.setItem('lta_dock_quiet', quiet() ? '0' : '1'); } catch { /* sin almacenamiento */ } S.dock.open = false; }
   else if (a === 'next') { S.dock.i = (S.dock.i + 1) % Math.max(1, q.length); S.dock.open = true; }
   renderDock();
 }

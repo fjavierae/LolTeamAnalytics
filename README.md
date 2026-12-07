@@ -82,6 +82,8 @@ Menú lateral, todo a la vista:
 - Coach con hábitos a corregir y plan de entrenamiento medible, entrenamiento individual para jugar en solo.
 - **Equipo**: tier list personal de comodidad por jugador (S/A/B/C/«quiero probar»), flex declarado y consejos para ampliar la champion pool.
 
+- El coach puede ponerse en silencio con **No molestar** en su globo (queda el dibujo y solo habla si lo pulsas). Al abrir la app sin haber elegido quién eres sale una franja arriba, no un diálogo que tape la pantalla.
+
 ### Composiciones (Equipo → Composiciones)
 
 - Con la champion pool de los cinco: lo que cada uno juega de verdad (partidas y winrate), a qué otras posiciones llega y si su pool es corta; drafts recomendados con vuestras posiciones, alternativas con cambios de posición o campeones flex, y un orden de pick sugerido. «Llevar al draft» lo carga en el Draft.

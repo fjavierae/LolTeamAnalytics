@@ -174,6 +174,7 @@ export async function render(keep) {
   const oldV = el.querySelector('video');
   if (oldV && S.view === 'rec' && S.rc.sel && keep) S.rc.resume = { t: oldV.currentTime, play: !oldV.paused, id: S.rc.sel }; // al repintar, el vídeo sigue por donde iba
   el.querySelectorAll('video').forEach((v) => { try { v.pause(); v.removeAttribute('src'); v.load(); } catch { /* ya liberado */ } });
+  if (S.me == null && S.profiles && S.profiles.length && !S.demo && S.view !== 'board') html = `<div class="me-banner"><span><b>¿Quién eres?</b> Elígelo para que la app se centre en ti: tus picks, tus hábitos y tu plan.</span><button class="btn primary" data-act="session">Elegir</button></div>` + html;
   el.innerHTML = html + `<footer class="legal pg-legal">Premade Analytics is not endorsed by Riot Games and does not reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</footer>`;
   el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');
   document.body.classList.toggle('v-board', S.view === 'board');
@@ -236,7 +237,7 @@ async function boot(force) {
   await accents();
   setLoading(false);
   render();
-  if (S.me == null && !S.meAsked) { S.meAsked = true; openSession(); }
+  S.meAsked = true; // ya no se abre un diálogo que tapa todo: arriba sale una franja para elegir quién eres
   if (!S.sync.running) startExtras();
   else if (!S.M) loadMeta();
 }
