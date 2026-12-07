@@ -547,20 +547,13 @@ em.up,em.dn{font-style:normal;font-size:11px}
 .sugs{grid-template-columns:1fr}
 }
 /* ===== Coach con viñetas ===== */
-#dock{flex:none}
-.dk-img{position:absolute;bottom:0;left:50%;transform:translateX(-50%);max-height:178px;object-fit:contain;cursor:pointer;filter:drop-shadow(0 6px 10px rgba(0,0,0,.55));transition:transform .2s}
-.dk-img:hover{transform:translateX(-50%) scale(1.03)}
-.dk-img.talk{animation:talk .5s ease}
-@keyframes talk{0%{transform:translateX(-50%) translateY(0)}30%{transform:translateX(-50%) translateY(-7px)}60%{transform:translateX(-50%) translateY(0)}80%{transform:translateX(-50%) translateY(-3px)}100%{transform:translateX(-50%) translateY(0)}}
-.dk-bub{position:fixed;z-index:70;animation:pop2 .25s both}
+@keyframes talk{0%{transform:translateY(0)}30%{transform:translateY(-5px)}60%{transform:translateY(1px)}100%{transform:translateY(0)}}
 @keyframes pop2{from{opacity:0;transform:translateX(-10px) scale(.96)}to{opacity:1;transform:none}}
 /* viñeta (bocadillo de cómic) */
 .bubble{position:relative;background:#f5f2e9;color:#14171f;border:3px solid #07090d;border-radius:18px;padding:14px 18px;font-size:13.5px;line-height:1.5;font-weight:500;box-shadow:4px 4px 0 rgba(0,0,0,.6)}
 .bubble b{font-weight:700;color:#0b0d12}
 .bubble::before{content:"";position:absolute;left:-23px;top:34px;border:11px solid transparent;border-right-color:#07090d;border-left-width:0;border-right-width:21px;filter:none}
 .bubble::after{content:"";position:absolute;left:-15px;top:37px;border:8px solid transparent;border-right-color:#f5f2e9;border-left-width:0;border-right-width:15px}
-.bubble.dock::before{top:auto;bottom:40px}
-.bubble.dock::after{top:auto;bottom:43px}
 .bub-c{display:flex;align-items:center;gap:8px;margin-top:10px;padding-top:8px;border-top:2px dashed rgba(7,9,13,.25)}
 .dots{display:flex;gap:4px;margin-right:auto}
 .dots i{width:7px;height:7px;border-radius:50%;background:rgba(7,9,13,.22)}
@@ -619,20 +612,13 @@ em.up,em.dn{font-style:normal;font-size:11px}
 .goals{grid-template-columns:1fr 1fr}
 .bubble::before,.bubble::after{display:none}
 }
-@media (max-height:820px){
-.dk-img{max-height:120px}
-}
 /* expresiones del coach */
 .st-fig img{max-height:330px;width:auto;max-width:100%;animation:swap .4s both}
 .stage.mini .st-fig img{max-height:210px}
 @keyframes swap{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
-.dk-img{width:auto;max-width:210px;height:178px}
 .ld-coach{height:150px;width:auto;display:block;margin:0 auto 14px;animation:bob 1.6s ease-in-out infinite}
 .empty.big .ld-coach{height:170px}
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
-@media (max-height:820px){
-.dk-img{height:120px}
-}
 /* sincronización de historial */
 .status{align-items:flex-start}
 .status>div{min-width:0;flex:1}
@@ -702,7 +688,6 @@ select.sel{background:var(--panel2);border:1px solid var(--line2);border-radius:
 .item{text-align:center}
 .item img{width:34px;height:34px;border-radius:6px;border:1px solid var(--line);display:block}
 .item small{font-size:10px}
-#dock.off{display:none}
 @media (max-width:1350px){
 .rvs,.svs{grid-template-columns:1fr}
 }
@@ -1305,15 +1290,6 @@ kbd{display:inline-block;min-width:20px;padding:1px 6px;margin:0 2px;border:1px 
 .nv{gap:10px;font:700 12.5px var(--num);letter-spacing:.1em;width:100%;text-align:left;border-radius:0}
 .nv.on{color:var(--gold2);background:linear-gradient(90deg,rgba(200,170,110,.24),rgba(200,170,110,0))}
 /* el entrenador pasa a flotar abajo a la derecha: así el menú entero cabe sin esconder nada */
-#dock{width:128px;height:150px;margin:0;pointer-events:none}
-#dock .dk-img{pointer-events:auto;height:150px;max-height:150px;width:auto;max-width:128px;left:auto;right:0;transform:none}
-#dock .dk-img:hover{transform:scale(1.04)}
-.dk-bub{left:auto;right:150px;bottom:30px}
-@media (max-height:820px){
-#dock{height:110px;width:94px}
-#dock .dk-img{height:110px;max-width:94px}
-.dk-bub{bottom:20px}
-}
 #status{margin-top:6px}
 .legal{font-size:8px;line-height:1.25;opacity:.55;margin-top:6px}
 .pg-legal{margin:28px 4px 8px;padding-top:12px;border-top:1px solid var(--line2);font-size:10.5px;line-height:1.4;opacity:.6;max-width:900px}
@@ -1343,7 +1319,6 @@ kbd{display:inline-block;min-width:20px;padding:1px 6px;margin:0 2px;border:1px 
 .rec-game.rec{color:#ff8a9a;border-color:rgba(232,64,87,.6)}
 .rec-game.rec .sw::after{background:#e84057}
 .rec-game:has(input:disabled){opacity:.55;cursor:not-allowed}
-.dk-bub{pointer-events:auto}
 .fx{display:inline-flex;align-items:center;gap:6px;margin:6px 0 2px;padding:3px 8px;border:1px dashed var(--gold3);font:700 11px var(--num);letter-spacing:.08em;text-transform:uppercase;color:var(--mut);cursor:pointer}
 .fx.on{border-style:solid;border-color:var(--teal);color:#6fe7dc;background:rgba(10,200,185,.1)}
 .fx-w{display:block;font-size:12px;color:var(--gold2);margin:2px 0 6px}
@@ -1420,8 +1395,6 @@ kbd{display:inline-block;min-width:20px;padding:1px 6px;margin:0 2px;border:1px 
 .bn-strip.red{background:linear-gradient(90deg,rgba(232,64,87,.12),rgba(5,12,24,.7) 45%,rgba(5,12,24,.7) 55%,rgba(91,156,246,.1))}
 .bn-side.foe{text-align:right}
 .bn-side.foe>div{justify-content:flex-end}
-.dk-bub{width:min(300px,calc(100vw - 480px))}
-.dk-bub .bubble{font-size:13px;padding:12px 14px}
 .micm{margin:10px 0}
 .micm-b{height:10px;background:rgba(255,255,255,.08);border:1px solid var(--gold3);max-width:420px}
 .micm-b i{display:block;height:100%;width:0;background:linear-gradient(90deg,#785a28,#c8aa6e,#0ac8b9);transition:width .06s}
@@ -2058,10 +2031,7 @@ body.v-home #top{justify-content:flex-end;padding:10px 30px 0}
 .btn:hover{border-color:var(--gold);color:var(--gold2);box-shadow:0 0 12px rgba(200,170,110,.25)}
 .btn.primary{background:linear-gradient(180deg,#0e4a5c,#0a2b38);border-color:var(--gold);color:var(--gold2);text-shadow:0 0 8px rgba(10,200,185,.7)}
 .seg{border-color:#463714;background:rgba(1,10,19,.7)}
-#dock{position:fixed;right:14px;bottom:6px;z-index:60}
 body.v-board .mp{height:calc(100vh - 100px)}
-body.v-board #dock{display:block;width:92px;height:104px;right:2px}
-body.v-board #dock .dk-img{height:104px;max-width:92px}
 /* inicio */
 .cl-home{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:22px}
 .cl-title{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:26px}
@@ -2480,8 +2450,6 @@ main:has(#view .ce-hero) #view .ce-hero{margin-top:0}
 }
 /* en la selección el coach va más pequeño y las dos columnas le dejan su hueco */
 .cx{height:calc(100vh - 124px);margin-bottom:14px}
-body:has(#view .cx) #dock{width:78px;height:92px}
-body:has(#view .cx) #dock .dk-img{height:92px;max-width:78px}
 .cx .cx-team{padding-bottom:78px}
 /* draft en vivo: arriba solo queda la barra de plan y botones; la cabecera de la selección es la de abajo */
 .lp-banner{background:none;border:0;box-shadow:none;clip-path:none;padding:0 0 8px;min-height:0}
@@ -2889,20 +2857,70 @@ tr.me td{color:var(--gold2)}
 /* Tarjetas: un solo sitio para su aspecto (antes cada bloque repetía el degradado y el borde) */
 :root{--card-bg:linear-gradient(160deg,#101a2e,#0a101d);--card-bd:1px solid #785a2833}
 .me-banner{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 14px;padding:10px 16px;background:linear-gradient(90deg,rgba(200,170,110,.14),rgba(200,170,110,.03));border:1px solid #785a2866;border-left:4px solid var(--gold)}
-.dk-hint{position:absolute;right:140px;bottom:14px;padding:4px 10px;font-size:11px;color:var(--mut);background:rgba(10,20,40,.85);border:1px solid #785a2855;cursor:pointer;pointer-events:auto;white-space:nowrap}
 .lp-role{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px;padding:3px 8px;font-size:11px;color:var(--mut);background:rgba(255,255,255,.03)}
 /* ---------- teclado y movimiento reducido ---------- */
 :focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){
 *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 }
-/* ---------- el entrenador no tapa contenido ---------- */
-#view.with-coach{padding-bottom:112px}
-.dk-hint{opacity:0;pointer-events:none;transition:opacity .18s}
-#dock:hover .dk-hint,.dk-hint:focus-visible{opacity:1;pointer-events:auto}
 /* ---------- informe semanal y cabecera del análisis ---------- */
 div.report{white-space:normal}
 .report p{margin:0 0 6px}
 .report ul{margin:0 0 10px;padding-left:18px}
 .mv-tiles{row-gap:12px}
 .mv-tiles .tile,.mv-tiles .tile:first-child{border-left:1px solid rgba(200,170,110,.22);padding-left:12px}
+/* ---------- el entrenador: franja al pie, sin tapar nada ---------- */
+#dock{flex:none;display:flex;align-items:center;gap:14px;height:62px;padding:0 20px 0 14px;position:relative;z-index:60;background:linear-gradient(90deg,#0c1628,#070d19 60%);border-top:1px solid #785a2866}
+#dock.off{display:none}
+.dk-img{flex:none;align-self:flex-end;width:68px;height:80px;object-fit:cover;object-position:top center;cursor:pointer;filter:drop-shadow(0 0 8px rgba(0,0,0,.7));transition:transform .2s}
+.dk-img:hover{transform:translateY(-3px)}
+.dk-img.talk{animation:talk .5s ease}
+.dk-text{flex:1;min-width:0;font:500 13px/1.45 var(--body);color:#e6e1d3;cursor:pointer;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;border-left:2px solid var(--gold3);padding-left:12px}
+.dk-text b{color:var(--gold2)}
+.dk-text br{display:none}
+.dk-text.more{position:absolute;left:88px;right:20px;bottom:62px;display:block;max-height:40vh;overflow:auto;padding:14px 18px;background:#0b1426;border:1px solid var(--gold3);box-shadow:0 -10px 30px rgba(0,0,0,.6)}
+.dk-text.more br{display:inline}
+.dk-text.more+.dk-acts{margin-left:auto}
+.dk-acts{flex:none;display:flex;gap:6px;align-items:center}
+.dk-acts .bb small{opacity:.6}
+.dk-hint{background:none;border:0;padding:6px 0;font:500 12px var(--body);color:var(--mut);cursor:pointer}
+.dk-hint:hover{color:var(--gold2)}
+body:has(#view .cx) #dock{height:48px}
+body:has(#view .cx) .dk-img{width:46px;height:54px}
+/* ---------- el coach dentro de las pantallas, más compacto ---------- */
+.stage.mini{grid-template-columns:120px 1fr;gap:18px}
+.stage.mini .st-fig img{max-height:128px;max-width:120px}
+.stage.mini .bubble.big{min-height:0;font-size:14px;padding:14px 18px}
+.mv-top .mv-fig img{max-height:96px;width:auto}
+.mv-top .bubble.big{min-height:0;font-size:14px;padding:12px 16px}
+/* ---------- sala de mando ---------- */
+.sala{display:grid;grid-template-columns:1.25fr 1fr 1fr;margin:0 0 34px;background:var(--card-bg);border:var(--card-bd);border-top:2px solid var(--gold)}
+.sala-col{display:flex;flex-direction:column;gap:10px;padding:14px 18px;border-left:1px solid rgba(200,170,110,.18);min-width:0}
+.sala-col:first-child{border-left:0}
+.sala-col>small{font:700 10px var(--body);letter-spacing:.2em;text-transform:uppercase;color:var(--teal)}
+.sala-col p{margin:0;font-size:12.5px;color:var(--mut)}
+.sala-goals{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.sala-goals li{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px}
+.sala-goals span{display:flex;gap:4px;flex:none}
+.sala-goals i{width:9px;height:9px;transform:rotate(45deg);background:var(--loss)}
+.sala-goals i.ok{background:var(--win)}
+.sala-line{display:flex;align-items:center;gap:12px;min-width:0}
+.sala-line>div{display:flex;flex-direction:column;min-width:0}
+.sala-line>div b{font:700 15px var(--disp);letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sala-line span{font-size:12px;color:var(--mut)}
+.sala-line strong{margin-left:auto;text-align:right;font:700 24px/1 var(--disp)}
+.sala-line strong em{font-style:normal;font-size:14px;color:var(--mut)}
+.sala-line strong small{display:block;margin-top:3px;font:500 10px var(--body);color:var(--mut)}
+.sala-go{margin-top:auto;align-self:flex-start;background:none;border:0;padding:0;cursor:pointer;font:700 10.5px var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+.sala-go::after{content:' ▸'}
+.sala-go:hover{color:var(--gold2)}
+/* ---------- movimiento ---------- */
+#view.in .cl-card{animation:up .45s backwards}
+#view.in .cl-card:nth-child(2){animation-delay:.05s}
+#view.in .cl-card:nth-child(3){animation-delay:.1s}
+#view.in .cl-card:nth-child(4){animation-delay:.15s}
+#view.in .cl-card:nth-child(5){animation-delay:.2s}
+.mv-card .mv-pane,.mv-pane{animation:up .25s backwards}
+.sala-wait{animation:salaWait 1.4s ease-in-out infinite}
+@keyframes salaWait{50%{opacity:.4}}
+body.v-board:has(#dock:not(.off)) .mp{height:calc(100vh - 164px);min-height:540px}

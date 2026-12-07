@@ -155,7 +155,6 @@ export async function render(keep) {
   const prevScroll = $('#view').scrollTop;
   nav(); topbar(); banner();
   const el = $('#view');
-  el.classList.toggle('with-coach', S.view !== 'board' && !S.dockHidden);
   let html = '';
   try {
     if (S.view === 'settings') html = V.settings(cfg);
@@ -178,7 +177,7 @@ export async function render(keep) {
   el.querySelectorAll('video').forEach((v) => { try { v.pause(); v.removeAttribute('src'); v.load(); } catch { /* ya liberado */ } });
   if (S.me == null && S.profiles && S.profiles.length && !S.demo && S.view !== 'board') html = `<div class="me-banner"><span><b>¿Quién eres?</b> Elígelo para que la app se centre en ti: tus picks, tus hábitos y tu plan.</span><button class="btn primary" data-act="session">Elegir</button></div>` + html;
   el.innerHTML = html + `<footer class="legal pg-legal">Premade Analytics is not endorsed by Riot Games and does not reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</footer>`;
-  el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');
+  el.classList.remove('in'); if (!keep) { void el.offsetWidth; el.classList.add('in'); }
   document.body.classList.toggle('v-board', S.view === 'board');
   document.body.classList.toggle('v-home', S.view === 'overview');
   if (S.view === 'board') initBoard();
@@ -314,7 +313,7 @@ function applyTl(force) {
   for (const m of S.matches) if (buf[m.id]) { m.tl = buf[m.id]; n++; }
   if (!n || force) return;
   S.C = computeCoach();
-  if (['coach', 'progress'].includes(S.view) || (S.view === 'overview' && document.querySelector('.cl-loading'))) render(true); // en Inicio solo mientras falte la gráfica
+  if (['coach', 'progress'].includes(S.view) || (S.view === 'overview' && document.querySelector('.cl-loading, .sala-wait'))) render(true); // en Inicio solo mientras falte la gráfica
 }
 window.api.onTlChunk((p) => { Object.assign(tlBuf, p.data); if (!tlTimer) tlTimer = setTimeout(() => applyTl(false), 2000); });
 window.api.onTlProgress((p) => { S.tl = { ...(S.tl || {}), done: p.done, total: p.total, running: true }; if (S.view === 'coach' && !(S.C && S.C.ready)) render(true); });

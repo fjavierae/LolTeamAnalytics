@@ -2,6 +2,7 @@
 import { S, ROLE_NAME, esc, pct, f1, champ, cimg, pname, mmss, ago, rankOf, rankLabel } from './core.js';
 import { topWeaknesses } from './macrocoach.js';
 import { goldChart, formChart } from './gfx.js';
+import { commandHtml } from './command.js';
 
 const CD = 'https://raw.communitydragon.org/latest/plugins';
 const art = (id) => `https://ddragon.leagueoflegends.com/cdn/img/champion/loading/${esc(champ(id).id)}_0.jpg`;
@@ -47,6 +48,7 @@ export function homeHtml() {
   return `<div class="cl-home"><div class="cl-main">
     <div class="cl-title"><div><h1>Vuestro equipo</h1><p>${S.party && S.party.length < 5 ? `Hoy jugáis ${S.party.length} del grupo` : 'Los cinco del grupo'}</p></div>
       <div class="cl-sum">${stat(ta.g, 'Partidas juntos')}${stat(ta.g ? pct(ta.wr) : '–', 'Victorias', `style="color:${ta.wr >= 0.5 ? 'var(--win)' : 'var(--loss)'}"`)}${stat(ta.g ? f1(ta.kda, 2) : '–', 'KDA de equipo')}${stat(ta.g ? mmss(ta.avgMins * 60) : '–', 'Duración media')}${stat(T.streak.n ? `${T.streak.n} ${T.streak.win ? 'V' : 'D'}` : '–', 'Racha')}</div></div>
+    ${commandHtml()}
     <div class="cl-cards">${S.profiles.map(card).join('')}</div>
     ${missions()}
     <div class="cl-charts"><div><h2 class="cl-h2">Oro de ventaja</h2>${goldChart(T.multi, S.tl && S.tl.running)}</div><div><h2 class="cl-h2">Cómo vais</h2>${formChart(T.multi)}</div></div>
