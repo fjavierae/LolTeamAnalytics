@@ -122,7 +122,7 @@ Tu año en la Grieta en láminas de 1080 × 1920 para subir a historias: horas, 
 ## Datos y privacidad
 
 - Todo se guarda **en tu ordenador**: configuración y caché en `%APPDATA%\Premade Analytics`, grabaciones en `Vídeos\Premade Analytics`. No hay servidor propio ni telemetría.
-- La app habla con: la API de Riot, Data Dragon y Community Dragon (datos estáticos), las notas de parche de Riot, Leaguepedia (meta pro) y, en local, con la Live Client Data API y el cliente de League si activas el champ select en vivo (lo lee y, solo cuando tú lo pides, preselecciona tu campeón sin bloquearlo e importa hechizos, runas y objetos).
+- La app habla con: la API de Riot, Data Dragon y Community Dragon (datos estáticos), las notas de parche de Riot, Leaguepedia (meta pro) y, en local, con la Live Client Data API y el cliente de League si activas el champ select en vivo (lo lee, reconoce qué miembro de tu grupo ocupa cada posición y, solo cuando tú lo pides, preselecciona tu campeón sin bloquearlo e importa hechizos, runas y objetos).
 - La clave de API queda en tu `config.json`, no se envía a ningún sitio salvo a Riot.
 
 ## Estado y limitaciones

@@ -1,10 +1,11 @@
 // Conexión OPCIONAL con el cliente de League (API local del cliente, "LCU"), solo si está activada en Ajustes.
 // - Solo se llama a 127.0.0.1.
-// - Para leer: un único endpoint (el champ select), con GET.
+// - Para leer, con GET: el champ select y, para saber quién del grupo ocupa cada casilla, la cuenta de cada compañero visible
+//   (a quien el cliente oculta no se le consulta).
 // - Para escribir: solo cuando el usuario lo pide, y solo cuatro cosas: preseleccionar SU campeón (nunca lo bloquea ni banea),
 //   sus hechizos, una página de runas y un set de objetos. Las runas sustituyen la página que tiene puesta;
 //   de objetos solo se reescriben los sets de esta app (prefijo MARK).
-// - La contraseña del cliente no sale de este proceso; al renderer solo llegan campeones, posiciones y el resultado (nunca nombres ni PUUID).
+// - La contraseña del cliente no sale de este proceso; al renderer solo llegan campeones, posiciones, qué número del grupo ocupa cada casilla y el resultado (nunca nombres ni PUUID).
 const crypto = require('crypto');
 const fs = require('fs');
 const https = require('https');
@@ -42,7 +43,7 @@ function call(lock, method, urlPath, body, timeout = 1500) {
 const get = (lock, urlPath) => call(lock, 'GET', urlPath);
 
 // Reduce la sesión a lo mínimo necesario: campeón, intención de pick y posición de cada casilla.
-function trimSession(s) {
+function trimSession(s, who) {
   if (!s || !Array.isArray(s.myTeam)) return null;
   const t = (p) => ({ cell: p.cellId, champ: p.championId || 0, intent: p.championPickIntent || 0, pos: String(p.assignedPosition || '').toLowerCase() });
   const ids = (a) => (Array.isArray(a) ? a.filter((x) => Number.isInteger(x) && x > 0) : []);
@@ -56,17 +57,45 @@ function trimSession(s) {
   const ours = side(true, b.myTeamBans), foes = side(false, b.theirTeamBans);
   const ms = s.timer && Number(s.timer.adjustedTimeLeftInPhase);
   const locked = acts.some((a) => a.type === 'pick' && a.actorCellId === s.localPlayerCellId && a.completed);
-  return { ph, locked, ...(ms > 0 ? { left: Math.round(ms / 1000) } : {}), me: s.localPlayerCellId, phase: (s.timer && s.timer.phase) || '', myTeam: s.myTeam.map(t), theirTeam: (s.theirTeam || []).map(t), bans: ours.concat(foes), banMine: ours.length };
+  return { ph, locked, ...(ms > 0 ? { left: Math.round(ms / 1000) } : {}), me: s.localPlayerCellId, phase: (s.timer && s.timer.phase) || '', myTeam: s.myTeam.map((p) => ({ ...t(p), ...(who && who.has(p.cellId) ? { who: who.get(p.cellId) } : {}) })), theirTeam: (s.theirTeam || []).map(t), bans: ours.concat(foes), banMine: ours.length };
 }
 
-async function session(extraDir) {
+// ---------- quién es quién en tu equipo ----------
+const norm = (s) => String(s || '').normalize('NFC').replace(/\s+/g, '').toLowerCase();
+const riotId = (p) => (p && p.gameName && p.tagLine ? norm(p.gameName) + '#' + norm(p.tagLine) : '');
+const accounts = new Map(); // cuenta ya consultada → Riot ID
+// casilla aliada → posición en `group` (la lista de Ajustes) o -1 si es alguien de fuera. Sin entrada: el cliente no lo dice.
+async function identify(s, group, api) {
+  const out = new Map(), ids = (group || []).map(riotId);
+  if (!s || !Array.isArray(s.myTeam) || !ids.some(Boolean)) return out;
+  for (const p of s.myTeam) {
+    const own = p.cellId === s.localPlayerCellId;
+    // el anonimato de la cola se respeta: tu grupo siempre se ve, así que un oculto es alguien de fuera
+    if (!own && p.nameVisibilityType === 'HIDDEN') { out.set(p.cellId, -1); continue; }
+    const key = p.puuid || (p.summonerId > 0 ? String(p.summonerId) : '');
+    let id = riotId(p) || (key && accounts.get(key)) || '';
+    if (!id) {
+      const url = own ? '/lol-summoner/v1/current-summoner' : p.puuid ? `/lol-summoner/v2/summoners/puuid/${encodeURIComponent(p.puuid)}` : p.summonerId > 0 ? `/lol-summoner/v1/summoners/${Number(p.summonerId)}` : '';
+      try {
+        const r = url ? await api(url) : null;
+        if (r && r.status === 200) id = riotId(JSON.parse(r.body));
+      } catch { /* sin cuenta: se coloca por posición */ }
+      if (id && key) { if (accounts.size > 200) accounts.clear(); accounts.set(key, id); }
+    }
+    if (id) out.set(p.cellId, ids.indexOf(id));
+  }
+  return out;
+}
+
+async function session(extraDir, group) {
   const lock = findLock(extraDir);
   if (!lock) return { state: 'noclient' };
   try {
     const r = await get(lock, '/lol-champ-select/v1/session');
     if (r.status === 404) return { state: 'idle' }; // cliente abierto, sin champ select
     if (r.status !== 200) return { state: 'noclient' };
-    const t = trimSession(JSON.parse(r.body));
+    const raw = JSON.parse(r.body);
+    const t = trimSession(raw, await identify(raw, group, (urlPath) => get(lock, urlPath)));
     return t ? { state: 'select', ...t } : { state: 'idle' };
   } catch { return { state: 'noclient' }; }
 }
@@ -151,4 +180,4 @@ async function act(extraDir, req, api) {
   }
   try { return await fn(api, req); } catch { return fail('El cliente de League no ha respondido.'); }
 }
-module.exports = { session, trimSession, parseLockfile, act, MARK };
+module.exports = { session, trimSession, identify, parseLockfile, act, MARK };

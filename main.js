@@ -561,7 +561,7 @@ ipcMain.handle('patch:get', async (_e, version) => {
   } catch (e) { return { ok: false, message: String(e.message || e) }; }
 });
 // champ select en vivo: solo si el usuario lo activó en Ajustes (desactivado por defecto)
-ipcMain.handle('lcu:session', async () => { const c = loadConfig(); if (!c.lcuEnabled) return { state: 'off' }; return require('./src/lcu').session(c.lolPath); });
+ipcMain.handle('lcu:session', async () => { const c = loadConfig(); if (!c.lcuEnabled) return { state: 'off' }; return require('./src/lcu').session(c.lolPath, c.players); });
 // escribir en el cliente (preselección, hechizos, runas, objetos): siempre a partir de una acción del usuario
 ipcMain.handle('lcu:action', async (_e, req) => { const c = loadConfig(); if (!c.lcuEnabled) return { ok: false, message: 'Activa «Champ select en vivo» en Ajustes.' }; return require('./src/lcu').act(c.lolPath, req); });
 

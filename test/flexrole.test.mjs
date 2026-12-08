@@ -23,3 +23,52 @@ test('sin cuentas en la sesión, el jugador local es quien eres tú', async () =
   assert.equal(M.mePi, 2);
   assert.equal(M.ours[2], 24);
 });
+
+const five = [{ role: 'TOP' }, { role: 'JUNGLE' }, { role: 'MIDDLE' }, { role: 'BOTTOM' }, { role: 'UTILITY' }];
+const POS = ['top', 'jungle', 'middle', 'bottom', 'utility'];
+
+test('cada miembro del grupo se sigue a la posición en la que esté', async () => {
+  const { mapSession, seatRoles } = await import('../renderer/js/lcu.js');
+  // el top juega mid, el mid juega top y en el apoyo hay alguien de fuera
+  const who = [2, 1, 0, 3, -1];
+  const M = mapSession({ me: 0, myTeam: POS.map((pos, c) => ({ cell: c, pos, champ: 10 + c, who: who[c] })), theirTeam: [] }, five, null, 0);
+  assert.equal(M.mePi, 2, 'la cuenta del cliente manda sobre quién dijiste ser');
+  assert.deepEqual(M.ours, [12, 11, 10, 13, 14]);
+  assert.deepEqual(seatRoles(five.map((p) => p.role), M.flexed), ['MIDDLE', 'JUNGLE', 'TOP', 'BOTTOM', 'UTILITY']);
+  assert.deepEqual(M.party, [0, 1, 2, 3]);
+});
+
+test('al intercambiar posiciones no se queda el campeón en el hueco viejo', async () => {
+  const { S } = await import('../renderer/js/core.js');
+  const { applyState } = await import('../renderer/js/lcu.js');
+  S.profiles = five; S.champs = {}; S.me = 0; S.party = [0, 1, 2, 3, 4];
+  const sess = (positions, champs) => ({ state: 'select', me: 0, bans: [], theirTeam: [], myTeam: positions.map((pos, c) => ({ cell: c, pos, champ: champs[c] || 0, intent: 0 })) });
+  S.lcu.state = 'idle';
+  applyState(sess(POS, [86]));
+  assert.equal(S.draft.ours[0], 86);
+  applyState(sess(['jungle', 'top', 'middle', 'bottom', 'utility'], [86, 64]));
+  assert.equal(S.draft.role[0], 'JUNGLE');
+  assert.equal(S.draft.role[1], 'TOP');
+  assert.deepEqual(S.draft.ours.filter(Boolean).sort(), [64, 86], 'sin duplicados ni compañeros perdidos');
+});
+
+test('quién es quién sale del cliente sin que viajen nombres ni PUUID', async () => {
+  const { createRequire } = await import('node:module');
+  const { identify, trimSession } = createRequire(import.meta.url)('../src/lcu.js');
+  const group = [{ gameName: 'Uno', tagLine: 'EUW' }, { gameName: 'TURUTA GALÁCTICA', tagLine: 'EUW' }];
+  const raw = { localPlayerCellId: 0, theirTeam: [], myTeam: [
+    { cellId: 0, puuid: 'a' },
+    { cellId: 1, puuid: 'b', assignedPosition: 'top' },
+    { cellId: 2, puuid: 'c', nameVisibilityType: 'HIDDEN' },
+  ] };
+  const asked = [];
+  const who = await identify(raw, group, async (url) => {
+    asked.push(url);
+    return { status: 200, body: JSON.stringify(url.includes('current') ? { gameName: 'turuta galáctica', tagLine: 'euw' } : { gameName: 'Uno', tagLine: 'EUW' }) };
+  });
+  assert.deepEqual([...who], [[0, 1], [1, 0], [2, -1]]);
+  assert.ok(!asked.some((u) => u.endsWith('/c')), 'a quien va oculto no se le consulta');
+  const t = trimSession(raw, who);
+  assert.deepEqual(t.myTeam.map((m) => m.who), [1, 0, -1]);
+  assert.doesNotMatch(JSON.stringify(t), /puuid|Uno|turuta/i);
+});
