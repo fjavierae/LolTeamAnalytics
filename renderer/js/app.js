@@ -29,6 +29,7 @@ import { learnView } from './learn.js';
 import { keyboardSupport } from './keyboard.js';
 import { whatifOpen, whatifAction } from './whatif.js';
 import { endHtml, worthShowing } from './endgame.js';
+import { spellsView, spellsAfter, spellAction, spellMark, spellSelect } from './spells.js';
 import { wrappedView, wrappedAfter, wrappedAction, wrappedProgress, closeStory, wrapYear } from './wrappedview.js';
 import { notesView, addNote, delNote, setGoalNote } from './notesview.js';
 import { encycView } from './champview.js';
@@ -57,7 +58,7 @@ const SECTIONS = [
   { id: 'play', label: 'Draft', icon: 'swords', tabs: [['draft', 'Draft en vivo'], ['duel', 'Duelo contra IA']] },
   { id: 'squad', label: 'Equipo', icon: 'users', tabs: [['players', 'Jugadores'], ['team', 'Tier list'], ['comps', 'Composiciones'], ['champions', 'Tus campeones']] },
   { id: 'bible', label: 'Campeones', icon: 'skull', tabs: [['encyc', 'Enciclopedia'], ['meta', 'Meta pro'], ['patches', 'Parches']] },
-  { id: 'games', label: 'Partidas', icon: 'clock', tabs: [['matches', 'Historial'], ['rec', 'Grabaciones']] },
+  { id: 'games', label: 'Partidas', icon: 'clock', tabs: [['matches', 'Historial'], ['rec', 'Grabaciones'], ['spells', 'Hechizos rivales']] },
   { id: 'maps', label: 'Mapa', icon: 'map', tabs: [['board', 'Mapa']] },
   { id: 'train', label: 'Entrenar', icon: 'star', tabs: [['gym', 'Minijuegos'], ['loldle', 'LoLdle'], ['learn', 'Guía de comps'], ['coach', 'Coach'], ['plan', 'Mi plan'], ['notes', 'Cuaderno']] },
   { id: 'settings', label: 'Ajustes', icon: 'sliders', tabs: [['settings', 'Ajustes']] },
@@ -75,6 +76,7 @@ const TITLES = {
   comps: ['Composiciones', 'Drafts y posiciones recomendados según la champion pool de los cinco'],
   notes: ['Cuaderno', 'Tus notas de entrenamiento, partidas y grabaciones en un solo sitio'], encyc: ['Enciclopedia', 'Aprende cada campeón: habilidades, build, matchups, composición y parches'], rec: ['Grabaciones', 'Graba tus partidas automáticamente y revísalas con los momentos importantes'], patches: ['Parches', 'Notas oficiales de Riot y cómo afectan a vuestros campeones'], learn: ['Aprender', 'Composiciones: cómo se juegan, contra qué pierden y cómo se contrarrestan'],
   wrapped: ['Wrapped', 'Vuestro año en la Grieta, en imágenes para subir a historias'],
+  spells: ['Hechizos rivales', 'Cuándo vuelve el Flash de cada rival, para tu segunda pantalla'],
   matches: ['Partidas', 'Historial de partidas premade'], macro: ['Macro', 'Objetivos, ritmo y horarios'], settings: ['Ajustes', 'API, región y datos'],
 };
 const RF = [['all', 'Todo'], ['30', '30 días'], ['90', '90 días'], ['180', '6 meses']];
@@ -165,6 +167,7 @@ export async function render(keep) {
     else if (S.view === 'patches') html = patchesView();
     else if (S.view === 'learn') html = learnView();
     else if (S.view === 'rec') html = recView();
+    else if (S.view === 'spells') html = spellsView();
     else if (S.view === 'gym') html = gymView();
     else if (S.view === 'loldle') html = loldleView();
     else if (S.view === 'notes') html = notesView();
@@ -174,7 +177,7 @@ export async function render(keep) {
     else if (S.view === 'encyc') html = encycView(() => render(true));
     else if (!S.T.games.length) html = '<div class="empty big">No hay partidas con este filtro. Prueba con «Todas» o reduce el mínimo de premade.</div>';
     else html = S.view === 'draft' ? draft() : S.view === 'coach' ? coach() : S.view === 'plan' ? planView() : S.view === 'progress' ? progressView() : S.view === 'matches' ? matchesView() : S.view === 'board' ? boardView() : S.view === 'duel' ? duelView() : S.view === 'meta' ? meta() : V[S.view]();
-    if (S.view !== 'settings' && S.view !== 'board' && S.view !== 'duel' && S.view !== 'wrapped' && S.T.games.length) html += deepExtra(S.view);
+    if (S.view !== 'settings' && S.view !== 'board' && S.view !== 'duel' && S.view !== 'wrapped' && S.view !== 'spells' && S.T.games.length) html += deepExtra(S.view);
   } catch (e) { console.error(e); html = `<div class="empty big">Error al dibujar la vista: ${esc(e.message)}</div>`; }
   // Un <video> que se quita del DOM sigue sonando: al repintar hay que pararlo y soltarlo, o se oye el audio de un vídeo que ya no se ve
   const oldV = el.querySelector('video');
@@ -191,6 +194,7 @@ export async function render(keep) {
   if (S.view === 'wrapped') wrappedAfter(() => { if (S.view === 'wrapped') render(true); }); else closeStory();
   if (S.view === 'patches') startPatches(() => render(true));
   if (S.view === 'rec') { enterRec(); initRecView(); }
+  if (S.view === 'spells') spellsAfter(() => { if (S.view === 'spells') render(true); });
   renderDock();
   el.scrollTop = keep ? prevScroll : 0;
   if (!keep) document.body.classList.remove('scrolled');
@@ -384,7 +388,7 @@ function showSearch(q) {
 
 // ---------- eventos ----------
 // todo lo que reacciona a un clic (lo usa también el teclado)
-const CLICKABLE = '[data-view],[data-go],[data-queue],[data-range],[data-min],[data-role],[data-act],[data-toggle],[data-pick],[data-set],[data-clear],[data-use],[data-dock],[data-ck],[data-dui],[data-stage],[data-plan],[data-prog],[data-dload],[data-ddel],[data-match],[data-ml],[data-duel],[data-section],[data-learn],[data-pt],[data-rc],[data-ce],[data-mcp],[data-lm],[data-lo],[data-gym],[data-ld],[data-mm],[data-mvt],[data-cp],[data-tm],[data-nt],[data-gs],[data-wi],[data-wr]';
+const CLICKABLE = '[data-view],[data-go],[data-queue],[data-range],[data-min],[data-role],[data-act],[data-toggle],[data-pick],[data-set],[data-clear],[data-use],[data-dock],[data-ck],[data-dui],[data-stage],[data-plan],[data-prog],[data-dload],[data-ddel],[data-match],[data-ml],[data-duel],[data-section],[data-learn],[data-pt],[data-rc],[data-ce],[data-mcp],[data-lm],[data-lo],[data-gym],[data-ld],[data-mm],[data-mvt],[data-cp],[data-tm],[data-nt],[data-gs],[data-wi],[data-wr],[data-sp]';
 keyboardSupport(CLICKABLE);
 document.addEventListener('click', async (e) => {
   if (e.target.id === 'modal') return closeModal();
@@ -405,6 +409,7 @@ document.addEventListener('click', async (e) => {
   }
   else if (d.ce) { const [k, v] = d.ce.split(':'); if (k === 'tab') S.ce.tab = v; else if (k === 'sel') { S.ce.sel = +v; S.ce.error = ''; S.ce.tab = 'learn'; } else if (k === 'back') { S.ce.sel = null; S.ce.error = ''; } else if (k === 'retry') S.ce.error = ''; else if (k === 'role') S.ce.role = v; else if (k === 'otpstart') { S.otp.prog = { players: 0, total: 0, otps: 0, rows: S.otp.rows }; window.api.otpStart().then((r) => { if (!r.ok) { S.otp.prog = { error: r.message }; } else if (r.fresh) S.otp.prog = null; render(true); }); } else if (k === 'otpstop') { window.api.otpStop(); S.otp.prog = null; S.otp.state = 'idle'; } render(k === 'sel' ? false : true); }
   else if (d.wr) wrappedAction(d.wr);
+  else if (d.sp) { spellAction(d.sp).then(() => render(true)); }
   else if (d.wi) { if (d.wi.startsWith('start:')) whatifOpen(d.wi.slice(6)); else whatifAction(d.wi); }
   else if (d.rc) { recAction(d.rc, () => render(true)); }
   else if (d.learn) { S.learn = { id: d.learn }; render(true); }
@@ -498,6 +503,7 @@ document.addEventListener('click', async (e) => {
   }
 });
 
+if (window.api.onSpellMark) window.api.onSpellMark((p) => { spellMark(p); if (S.view === 'spells') render(true); });
 if (window.api.onWrappedProgress) window.api.onWrappedProgress(wrappedProgress);
 window.api.onProgress((p) => { if ($('#loading').classList.contains('on')) setLoading(true, p.msg, p.pct ?? null); });
 boot(false);
@@ -605,6 +611,7 @@ document.addEventListener('input', (e) => {
 document.addEventListener('change', (e) => {
   const t = e.target;
   if (t.dataset && t.dataset.gnote) { setGoalNote(t.dataset.gnote, t.value); return; }
+  if (t.dataset && t.dataset.spsel !== undefined) { spellSelect(+t.dataset.spsel, t.value); render(true); return; }
   if (t.dataset && t.dataset.rcfg) { recCfg(t.dataset.rcfg, t.value); return; }
   if (t.dataset && t.dataset.gymsel) { gymChange(t.dataset.gymsel, t.value); render(true); return; }
   if (t.id === 'ptSel') { selectPatch(t.value, () => render(true)); return; }

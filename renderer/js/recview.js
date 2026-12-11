@@ -1,5 +1,5 @@
 // Grabaciones: captura automática de la partida (como Ascent / Insights Capture), línea de tiempo con marcadores y notas.
-import { S, esc, champ, champByName, champLabel, mmss, ago } from './core.js';
+import { S, ROLE_NAME, esc, champ, champByName, champLabel, mmss, ago } from './core.js';
 import { diagnose } from './diagnosis.js';
 import { pickMoments } from './whatif.js';
 
@@ -104,6 +104,8 @@ function settingsPanel() {
   const caps = [0, 5, 10, 20, 30, 50, 100], capOpts = (caps.includes(c.maxGb) ? caps : [...caps, c.maxGb].sort((a, b) => a - b)).map((g) => [g, g ? g + ' GB' : 'Sin límite']);
   const fit = c.maxGb ? Math.floor(c.maxGb / per) : 0;
   return panel('Grabación automática', chip(), `<label class="bd-ck"><input type="checkbox" data-rc="toggle" ${c.enabled ? 'checked' : ''}> Grabar mis partidas automáticamente (detecta el inicio y el final solas)</label>
+    <label class="bd-ck"><input type="checkbox" data-rc="marks" ${c.marks ? 'checked' : ''}> Atajos para marcar momentos mientras juegas (solo funcionan con una grabación en marcha)</label>
+    <p class="hint"><b>Ctrl+Alt+1…5</b>: el rival de top, jungla, mid, ADC o support ha gastado <b>Flash</b> · <b>Ctrl+Alt+Mayús+1…5</b>: otro hechizo · <b>Ctrl+Alt+0</b>: revisar este momento. No sale nada en pantalla ni hay ningún temporizador durante la partida (Riot no lo permite): la marca solo aparece después, en el repaso del vídeo, con el campeón y cuándo volvía su Flash.</p>
     <div class="rc-grid">
       <label class="fld"><span>Calidad</span>${sel('recHeight', [[720, '720p'], [1080, '1080p'], [1440, '1440p']], c.height)}</label>
       <label class="fld"><span>Fotogramas</span>${sel('recFps', [[30, '30 fps'], [60, '60 fps']], c.fps)}</label>
@@ -124,12 +126,20 @@ function settingsPanel() {
     <p class="hint">Se guarda solo en tu equipo. «Del ordenador» graba todo lo que suena en él: el juego y lo que oyes de tus amigos en la call (Discord, etc.), pero no tu voz; para eso elige «+ mi micrófono». Avisa a quienes estén en la call de que grabas el audio. La partida se detecta y sus eventos se leen con la Live Client Data API oficial de Riot; mientras juegas no se muestra nada. De los demás jugadores solo se guardan los campeones. Si el vídeo sale negro, cambia «Qué se graba» a «Pantalla completa».</p>`);
 }
 
-const TYPE = { kill: ['⚔', 'Kill'], firstblood: ['✦', 'Primera sangre'], multikill: ['★', 'Multikill'], ace: ['✪', 'Ace'], dragon: ['D', 'Dragón'], herald: ['H', 'Heraldo'], baron: ['B', 'Barón'], grubs: ['L', 'Larvas'], atakhan: ['A', 'Atakhan'], turret: ['T', 'Torre'], inhib: ['I', 'Inhibidor'], end: ['⚑', 'Fin'], analysis: ['⚠', 'Análisis'], note: ['✎', 'Nota'] };
-const group = (m) => (m.type === 'analysis' ? 'ana' : m.type === 'note' ? 'note' : (m.type === 'kill' && m.rel) || m.type === 'multikill' || m.type === 'firstblood' ? 'mine' : m.type === 'kill' ? 'kills' : 'obj');
+const TYPE = { kill: ['⚔', 'Kill'], firstblood: ['✦', 'Primera sangre'], multikill: ['★', 'Multikill'], ace: ['✪', 'Ace'], dragon: ['D', 'Dragón'], herald: ['H', 'Heraldo'], baron: ['B', 'Barón'], grubs: ['L', 'Larvas'], atakhan: ['A', 'Atakhan'], turret: ['T', 'Torre'], inhib: ['I', 'Inhibidor'], end: ['⚑', 'Fin'], spell: ['✧', 'Hechizo del rival'], review: ['◆', 'Revisar'], analysis: ['⚠', 'Análisis'], note: ['✎', 'Nota'] };
+const group = (m) => (m.type === 'analysis' ? 'ana' : m.type === 'note' || m.type === 'spell' || m.type === 'review' ? 'note' : (m.type === 'kill' && m.rel) || m.type === 'multikill' || m.type === 'firstblood' ? 'mine' : m.type === 'kill' ? 'kills' : 'obj');
 
 function allMarkers(r) {
-  const out = r.markers.map((m) => ({ ...m, vt: Math.max(0, m.t - r.g0) }));
   const mt = r.matchId && S.matches.find((x) => x.id === r.matchId);
+  const out = r.markers.map((m) => {
+    const o = { ...m, vt: Math.max(0, m.t - r.g0) };
+    if (m.type === 'spell') { // con la partida enlazada se sabe qué campeón rival jugaba esa posición
+      const foe = mt && mt.enemies.find((e) => e.pos === m.foe);
+      if (foe) o.label = `${m.spell === 'flash' ? 'Flash' : 'Hechizo'} de ${champ(foe.championId).name} (${ROLE_NAME[m.foe]})`;
+      if (m.spell === 'flash') o.detail = `Vuelve a estar disponible hacia el ${mmss(o.vt + 300)} (300 s de reutilización base). ¿Había una oportunidad entonces?`;
+    }
+    return o;
+  });
   if (mt) { const D = diagnose(mt, champLabel(mt)); if (D.ok) for (const f of D.findings.slice(0, 10)) out.push({ id: 'a' + f.kind + f.t, t: f.t, vt: Math.max(0, f.t - r.g0), type: 'analysis', rel: '', good: false, label: f.title, detail: f.action }); }
   for (const n of r.notes || []) out.push({ id: n.id, t: n.t + r.g0, vt: n.t, type: 'note', rel: '', good: null, label: n.text, note: true });
   return out.sort((a, b) => a.vt - b.vt);
@@ -214,6 +224,7 @@ async function micTest() {
 export async function recAction(a, rr) {
   const R = S.rc, now = () => { const v = document.getElementById('rv'); return v ? v.currentTime : 0; };
   if (a === 'toggle') { await window.api.setConfig({ recEnabled: !(R.status && R.status.cfg ? R.status.cfg.enabled : true) }); R.msg = ''; await refresh(); }
+  else if (a === 'marks') { await window.api.setConfig({ recMarks: !(R.status && R.status.cfg ? R.status.cfg.marks : true) }); await refresh(); }
   else if (a === 'open') { window.api.recOpenDir(); return; }
   else if (a === 'pick') { const d = await window.api.recPickDir(); if (d) { await window.api.setConfig({ recDir: d }); await refresh(); } }
   else if (a === 'test') { R.msg = 'Grabando 6 segundos de esta ventana…'; rr(); const t = await window.api.recTest(); if (!t.ok) R.msg = t.message || 'No se pudo iniciar la prueba.'; else R.msg = ''; await refresh(); }
