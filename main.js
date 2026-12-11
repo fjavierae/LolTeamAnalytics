@@ -540,6 +540,15 @@ function modelFiles() {
 }
 ipcMain.handle('models:list', () => [...modelFiles().keys()]);
 ipcMain.handle('models:get', (_e, name) => { const p = modelFiles().get(String(name)); try { return p ? fs.readFileSync(p) : null; } catch { return null; } });
+// ---- música del champ select: un audio del usuario en la carpeta «musica» (no se descarga ni se distribuye) ----
+const musicFile = () => {
+  for (const d of [__dirname, udata(), process.env.PORTABLE_EXECUTABLE_DIR].filter(Boolean)) {
+    try { const f = fs.readdirSync(path.join(d, 'musica')).filter((x) => /\.(mp3|ogg|m4a|wav|flac|opus)$/i.test(x)).sort()[0]; if (f) return path.join(d, 'musica', f); } catch { /* carpeta que no existe */ }
+  }
+  return null;
+};
+ipcMain.handle('music:get', () => { const f = musicFile(); try { return f ? { name: path.basename(f), data: fs.readFileSync(f) } : null; } catch { return null; } });
+ipcMain.handle('music:dir', () => { const d = path.join(udata(), 'musica'); fs.mkdirSync(d, { recursive: true }); shell.openPath(d); return d; });
 // ---- notas de parche (sitio público de Riot) con caché en disco ----
 const PATCHES = require('./src/patches');
 const patchDir = () => { const d = path.join(udata(), 'patches'); fs.mkdirSync(d, { recursive: true }); return d; };

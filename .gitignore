@@ -9,6 +9,7 @@ config.json
 # modelos 3D locales (archivos del juego, no se distribuyen)
 personajes/
 elementos/
+musica/
 .env
 .claude/
 *.webm

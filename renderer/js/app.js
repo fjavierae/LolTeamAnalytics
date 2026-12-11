@@ -31,6 +31,7 @@ import { whatifOpen, whatifAction } from './whatif.js';
 import { endHtml, worthShowing } from './endgame.js';
 import { countUp, initTilt } from './motion.js';
 import { groupView } from './groupview.js';
+import { musicSync, musicVolume, musicTest, musicInfo } from './music.js';
 import { wrappedView, wrappedAfter, wrappedAction, wrappedProgress, closeStory, wrapYear } from './wrappedview.js';
 import { notesView, addNote, delNote, setGoalNote } from './notesview.js';
 import { encycView } from './champview.js';
@@ -219,6 +220,8 @@ async function boot(force) {
   cfg = await window.api.getConfig();
   S.sugLog = cfg.sugLog || [];
   S.cfgLcu = { hover: cfg.lcuHover !== false };
+  S.music = { ...S.music, on: cfg.musicOn !== false, vol: typeof cfg.musicVol === 'number' ? cfg.musicVol : 0.35 };
+  setTimeout(() => musicInfo().then(() => { if (S.view === 'settings') render(true); }), 3000);
   S.lcu.on = !!cfg.lcuEnabled; startLive(() => { if (S.view === 'draft') render(true); }, () => { closeStory(); if ($('#modal .endg, #modal .whatif')) closeModal(); S.view = 'draft'; S.dtab = 'now'; render(); });
   startRecorder(() => { if (S.view === 'rec') render(true); render(true); });
   refreshRec().then(() => nav()).catch(() => {}); // estado de la grabación para el interruptor del menú
@@ -496,6 +499,9 @@ document.addEventListener('click', async (e) => {
   else if (d.act === 'sim-stop') { stopSim(); }
   else if (d.act === 'voice-test') { const ok = speak('Hola, soy tu coach. Para top te sugiero Ornn: encaja con vuestro plan de engage y lo dominas. Evita a Jax contra esta composición.'); if (!ok) notice = { kind: 'warn', text: 'Este equipo no tiene voces de texto a voz instaladas.' }; }
   else if (d.act === 'lcu-hover') { cfg.lcuHover = cfg.lcuHover === false; S.cfgLcu = { hover: cfg.lcuHover }; window.api.setConfig({ lcuHover: cfg.lcuHover }); }
+  else if (d.act === 'music-toggle') { S.music.on = !S.music.on; cfg.musicOn = S.music.on; window.api.setConfig({ musicOn: S.music.on }); musicSync(S.lcu.state === 'select'); }
+  else if (d.act === 'music-test') { const ok = await musicTest(); notice = ok ? null : { kind: 'warn', text: 'No hay ningún audio en la carpeta «musica».' }; }
+  else if (d.act === 'music-dir') { await window.api.musicDir(); }
   else if (d.act === 'lcu-toggle') { S.lcu.on = !S.lcu.on; S.lcu.last = ''; S.lcu.state = 'off'; cfg.lcuEnabled = S.lcu.on; window.api.setConfig({ lcuEnabled: S.lcu.on }); }
   else if (d.act === 'devkey') window.api.open('https://developer.riotgames.com/');
   else if (d.act === 'demo') { S.demo = true; const dm = makeDemo(); S.profiles = dm.profiles; S.matches = dm.matches; prepare(); compute(); S.C = computeCoach(); S.tl = { done: 0, total: 0, running: false }; await accents(); notice = { kind: 'info', text: '<b>Modo DEMO.</b> Estás viendo datos sintéticos.' }; S.view = 'overview'; render(); }
@@ -611,6 +617,7 @@ document.addEventListener('input', (e) => {
 });
 document.addEventListener('change', (e) => {
   const t = e.target;
+  if (t.dataset && t.dataset.music === 'vol') { const v = +t.value; cfg.musicVol = v; window.api.setConfig({ musicVol: v }); musicVolume(v); return; }
   if (t.dataset && t.dataset.gnote) { setGoalNote(t.dataset.gnote, t.value); return; }
   if (t.dataset && t.dataset.rcfg) { recCfg(t.dataset.rcfg, t.value); return; }
   if (t.dataset && t.dataset.gymsel) { gymChange(t.dataset.gymsel, t.value); render(true); return; }

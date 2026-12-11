@@ -62,6 +62,8 @@ contextBridge.exposeInMainWorld('api', {
   lcuAction: (req) => ipcRenderer.invoke('lcu:action', req),
   modelList: () => ipcRenderer.invoke('models:list'),
   modelGet: (name) => ipcRenderer.invoke('models:get', name),
+  musicGet: () => ipcRenderer.invoke('music:get'),
+  musicDir: () => ipcRenderer.invoke('music:dir'),
   open: (u) => ipcRenderer.invoke('open', u),
   onProgress: (cb) => ipcRenderer.on('progress', (_e, p) => cb(p)),
 });

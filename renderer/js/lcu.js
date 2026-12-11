@@ -1,4 +1,5 @@
 // Champ select en vivo (opcional, desactivado por defecto): vuelca lo que el cliente muestra en el constructor de draft.
+import { musicSync } from './music.js';
 import { S, ROLES } from './core.js';
 import { ensureDraft, saveDraft } from './draft.js';
 import { champ } from './core.js';
@@ -118,6 +119,7 @@ export function clearDraft() {
 export function applyState(r) {
   const was = S.lcu.state;
   S.lcu.state = r.state;
+  musicSync(r.state === 'select'); // música de fondo mientras dura el champ select
   if (S.lcu.sim && S.lcu.sim.on) S.lcu.endsAt = r.state === 'select' ? Date.now() + 30000 : 0;
   S.lcu.ph = r.state === 'select' ? r.ph || null : null;
   if (r.state === 'select') {
@@ -215,6 +217,7 @@ export function stopSim() {
   if (simTimer) clearInterval(simTimer); simTimer = null;
   if (S.lcu.sim) S.lcu.sim.on = false;
   S.lcu.last = ''; S.lcu.state = 'idle';
+  musicSync(false);
   if (was) { clearDraft(); liveRerender(); } // al parar la simulación el draft vuelve a vacío
 }
 export const liveBadge = () => {
