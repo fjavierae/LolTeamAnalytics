@@ -39,6 +39,8 @@ contextBridge.exposeInMainWorld('api', {
   recFinalize: (id, meta) => ipcRenderer.invoke('rec:finalize', id, meta),
   recSetNotes: (id, notes) => ipcRenderer.invoke('rec:setNotes', id, notes),
   recSet: (id, patch) => ipcRenderer.invoke('rec:set', id, patch),
+  recPruneCheck: (patch) => ipcRenderer.invoke('rec:pruneCheck', patch),
+  recPrune: () => ipcRenderer.invoke('rec:prune'),
   recDelete: (id) => ipcRenderer.invoke('rec:delete', id),
   recOpenDir: () => ipcRenderer.invoke('rec:openDir'),
   recPickDir: () => ipcRenderer.invoke('rec:pickDir'),

@@ -2975,3 +2975,14 @@ body.v-board:has(#dock:not(.off)) .mp{height:calc(100vh - 164px);min-height:540p
 #wr-story .wr-ctrl{display:flex;gap:10px}
 @keyframes wrBar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @keyframes wrIn{from{opacity:0;transform:scale(.94) translateY(18px)}}
+/* ---------- partidas individuales ---------- */
+.sg-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.sg-c{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:12px 14px;text-align:left;background:var(--card-bg);border:var(--card-bd);color:var(--text);cursor:pointer;transition:border-color .15s,transform .15s}
+.sg-c:hover{transform:translateY(-2px);border-color:var(--gold)}
+.sg-c.on{border-color:var(--gold2);box-shadow:inset 0 0 0 1px var(--gold2)}
+.sg-c b{font:700 13px var(--body);letter-spacing:.04em}
+.sg-c small{color:var(--mut);font-size:11px}
+.sg-wr{font:800 26px var(--disp,var(--body))}
+.sg-f{display:flex;gap:3px;margin-top:4px}
+.sg-f i{width:9px;height:9px;border-radius:2px;background:var(--loss)}
+.sg-f i.w{background:var(--win)}

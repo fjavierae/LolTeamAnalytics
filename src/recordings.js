@@ -17,6 +17,25 @@ function oldRecordings(list, days, now = Date.now()) {
   return list.filter((r) => r.startedAt < cut && !r.keep && !(r.notes && r.notes.length));
 }
 
+// Qué borrar para respetar «conservar N días» y «ocupar como mucho N bytes» (0 = sin límite).
+// Primero lo que pasa de días; luego, las más antiguas hasta entrar en el límite. Nunca lo marcado «conservar», lo que tiene notas
+// ni la grabación más reciente. `over` es lo que seguiría sobrando por esa causa.
+function planPrune(list, { days = 0, maxBytes = 0, now = Date.now() } = {}) {
+  const locked = (r) => r.keep || (r.notes && r.notes.length);
+  const drop = new Set(oldRecordings(list, days, now));
+  const left = list.filter((r) => !drop.has(r));
+  let total = left.reduce((s, r) => s + (r.size || 0), 0);
+  if (maxBytes > 0 && total > maxBytes) {
+    const newest = left.reduce((b, r) => (!b || r.startedAt > b.startedAt ? r : b), null);
+    for (const r of [...left].sort((a, b) => a.startedAt - b.startedAt)) {
+      if (total <= maxBytes) break;
+      if (locked(r) || r === newest) continue;
+      drop.add(r); total -= r.size || 0;
+    }
+  }
+  return { drop: [...drop], total, over: maxBytes > 0 ? Math.max(0, total - maxBytes) : 0 };
+}
+
 // Cabecera HTTP Range → { start, end } o null si no es válida
 function parseRange(header, size) {
   const m = /^bytes=(\d*)-(\d*)$/.exec(String(header || '').trim());
@@ -27,4 +46,4 @@ function parseRange(header, size) {
   return { start, end };
 }
 
-module.exports = { loadIndex, saveIndex, newId, validId, oldRecordings, parseRange };
+module.exports = { loadIndex, saveIndex, newId, validId, oldRecordings, planPrune, parseRange };

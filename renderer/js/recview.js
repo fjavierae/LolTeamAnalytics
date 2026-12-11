@@ -100,19 +100,23 @@ function settingsPanel() {
   const st = S.rc.status, c = st && st.cfg;
   if (!c) return panel('Grabación automática', '', '<div class="empty">Cargando…</div>');
   const sel = (k, opts, val) => `<select data-rcfg="${k}">${opts.map(([v, l]) => `<option value="${v}" ${String(val) === String(v) ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
-  const est = (c.mbps * 0.125 * 35 * 60 / 1000).toFixed(1);
+  const per = (c.mbps * 0.125 + (c.audio === 'off' ? 0 : 0.016)) * 35 * 60 / 1000, est = per.toFixed(1); // MB/s × segundos de una partida media
+  const caps = [0, 5, 10, 20, 30, 50, 100], capOpts = (caps.includes(c.maxGb) ? caps : [...caps, c.maxGb].sort((a, b) => a - b)).map((g) => [g, g ? g + ' GB' : 'Sin límite']);
+  const fit = c.maxGb ? Math.floor(c.maxGb / per) : 0;
   return panel('Grabación automática', chip(), `<label class="bd-ck"><input type="checkbox" data-rc="toggle" ${c.enabled ? 'checked' : ''}> Grabar mis partidas automáticamente (detecta el inicio y el final solas)</label>
     <div class="rc-grid">
       <label class="fld"><span>Calidad</span>${sel('recHeight', [[720, '720p'], [1080, '1080p'], [1440, '1440p']], c.height)}</label>
       <label class="fld"><span>Fotogramas</span>${sel('recFps', [[30, '30 fps'], [60, '60 fps']], c.fps)}</label>
-      <label class="fld"><span>Bitrate</span>${sel('recMbps', [[2, '2 Mb/s'], [4, '4 Mb/s'], [6, '6 Mb/s'], [8, '8 Mb/s'], [12, '12 Mb/s']], c.mbps)}</label>
+      <label class="fld"><span>Bitrate</span>${sel('recMbps', [[1, '1 Mb/s (muy ligero)'], [2, '2 Mb/s (ligero)'], [3, '3 Mb/s'], [4, '4 Mb/s'], [6, '6 Mb/s'], [8, '8 Mb/s'], [12, '12 Mb/s']], c.mbps)}</label>
       <label class="fld"><span>Qué se graba</span>${sel('recSource', [['window', 'Ventana del juego (o pantalla si no se encuentra)'], ['screen', 'Pantalla completa']], c.source)}</label>
       <label class="fld"><span>Sonido</span>${sel('recAudio', [['system', 'Del ordenador (juego y calls)'], ['mic', 'Del ordenador + mi micrófono'], ['off', 'Sin sonido']], c.audio)}</label>
       <label class="fld"><span>Micrófono</span><select data-rcfg="recMicId"><option value="" ${!c.micId ? 'selected' : ''}>El predeterminado de Windows</option>${(S.rc.mics || []).filter((m) => !/^Predeterminado/.test(m.label)).map((m) => `<option value="${esc(m.id)}" ${c.micId === m.id ? 'selected' : ''}>${esc(m.label)}</option>`).join('')}</select></label>
       <label class="fld"><span>Volumen del micrófono</span>${sel('recMicGain', [[1, 'Normal'], [1.5, 'Alto (recomendado)'], [2, 'Muy alto'], [3, 'Máximo']], c.micGain)}</label>
-      <label class="fld"><span>Conservar</span>${sel('recKeepDays', [[0, 'Siempre'], [14, '14 días'], [30, '30 días'], [60, '60 días'], [90, '90 días']], c.keepDays)}</label>
+      <label class="fld"><span>Borrar las que pasen de</span>${sel('recKeepDays', [[0, 'Nunca por antigüedad'], [7, '7 días'], [14, '14 días'], [30, '30 días'], [60, '60 días'], [90, '90 días']], c.keepDays)}</label>
+      <label class="fld"><span>Espacio máximo de la carpeta</span>${sel('recMaxGb', capOpts, c.maxGb)}</label>
     </div>
-    <p class="hint">≈ ${est} GB por partida de 35 min · ${st.count} grabaciones, ${GB(st.bytes)} en total. No se borra nunca lo que tenga notas o esté marcado como «conservar».</p>
+    <p class="hint">≈ ${est} GB por partida de 35 min${fit ? ` (con tu límite caben unas ${fit})` : ''} · ${st.count} grabaciones, ${GB(st.bytes)} en total. Al pasar el límite de días o de espacio se borran primero las más antiguas; nunca la última grabada, ni lo que tenga notas o esté marcado como «conservar». Para que pesen menos, baja el bitrate o la calidad.</p>
+    ${st.over > 0 ? `<p class="hint"><b>Pasas el límite en ${GB(st.over)}:</b> lo que sobra está marcado «conservar» o tiene notas, y eso no se borra solo.</p>` : ''}
     <p class="hint"><b>Carpeta:</b> ${esc(c.dir)}</p>
     <div class="btns"><button class="btn" data-rc="open">Abrir carpeta</button><button class="btn" data-rc="pick">Cambiar carpeta</button><button class="btn" data-rc="test">Probar captura (6 s)</button><button class="btn" data-rc="mictest">Probar micrófono</button></div>
     <div id="micmeter" class="micm" style="display:none"><div class="micm-b"><i></i></div><small></small></div>
@@ -225,5 +229,10 @@ export async function recAction(a, rr) {
   else if (a.startsWith('del:')) { if (window.confirm('¿Borrar esta grabación y su archivo de vídeo?')) { await window.api.recDelete(a.slice(4)); R.sel = ''; await refresh(); } }
   rr();
 }
-export async function recCfg(key, value) { await window.api.setConfig({ [key]: key === 'recSource' ? (value === 'screen' ? 'screen' : 'window') : key === 'recMicId' ? String(value || '') : key === 'recAudio' ? (['off', 'system', 'mic'].includes(value) ? value : 'system') : (+value || 0) }); await refresh(); rerender(); }
+export async function recCfg(key, value) {
+  if ((key === 'recKeepDays' || key === 'recMaxGb') && window.api.recPruneCheck) {
+    const q = await window.api.recPruneCheck({ [key]: +value || 0 }).catch(() => null);
+    if (q && q.n && !window.confirm(`Con este ajuste se borrarán ${q.n} grabaciones antiguas (${GB(q.bytes)}). No se tocan las marcadas «conservar» ni las que tienen notas. ¿Seguir?`)) { await refresh(); rerender(); return; }
+  }
+  await window.api.setConfig({ [key]: key === 'recSource' ? (value === 'screen' ? 'screen' : 'window') : key === 'recMicId' ? String(value || '') : key === 'recAudio' ? (['off', 'system', 'mic'].includes(value) ? value : 'system') : (+value || 0) }); if ((key === 'recKeepDays' || key === 'recMaxGb') && window.api.recPrune) await window.api.recPrune(); await refresh(); rerender(); }
 export { champ };

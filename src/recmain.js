@@ -18,7 +18,7 @@ function init({ app, ipcMain, desktopCapturer, protocol, getWin, loadConfig, she
     const c = loadConfig();
     return {
       enabled: !!c.recEnabled, dir: c.recDir || defDir(), fps: [30, 60].includes(c.recFps) ? c.recFps : 30, height: [720, 1080, 1440].includes(c.recHeight) ? c.recHeight : 1080,
-      mbps: Math.min(20, Math.max(2, +c.recMbps || 4)), keepDays: Math.max(0, +c.recKeepDays || 0), source: c.recSource === 'screen' ? 'screen' : 'window', micId: typeof c.recMicId === 'string' ? c.recMicId.slice(0, 200) : '', micGain: [1, 1.5, 2, 3].includes(+c.recMicGain) ? +c.recMicGain : 1.5, audio: ['off', 'system', 'mic'].includes(c.recAudio) ? c.recAudio : 'mic', // por defecto: sonido del ordenador + tu micrófono
+      mbps: Math.min(20, Math.max(1, +c.recMbps || 4)), keepDays: Math.max(0, +c.recKeepDays || 0), maxGb: Math.min(5000, Math.max(0, +c.recMaxGb || 0)), source: c.recSource === 'screen' ? 'screen' : 'window', micId: typeof c.recMicId === 'string' ? c.recMicId.slice(0, 200) : '', micGain: [1, 1.5, 2, 3].includes(+c.recMicGain) ? +c.recMicGain : 1.5, audio: ['off', 'system', 'mic'].includes(c.recAudio) ? c.recAudio : 'mic', // por defecto: sonido del ordenador + tu micrófono
     };
   };
   let list = R.loadIndex(idxFile());
@@ -76,14 +76,20 @@ function init({ app, ipcMain, desktopCapturer, protocol, getWin, loadConfig, she
           audio: String((meta && meta.audio) || 'sin audio').slice(0, 30), audioNote: String((meta && meta.audioNote) || '').slice(0, 300),
         };
         list.unshift(entry);
-        const drop = R.oldRecordings(list, s.cfg.keepDays);
-        for (const d of drop) { try { fs.unlinkSync(d.file); } catch { /* ya borrado */ } }
-        if (drop.length) list = list.filter((x) => !drop.includes(x));
+        prune();
         persist();
         send('rec-done', { id: entry.id });
         resolve(entry);
       });
     });
+  }
+
+  // Borra lo que sobra por días o por espacio (ver planPrune). Si un archivo no se puede borrar (en uso), se deja y se reintenta otro día.
+  function prune() {
+    const c = cfg(), plan = R.planPrune(list, { days: c.keepDays, maxBytes: c.maxGb * 1e9 });
+    const gone = plan.drop.filter((d) => { try { fs.unlinkSync(d.file); return true; } catch (e) { return e.code === 'ENOENT'; } });
+    if (gone.length) { list = list.filter((x) => !gone.includes(x)); persist(); }
+    return { n: gone.length, bytes: gone.reduce((s, d) => s + (d.size || 0), 0) };
   }
 
   async function tick() {
@@ -113,11 +119,21 @@ function init({ app, ipcMain, desktopCapturer, protocol, getWin, loadConfig, she
     } else if (state.phase !== 'error') state = { phase: c.enabled ? 'waiting' : 'off' };
     if (S && S.endAt && Date.now() >= S.endAt) stop();
   }
-  if (!process.env.LTA_SHOT) setInterval(() => { tick().catch(() => {}); }, 2500); // en las capturas de prueba nunca se graba
+  if (!process.env.LTA_SHOT) { // en las capturas de prueba nunca se graba ni se borra (comparten el índice del perfil real)
+    setInterval(() => { tick().catch(() => {}); }, 2500);
+    setTimeout(prune, 10000); setInterval(prune, 6 * 3600e3);
+  }
 
   // ---- IPC ----
   ipcMain.handle('rec:skipGame', (_e, v) => { skipGame = !!v; if (!v && !skipping) skipping = false; return skipGame; });
-  ipcMain.handle('rec:status', () => ({ skipGame, state, cfg: cfg(), count: list.length, bytes: list.reduce((s, r) => s + (r.size || 0), 0) }));
+  ipcMain.handle('rec:status', () => { const c = cfg(); return { skipGame, state, cfg: c, count: list.length, bytes: list.reduce((s, r) => s + (r.size || 0), 0), over: R.planPrune(list, { days: c.keepDays, maxBytes: c.maxGb * 1e9 }).over }; });
+  // qué se borraría con otro ajuste (para pedir confirmación antes de guardarlo) y borrado real
+  ipcMain.handle('rec:pruneCheck', (_e, p) => {
+    const c = cfg(), v = (k, d) => (p && p[k] !== undefined ? Math.max(0, +p[k] || 0) : d);
+    const plan = R.planPrune(list, { days: v('recKeepDays', c.keepDays), maxBytes: v('recMaxGb', c.maxGb) * 1e9 });
+    return { n: plan.drop.length, bytes: plan.drop.reduce((s, d) => s + (d.size || 0), 0) };
+  });
+  ipcMain.handle('rec:prune', () => prune());
   ipcMain.handle('rec:list', () => list);
   ipcMain.on('rec:chunk', (_e, id, buf) => { if (S && S.id === id) S.stream.write(Buffer.from(buf)); });
   ipcMain.handle('rec:finalize', (_e, id, meta) => finalize(id, meta || {}).then((e) => (e ? e.id : null)));

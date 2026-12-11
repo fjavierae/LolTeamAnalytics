@@ -26,7 +26,7 @@ function analyze(m) {
   A.name = (i) => { const x = memberOf(i); return x ? pname(x.pi) : (P[i].name || 'Rival'); };
   A.label = (i) => `${champ(P[i].championId).name}${memberOf(i) ? ' (' + A.name(i) + ')' : ''}`;
   const tl = m.tl && m.tl.g && m.tl.g.length > 3 ? m.tl : null;
-  A.tl = tl;
+  A.tl = tl; A.lane = {}; A.kills = []; A.ourDeaths = []; A.theirDeaths = []; A.mon = []; A.bld = []; A.fights = []; // sin línea temporal solo hay estadísticas
   if (!tl) return A;
 
   A.diff = tl.g.map((r) => sum(A.ours, (i) => r[i]) - sum(A.theirs, (i) => r[i]));
@@ -124,7 +124,7 @@ function moments(A) {
 // ---------- veredicto del coach ----------
 function verdict(A) {
   const m = A.m;
-  if (!A.tl) return { mood: 'think', text: 'Esta partida no tiene línea temporal (solo se descarga para partidas con 2 o más del equipo), así que te enseño las estadísticas y mis comentarios sobre cada jugador.' };
+  if (!A.tl) return { mood: 'think', text: 'Esta partida no tiene línea temporal (solo se descarga para tus partidas y las de 2 o más del equipo), así que te enseño las estadísticas y mis comentarios sobre cada jugador.' };
   const early = A.ourDeaths.filter((k) => k[0] < 600).length;
   if (!m.win && A.peak >= 3000) return { mood: 'cry', text: `¡Ay, esta duele! Ibais <b>+${Math.round(A.peak).toLocaleString('es-ES')}</b> de oro al minuto ${A.peakMin} y se perdió por <b>${A.throwCause}</b>. Es la partida perfecta para revisar: mira cómo se encadenó lo que pasó después del pico.` };
   if (!m.win && A.diff[Math.min(15, A.diff.length - 1)] <= -3000) return { mood: 'think', text: `Partida cuesta arriba: a los 15 min ya ibais <b>${Math.round(A.diff[15]).toLocaleString('es-ES')}</b>${early >= 2 ? ` y con <b>${early}</b> muertes antes del 10` : ''}. El problema nació en la fase de líneas; mira cómo se perdió la ventaja inicial.` };
@@ -230,7 +230,7 @@ export function matchModal(id) {
   const ph = (t, b, c = '') => `<section class="mv-sec ${c}"><h4>${t}</h4>${b}</section>`;
   const tiles = [
     ['Resultado', `<span class="${m.win ? 'up' : 'dn'}">${m.win ? 'Victoria' : 'Derrota'}</span>`], ['Duración', mmss(m.dur)], ['Cola', QUEUES[m.queue] || 'Partida'], ['Lado', m.us === 100 ? 'Azul' : 'Rojo'],
-    ['Premade', m.n + ' jugadores'], ['Parche', esc(m.version || '–')],
+    ['Premade', m.n === 1 ? 'Jugó solo' : m.n + ' jugadores'], ['Parche', esc(m.version || '–')],
     ...(A.tl ? [['Mejor momento', `${sg(A.peak)} <small>min ${A.peakMin}</small>`], ['Peor momento', `${sg(A.trough)} <small>min ${A.troughMin}</small>`]] : []),
   ].map(([l, v]) => `<div class="tile"><small>${l}</small><b>${v}</b></div>`).join('');
   const mom = A.tl ? moments(A) : [];
