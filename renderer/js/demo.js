@@ -102,6 +102,14 @@ export function makeDemo() {
     };
   });
 
+  // fotos del rango de las últimas semanas (en la app real las va guardando cada sincronización)
+  const TI = ['IRON', 'BRONZE', 'SILVER', 'GOLD', 'PLATINUM', 'EMERALD', 'DIAMOND'], DV = ['IV', 'III', 'II', 'I'];
+  profiles.forEach((p) => {
+    const s = p.ranks[0], end = TI.indexOf(s.tier) * 400 + DV.indexOf(s.rank) * 100 + s.lp;
+    let v = end; const pts = [];
+    for (let k = 0; k < 14; k++) { pts.unshift(v); v = Math.max(0, v - Math.round((R() - 0.42) * 60)); }
+    p.lpHist = pts.map((x, k) => ({ t: Date.now() - (13 - k) * 5 * 864e5, queue: 'RANKED_SOLO_5x5', tier: TI[Math.floor(x / 400)], rank: DV[Math.floor((x % 400) / 100)], lp: x % 100 }));
+  });
   const now = Date.now(), matches = [];
   let id = 7000000000;
   const mkParticipant = (puuid, name, tag, role, ch, teamId, win, mins, tk) => {

@@ -3006,3 +3006,33 @@ body.v-board:has(#dock:not(.off)) .mp{height:calc(100vh - 164px);min-height:540p
 /* mientras se descargan partidas en segundo plano, una línea dorada recorre el borde superior */
 body.syncing::before{content:'';position:fixed;top:0;left:0;right:0;height:2px;z-index:300;pointer-events:none;background:linear-gradient(90deg,transparent,var(--gold2),transparent);background-size:40% 100%;background-repeat:no-repeat;animation:syncRun 1.4s linear infinite}
 @keyframes syncRun{from{background-position:-40% 0}to{background-position:140% 0}}
+/* ---------- grupo: noches, sinergias y LP ---------- */
+.gp-tiles .tile b{font-size:19px}
+.gp-heat{width:100%;border-collapse:separate;border-spacing:3px;table-layout:fixed}
+.gp-heat th{font:600 11px var(--body);color:var(--mut);text-align:center;padding:2px}
+.gp-cell{text-align:center;padding:6px 2px;border-radius:3px;background:rgba(200,170,110,.05);font-size:12px}
+.gp-cell b{display:block;font-size:13px}
+.gp-cell small{display:block;font-size:10px;color:var(--mut)}
+.gp-self{background:repeating-linear-gradient(45deg,transparent 0 5px,rgba(200,170,110,.08) 5px 6px);border-radius:3px}
+.gp-mat th .pimg{margin:auto}
+.gp-len{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.gp-len small{display:block;color:var(--mut);font-size:11px}
+.gp-len b{font-size:20px}
+.gp-len em{display:block;font-style:normal;font-size:10px;color:var(--mut)}
+.gp-advice{margin-top:14px;padding:10px 14px;border-left:3px solid var(--gold);background:rgba(200,170,110,.08);font-size:13.5px;line-height:1.55}
+.gp-night small{display:block;color:var(--mut);font-size:11px}
+.gp-d{text-transform:capitalize;min-width:0!important;text-align:left!important}
+.gp-dots{display:flex;gap:3px}
+.gp-dots i{width:9px;height:9px;border-radius:50%;background:var(--loss)}
+.gp-dots i.w{background:var(--win)}
+.gp-cards{display:grid;gap:10px;align-content:start}
+.gp-card{padding:8px 12px;border:1px solid rgba(200,170,110,.18);background:rgba(1,10,19,.4)}
+.gp-ch{display:flex;align-items:center;gap:8px;padding-bottom:4px}
+.gp-ch small{color:var(--mut)}
+.gp-card .hrow small{display:block;font-size:10.5px;color:var(--mut)}
+.gp-lphead{display:flex;gap:30px;margin:12px 0 2px}
+.gp-lphead small,.gp-pace small{display:block;color:var(--mut);font-size:11px}
+.gp-lphead b{font-size:20px}
+.gp-pace{display:flex;gap:30px;align-items:center;margin-top:8px;flex-wrap:wrap}
+.gp-pace b{font-size:20px}
+.gp-eta{flex:1;min-width:220px;font-size:13.5px;line-height:1.5}

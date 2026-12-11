@@ -104,6 +104,22 @@ export function trendChart(labels, values, games, show) {
   }), 250);
 }
 
+// LP a lo largo del tiempo: línea continua con las fotos reales y discontinua con la parte estimada
+export function lpChart(points, label, ticks) {
+  const real = points.filter((p) => p.real), est = points.filter((p) => !p.real);
+  const join = est.length && real.length ? [est[est.length - 1], real[0]] : [];
+  const ser = (name, arr, dashed) => ({ name, type: 'line', data: arr.map((p) => [p.t, Math.round(p.v)]), symbol: dashed ? 'none' : 'circle', symbolSize: 7, smooth: false, lineStyle: { width: 2, color: dashed ? MUT : GOLD, type: dashed ? 'dashed' : 'solid' }, itemStyle: { color: GOLD }, areaStyle: dashed ? undefined : { color: fade(GOLD), origin: 'start' } });
+  const series = [ser('Estimado', est, true), ser('Real', real, false)];
+  if (join.length) series.push({ type: 'line', data: join.map((p) => [p.t, Math.round(p.v)]), symbol: 'none', lineStyle: { width: 2, color: MUT, type: 'dashed' }, tooltip: { show: false } });
+  return chart(base({
+    grid: { left: 92, right: 18, top: 16, bottom: 28 },
+    tooltip: { trigger: 'axis', backgroundColor: '#010a13', borderColor: GOLD, textStyle: { color: TXT, fontSize: 12 }, formatter: (l) => { const x = l.find((q) => q.seriesName); if (!x) return ''; return `${new Date(x.value[0]).toLocaleDateString('es-ES')}<br><b>${label(x.value[1])}</b>${x.seriesName === 'Estimado' ? ' <span style="color:#8f8b80">(estimado)</span>' : ''}`; } },
+    xAxis: axis({ type: 'time', splitLine: { show: false } }),
+    yAxis: axis({ type: 'value', scale: true, interval: 100, axisLabel: { color: MUT, fontSize: 11, formatter: (v) => ticks(v) } }),
+    series,
+  }), 260);
+}
+
 export function sizeChart(sizes) {
   return gems(sizes.map((s) => ({ ...s, label: `${s.n} del grupo` })));
 }

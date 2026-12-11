@@ -30,6 +30,7 @@ import { keyboardSupport } from './keyboard.js';
 import { whatifOpen, whatifAction } from './whatif.js';
 import { endHtml, worthShowing } from './endgame.js';
 import { countUp, initTilt } from './motion.js';
+import { groupView } from './groupview.js';
 import { wrappedView, wrappedAfter, wrappedAction, wrappedProgress, closeStory, wrapYear } from './wrappedview.js';
 import { notesView, addNote, delNote, setGoalNote } from './notesview.js';
 import { encycView } from './champview.js';
@@ -54,7 +55,7 @@ let notice = null; // {kind, text}
 
 // Estructura de la app: secciones (menú lateral) y subsecciones (pestañas de arriba). Cada vista conserva su id.
 const SECTIONS = [
-  { id: 'home', label: 'Inicio', icon: 'grid', tabs: [['overview', 'Resumen'], ['progress', 'Progreso'], ['synergy', 'Sinergias'], ['macro', 'Macro'], ['wrapped', `Wrapped ${wrapYear()}`]] },
+  { id: 'home', label: 'Inicio', icon: 'grid', tabs: [['overview', 'Resumen'], ['progress', 'Progreso'], ['synergy', 'Sinergias'], ['group', 'Grupo'], ['macro', 'Macro'], ['wrapped', `Wrapped ${wrapYear()}`]] },
   { id: 'play', label: 'Draft', icon: 'swords', tabs: [['draft', 'Draft en vivo'], ['duel', 'Duelo contra IA']] },
   { id: 'squad', label: 'Equipo', icon: 'users', tabs: [['players', 'Jugadores'], ['team', 'Tier list'], ['comps', 'Composiciones'], ['champions', 'Tus campeones']] },
   { id: 'bible', label: 'Campeones', icon: 'skull', tabs: [['encyc', 'Enciclopedia'], ['meta', 'Meta pro'], ['patches', 'Parches']] },
@@ -63,7 +64,7 @@ const SECTIONS = [
   { id: 'train', label: 'Entrenar', icon: 'star', tabs: [['gym', 'Minijuegos'], ['loldle', 'LoLdle'], ['learn', 'Guía de comps'], ['coach', 'Coach'], ['plan', 'Mi plan'], ['notes', 'Cuaderno']] },
   { id: 'settings', label: 'Ajustes', icon: 'sliders', tabs: [['settings', 'Ajustes']] },
 ];
-const NAV_ICON = { loldle: 'star', gym: 'target', team: 'users', draft: 'swords', duel: 'target', rec: 'eye', coach: 'user', plan: 'list', notes: 'calendar', overview: 'grid', matches: 'clock', players: 'users', progress: 'bars', board: 'map', synergy: 'link', macro: 'tower', meta: 'flame', patches: 'refresh', encyc: 'skull', champions: 'star', learn: 'target', settings: 'sliders' };
+const NAV_ICON = { loldle: 'star', gym: 'target', team: 'users', draft: 'swords', duel: 'target', rec: 'eye', coach: 'user', plan: 'list', notes: 'calendar', overview: 'grid', matches: 'clock', players: 'users', progress: 'bars', board: 'map', synergy: 'link', group: 'users', macro: 'tower', meta: 'flame', patches: 'refresh', encyc: 'skull', champions: 'star', learn: 'target', settings: 'sliders' };
 const sectionOf = (v) => SECTIONS.find((x) => x.tabs.some((t) => t[0] === v)) || SECTIONS[0];
 S.sub = S.sub || {};
 const TITLES = {
@@ -75,6 +76,7 @@ const TITLES = {
   team: ['Equipo', 'Tier list de comodidad de cada jugador, flex y cómo ampliar la champion pool'],
   comps: ['Composiciones', 'Drafts y posiciones recomendados según la champion pool de los cinco'],
   notes: ['Cuaderno', 'Tus notas de entrenamiento, partidas y grabaciones en un solo sitio'], encyc: ['Enciclopedia', 'Aprende cada campeón: habilidades, build, matchups, composición y parches'], rec: ['Grabaciones', 'Graba tus partidas automáticamente y revísalas con los momentos importantes'], patches: ['Parches', 'Notas oficiales de Riot y cómo afectan a vuestros campeones'], learn: ['Aprender', 'Composiciones: cómo se juegan, contra qué pierden y cómo se contrarrestan'],
+  group: ['Grupo', 'Noches de juego, sinergias entre vosotros y evolución de LP'],
   wrapped: ['Wrapped', 'Vuestro año en la Grieta, en imágenes para subir a historias'],
   matches: ['Partidas', 'Historial de partidas premade'], macro: ['Macro', 'Objetivos, ritmo y horarios'], settings: ['Ajustes', 'API, región y datos'],
 };
@@ -113,7 +115,7 @@ function nav() {
 }
 
 // Filtros visibles solo donde afectan a los datos de la pestaña
-const FILTER_QUEUE = ['overview', 'progress', 'coach', 'players', 'synergy', 'champions', 'draft', 'comps', 'matches', 'macro'];
+const FILTER_QUEUE = ['overview', 'progress', 'group', 'coach', 'players', 'synergy', 'champions', 'draft', 'comps', 'matches', 'macro'];
 const FILTER_MIN = ['overview', 'coach', 'matches', 'macro'];
 const HERO = { home: 'Garen', squad: 'Braum', bible: 'Ryze', games: 'Draven', maps: 'Teemo', train: 'LeeSin', settings: 'Heimerdinger' };
 // la cabecera con arte se encoge al bajar para dejar sitio (solo si hay recorrido de sobra, para que no parpadee)
@@ -174,7 +176,7 @@ export async function render(keep) {
     else if (S.view === 'comps') html = compsView();
     else if (S.view === 'encyc') html = encycView(() => render(true));
     else if (!S.T.games.length) html = '<div class="empty big">No hay partidas con este filtro. Prueba con «Todas» o reduce el mínimo de premade.</div>';
-    else html = S.view === 'draft' ? draft() : S.view === 'coach' ? coach() : S.view === 'plan' ? planView() : S.view === 'progress' ? progressView() : S.view === 'matches' ? matchesView() : S.view === 'board' ? boardView() : S.view === 'duel' ? duelView() : S.view === 'meta' ? meta() : V[S.view]();
+    else html = S.view === 'draft' ? draft() : S.view === 'coach' ? coach() : S.view === 'plan' ? planView() : S.view === 'progress' ? progressView() : S.view === 'group' ? groupView() : S.view === 'matches' ? matchesView() : S.view === 'board' ? boardView() : S.view === 'duel' ? duelView() : S.view === 'meta' ? meta() : V[S.view]();
     if (S.view !== 'settings' && S.view !== 'board' && S.view !== 'duel' && S.view !== 'wrapped' && S.T.games.length) html += deepExtra(S.view);
   } catch (e) { console.error(e); html = `<div class="empty big">Error al dibujar la vista: ${esc(e.message)}</div>`; }
   // Un <video> que se quita del DOM sigue sonando: al repintar hay que pararlo y soltarlo, o se oye el audio de un vídeo que ya no se ve
@@ -430,7 +432,7 @@ document.addEventListener('click', async (e) => {
   else if (d.duel) duelAction(d.duel);
   else if (d.ml) { mlAction(d.ml); render(true); }
   else if (d.match) { const m = $('#modal'); m.innerHTML = matchModal(d.match); m.classList.add('on'); pickCtx = {}; const card = m.querySelector('.modal-card'); if (card) card.scrollTop = 0; }
-  else if (d.prog) { const [k, v] = d.prog.split(':'); S.prog[k] = k === 'pi' ? +v : v; render(true); }
+  else if (d.prog) { const [k, v] = d.prog.split(':'); if (k === 'lp') S.grp.lp = +v; else S.prog[k] = k === 'pi' ? +v : v; render(true); }
   else if (d.dload !== undefined) { loadSavedDraft(+d.dload); render(true); }
   else if (d.ddel !== undefined) { deleteSavedDraft(+d.ddel); render(true); }
   else if (d.dock) dockAction(d.dock);

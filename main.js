@@ -1,6 +1,7 @@
 'use strict';
 const { app, BrowserWindow, ipcMain, shell, Menu, desktopCapturer, protocol, dialog, clipboard, nativeImage } = require('electron');
 const RECMAIN = require('./src/recmain');
+const { nextSnapshots } = require('./src/lphist');
 if (process.env.LTA_FAKEMIC) { app.commandLine.appendSwitch('use-fake-device-for-media-stream'); app.commandLine.appendSwitch('use-fake-ui-for-media-stream'); } // pruebas: micrófono falso que emite pitidos
 RECMAIN.registerScheme(protocol); // debe hacerse antes de que la app esté lista
 const path = require('path');
@@ -134,6 +135,12 @@ async function loadTeam({ force } = {}) {
     p.ranks = (lg || []).map((e) => ({ queue: e.queueType, tier: e.tier, rank: e.rank, lp: e.leaguePoints, wins: e.wins, losses: e.losses }));
     p.mastery = (mas || []).map((m) => ({ championId: m.championId, level: m.championLevel, points: m.championPoints }));
   }
+  // fotos del rango (solo se añade una cuando algo cambia) para dibujar la evolución de LP
+  try {
+    const lpFile = path.join(cdir, 'lphist.json'), lp = readJSON(lpFile, {});
+    for (const p of profiles) { if (p.ranks.length) lp[p.puuid] = nextSnapshots(lp[p.puuid], p.ranks); p.lpHist = lp[p.puuid] || []; }
+    fs.writeFileSync(lpFile, JSON.stringify(lp));
+  } catch { /* sin historial de LP no pasa nada */ }
 
   // Identificadores de partidas: paginación hasta maxHistory; si ya hay índice en caché solo se piden las páginas nuevas
   const MAXH = Math.min(cfg.maxHistory || 1000, 1000);
