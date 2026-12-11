@@ -11,14 +11,14 @@ function registerScheme(protocol) {
   protocol.registerSchemesAsPrivileged([{ scheme: 'lta-video', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }]);
 }
 
-function init({ app, ipcMain, desktopCapturer, protocol, getWin, loadConfig, shell, dialog, globalShortcut }) {
+function init({ app, ipcMain, desktopCapturer, protocol, getWin, loadConfig, shell, dialog }) {
   const idxFile = () => path.join(app.getPath('userData'), 'recordings.json');
   const defDir = () => path.join(app.getPath('videos'), 'Premade Analytics');
   const cfg = () => {
     const c = loadConfig();
     return {
       enabled: !!c.recEnabled, dir: c.recDir || defDir(), fps: [30, 60].includes(c.recFps) ? c.recFps : 30, height: [720, 1080, 1440].includes(c.recHeight) ? c.recHeight : 1080,
-      mbps: Math.min(20, Math.max(1, +c.recMbps || 4)), keepDays: Math.max(0, +c.recKeepDays || 0), maxGb: Math.min(5000, Math.max(0, +c.recMaxGb || 0)), marks: c.recMarks !== false, spells: !!c.spellTimers, source: c.recSource === 'screen' ? 'screen' : 'window', micId: typeof c.recMicId === 'string' ? c.recMicId.slice(0, 200) : '', micGain: [1, 1.5, 2, 3].includes(+c.recMicGain) ? +c.recMicGain : 1.5, audio: ['off', 'system', 'mic'].includes(c.recAudio) ? c.recAudio : 'mic', // por defecto: sonido del ordenador + tu micrófono
+      mbps: Math.min(20, Math.max(1, +c.recMbps || 4)), keepDays: Math.max(0, +c.recKeepDays || 0), maxGb: Math.min(5000, Math.max(0, +c.recMaxGb || 0)), source: c.recSource === 'screen' ? 'screen' : 'window', micId: typeof c.recMicId === 'string' ? c.recMicId.slice(0, 200) : '', micGain: [1, 1.5, 2, 3].includes(+c.recMicGain) ? +c.recMicGain : 1.5, audio: ['off', 'system', 'mic'].includes(c.recAudio) ? c.recAudio : 'mic', // por defecto: sonido del ordenador + tu micrófono
     };
   };
   let list = R.loadIndex(idxFile());
@@ -48,23 +48,6 @@ function init({ app, ipcMain, desktopCapturer, protocol, getWin, loadConfig, she
     state = { phase: 'recording', id, since: S.startedAt, test: !!test, source: src.name };
     send('rec-cmd', { cmd: 'start', id, sourceId: src.id, height: c.height, fps: c.fps, bps: Math.round(c.mbps * 1e6), audio: c.audio, micId: c.micId, micGain: c.micGain });
   }
-
-  // Atajos: solo existen mientras hay una partida en marcha (fuera de ella no le quitan teclas a nadie). Nada se dibuja en el juego.
-  // Guardan la marca en el vídeo (si se graba) y avisan a la ventana de la app, donde se ven los tiempos (pantalla aparte).
-  let keys = [], clock = null;
-  const gameClock = () => (clock && Date.now() - clock.at < 15000 ? Math.round((clock.g + (Date.now() - clock.at) / 1000) * 10) / 10 : null);
-  function addMark(kind, role) {
-    const c = cfg(), t = gameClock() ?? (S ? Math.round((S.g0 + (Date.now() - S.startedAt) / 1000) * 10) / 10 : null);
-    if (t == null) return;
-    if (S && !S.stopSent && !S.test && c.marks) { const m = R.makeMark(kind, role, t); if (m && !S.markers.some((x) => x.id === m.id)) S.markers.push(m); }
-    if (c.spells && kind !== 'review') send('spell-mark', { kind, role, g: t });
-  }
-  function syncKeys(want) {
-    if (want && !keys.length && globalShortcut) {
-      for (const k of R.markKeys()) { try { if (globalShortcut.register(k.accel, () => addMark(k.kind, k.role))) keys.push(k.accel); } catch { /* tecla ocupada: se omite */ } }
-    } else if (!want && keys.length) unregisterMarks();
-  }
-  function unregisterMarks() { for (const a of keys) { try { globalShortcut.unregister(a); } catch { /* ya libre */ } } keys = []; }
 
   function stop() {
     if (!S || S.stopSent) return;
@@ -112,12 +95,8 @@ function init({ app, ipcMain, desktopCapturer, protocol, getWin, loadConfig, she
   async function tick() {
     const c = cfg();
     if (S && S.test) { if (Date.now() >= S.endAt) stop(); return; }
-    const keysWanted = (c.marks && c.enabled) || c.spells;
-    if (!c.enabled && !S && !keysWanted) { syncKeys(false); if (state.phase !== 'off' && state.phase !== 'error') state = { phase: 'off' }; return; }
-    const snap = await LC.snapshot();
-    if (snap.state === 'ingame') clock = { g: snap.gameTime, at: Date.now() };
-    syncKeys(keysWanted && snap.state === 'ingame');
     if (!c.enabled && !S) { if (state.phase !== 'off' && state.phase !== 'error') state = { phase: 'off' }; return; }
+    const snap = await LC.snapshot();
     if (snap.state === 'ingame') {
       if (!S && !starting && c.enabled && skipGame) { skipping = true; state = { phase: 'skipped' }; }
       else if (!S && !starting && c.enabled) {
@@ -147,7 +126,7 @@ function init({ app, ipcMain, desktopCapturer, protocol, getWin, loadConfig, she
 
   // ---- IPC ----
   ipcMain.handle('rec:skipGame', (_e, v) => { skipGame = !!v; if (!v && !skipping) skipping = false; return skipGame; });
-  ipcMain.handle('rec:status', () => { const c = cfg(); return { skipGame, state, cfg: c, clock: gameClock(), count: list.length, bytes: list.reduce((s, r) => s + (r.size || 0), 0), over: R.planPrune(list, { days: c.keepDays, maxBytes: c.maxGb * 1e9 }).over }; });
+  ipcMain.handle('rec:status', () => { const c = cfg(); return { skipGame, state, cfg: c, count: list.length, bytes: list.reduce((s, r) => s + (r.size || 0), 0), over: R.planPrune(list, { days: c.keepDays, maxBytes: c.maxGb * 1e9 }).over }; });
   // qué se borraría con otro ajuste (para pedir confirmación antes de guardarlo) y borrado real
   ipcMain.handle('rec:pruneCheck', (_e, p) => {
     const c = cfg(), v = (k, d) => (p && p[k] !== undefined ? Math.max(0, +p[k] || 0) : d);
@@ -203,7 +182,6 @@ function init({ app, ipcMain, desktopCapturer, protocol, getWin, loadConfig, she
 
   // al cerrar la app a mitad de partida se conserva lo grabado
   app.on('before-quit', () => {
-    unregisterMarks();
     if (!S) return;
     const s = S; S = null;
     try { s.stream.end(); } catch { /* ignorar */ }

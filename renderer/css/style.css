@@ -2986,23 +2986,3 @@ body.v-board:has(#dock:not(.off)) .mp{height:calc(100vh - 164px);min-height:540p
 .sg-f{display:flex;gap:3px;margin-top:4px}
 .sg-f i{width:9px;height:9px;border-radius:2px;background:var(--loss)}
 .sg-f i.w{background:var(--win)}
-/* ---------- hechizos rivales ---------- */
-.spl-off{display:flex;flex-direction:column;gap:12px;align-items:flex-start;max-width:720px}
-.spl-off p{margin:0}
-.spl-list{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
-.spl-row{display:grid;grid-template-columns:minmax(170px,1.1fr) minmax(190px,1fr) minmax(280px,1.5fr) auto;gap:14px;align-items:center;padding:10px 14px;background:var(--card-bg);border:var(--card-bd)}
-.spl-who{display:flex;align-items:center;gap:10px}
-.spl-who span{display:flex;flex-direction:column}
-.spl-who small{color:var(--mut);font-size:11px}
-.spl-o{display:flex;gap:8px;align-items:center}
-.spl-b{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:150px;padding:8px 14px;background:rgba(255,255,255,.04);border:1px solid rgba(200,170,110,.3);color:var(--text);cursor:pointer;text-align:left}
-.spl-b b{font:700 11px var(--body);letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
-.spl-t{font:700 18px var(--body)}
-.spl-b:not(.run):not(.soon):not(.up) .spl-t{font:500 12px var(--body);color:var(--mut)}
-.spl-b.run{border-color:var(--loss);background:rgba(232,64,87,.1)}
-.spl-b.soon{border-color:var(--gold2);background:rgba(240,200,110,.14);animation:splPulse 1s ease-in-out infinite}
-.spl-b.up{border-color:var(--win);background:rgba(47,211,160,.1)}
-.spl-b.up .spl-t{color:var(--win)}
-.spl-h{display:flex;gap:6px}
-@keyframes splPulse{50%{box-shadow:0 0 0 3px rgba(240,200,110,.25)}}
-@media (max-width:1100px){.spl-row{grid-template-columns:1fr 1fr}}

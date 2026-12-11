@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, ipcMain, shell, Menu, desktopCapturer, protocol, dialog, clipboard, nativeImage, globalShortcut } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, Menu, desktopCapturer, protocol, dialog, clipboard, nativeImage } = require('electron');
 const RECMAIN = require('./src/recmain');
 if (process.env.LTA_FAKEMIC) { app.commandLine.appendSwitch('use-fake-device-for-media-stream'); app.commandLine.appendSwitch('use-fake-ui-for-media-stream'); } // pruebas: micrófono falso que emite pitidos
 RECMAIN.registerScheme(protocol); // debe hacerse antes de que la app esté lista
@@ -574,7 +574,7 @@ app.whenReady().then(() => {
   if (!GOT_LOCK) return;
   createWindow();
   if (!process.env.LTA_SHOT && !process.env.LTA_REC) setTimeout(() => { opStart(true).catch(() => {}); }, 25000); // descarga en segundo plano (si falta o cambió el parche)
-  RECMAIN.init({ app, ipcMain, desktopCapturer, protocol, getWin: () => win, loadConfig, shell, dialog, globalShortcut });
+  RECMAIN.init({ app, ipcMain, desktopCapturer, protocol, getWin: () => win, loadConfig, shell, dialog });
 });
 app.on('window-all-closed', () => app.quit());
 

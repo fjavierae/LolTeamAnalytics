@@ -36,22 +36,6 @@ function planPrune(list, { days = 0, maxBytes = 0, now = Date.now() } = {}) {
   return { drop: [...drop], total, over: maxBytes > 0 ? Math.max(0, total - maxBytes) : 0 };
 }
 
-// Atajos para marcar momentos MIENTRAS se juega. Solo guardan la hora en el vídeo: no muestran nada en pantalla ni cuentan tiempos
-// durante la partida (Riot no permite seguir los hechizos del rival en directo); el repaso se ve después, sobre la grabación.
-const FOES = ['TOP', 'JUNGLE', 'MIDDLE', 'BOTTOM', 'UTILITY'];
-const FOE_ES = { TOP: 'top', JUNGLE: 'jungla', MIDDLE: 'mid', BOTTOM: 'ADC', UTILITY: 'support' };
-const markKeys = () => [
-  ...FOES.map((role, i) => ({ accel: `Control+Alt+${i + 1}`, kind: 'flash', role })),
-  ...FOES.map((role, i) => ({ accel: `Control+Alt+Shift+${i + 1}`, kind: 'spell', role })),
-  { accel: 'Control+Alt+0', kind: 'review', role: '' },
-];
-function makeMark(kind, role, t) {
-  const id = 'k' + Math.round(t * 10).toString(36) + (kind === 'review' ? 'r' : String(role).slice(0, 2).toLowerCase() + kind[0]);
-  if (kind === 'review') return { id, t, type: 'review', rel: '', good: null, label: 'Revisar este momento' };
-  if (!FOE_ES[role]) return null;
-  return { id, t, type: 'spell', rel: '', good: null, spell: kind === 'flash' ? 'flash' : 'other', foe: role, label: `${kind === 'flash' ? 'Flash' : 'Hechizo'} del rival (${FOE_ES[role]})` };
-}
-
 // Cabecera HTTP Range → { start, end } o null si no es válida
 function parseRange(header, size) {
   const m = /^bytes=(\d*)-(\d*)$/.exec(String(header || '').trim());
@@ -62,4 +46,4 @@ function parseRange(header, size) {
   return { start, end };
 }
 
-module.exports = { loadIndex, saveIndex, newId, validId, oldRecordings, planPrune, markKeys, makeMark, parseRange };
+module.exports = { loadIndex, saveIndex, newId, validId, oldRecordings, planPrune, parseRange };
