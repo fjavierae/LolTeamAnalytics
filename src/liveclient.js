@@ -36,29 +36,6 @@ async function roster() {
   } catch { return null; }
 }
 
-// Rivales tal y como los enseña la tabla de puntuación del juego: posición, campeón, hechizos y si llevan Botas de Lucidez (nunca nombres).
-// Las runas solo dan el árbol, no la runa concreta: sirve para sospechar de Perspicacia cósmica (árbol Inspiración), no para saberlo.
-const SPELL_ID = { SummonerFlash: 'flash', SummonerDot: 'ignite', SummonerTeleport: 'teleport', SummonerHeal: 'heal', SummonerBarrier: 'barrier', SummonerExhaust: 'exhaust', SummonerBoost: 'cleanse', SummonerHaste: 'ghost', SummonerSmite: 'smite' };
-const spellKey = (s) => { const t = String((s && (s.rawDisplayName || s.displayName)) || ''), k = Object.keys(SPELL_ID).find((x) => t.includes(x)); return k ? SPELL_ID[k] : null; };
-const POSITIONS = ['TOP', 'JUNGLE', 'MIDDLE', 'BOTTOM', 'UTILITY'], IONIAN_BOOTS = 3158, INSPIRATION = 8300;
-function foesFrom(players, meName) {
-  const list = Array.isArray(players) ? players : [], mine = list.find((x) => base(x.riotIdGameName || x.summonerName) === meName);
-  if (!mine) return [];
-  return list.filter((x) => x.team !== mine.team).map((x) => ({
-    champ: String(x.rawChampionName || '').replace(/^game_character_displayname_/, ''),
-    pos: POSITIONS.includes(x.position) ? x.position : '',
-    spells: [x.summonerSpells && x.summonerSpells.summonerSpellOne, x.summonerSpells && x.summonerSpells.summonerSpellTwo].map(spellKey).filter(Boolean),
-    boots: (x.items || []).some((i) => i && i.itemID === IONIAN_BOOTS),
-    insp: [x.runes && x.runes.primaryRuneTree, x.runes && x.runes.secondaryRuneTree].some((t) => t && (t.id === INSPIRATION || /inspiration/i.test(t.displayName || ''))),
-  }));
-}
-async function foes() {
-  try {
-    const [n, p] = await Promise.all([get('/liveclientdata/activeplayername'), get('/liveclientdata/playerlist')]);
-    return p.status === 200 ? foesFrom(p.json, base(typeof n.json === 'string' ? n.json : '')) : [];
-  } catch { return []; }
-}
-
 async function events() {
   try {
     const r = await get('/liveclientdata/eventdata');
@@ -102,4 +79,4 @@ function toMarker(e, ctx) {
 }
 const toMarkers = (evs, ctx) => (evs || []).map((e) => toMarker(e, ctx)).filter(Boolean);
 
-module.exports = { snapshot, roster, foes, foesFrom, events, toMarker, toMarkers, base };
+module.exports = { snapshot, roster, events, toMarker, toMarkers, base };

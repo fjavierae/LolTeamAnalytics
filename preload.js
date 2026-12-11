@@ -41,7 +41,6 @@ contextBridge.exposeInMainWorld('api', {
   recSet: (id, patch) => ipcRenderer.invoke('rec:set', id, patch),
   recPruneCheck: (patch) => ipcRenderer.invoke('rec:pruneCheck', patch),
   recPrune: () => ipcRenderer.invoke('rec:prune'),
-  onSpellFoes: (cb) => ipcRenderer.on('spell-foes', (_e, p) => cb(p)),
   onSpellMark: (cb) => ipcRenderer.on('spell-mark', (_e, p) => cb(p)),
   recDelete: (id) => ipcRenderer.invoke('rec:delete', id),
   recOpenDir: () => ipcRenderer.invoke('rec:openDir'),

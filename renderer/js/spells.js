@@ -26,19 +26,6 @@ export async function spellAction(a) {
   else if (k === 'reset') U.rows.forEach((r) => { r.f = null; r.o = null; });
 }
 export function spellSelect(i, spell) { const row = U.rows[i]; if (row && SPELLS[spell] && spell !== 'flash') { row.other = spell; row.o = null; } }
-// Lo que el juego enseña de cada rival (posición, hechizos, botas): rellena su fila. Si no dice la posición, se busca por el campeón del draft.
-const sameChamp = (id, name) => !!id && champ(id) && String(champ(id).id).toLowerCase() === String(name).toLowerCase();
-export function spellFoes(list) {
-  for (const f of list || []) {
-    let i = ROLES.indexOf(f.pos);
-    if (i < 0) i = ((S.draft && S.draft.theirs) || []).findIndex((id) => sameChamp(id, f.champ));
-    if (i < 0) continue;
-    const row = U.rows[i], other = (f.spells || []).find((s) => s !== 'flash' && SPELLS[s]);
-    if (other && row.other !== other) { row.other = other; row.o = null; }
-    row.boots = !!f.boots; row.insp = !!f.insp; row.champ = f.champ; row.auto = true;
-  }
-}
-const champByRaw = (name) => Object.values(S.champs || {}).find((c) => String(c.id).toLowerCase() === String(name).toLowerCase());
 // aviso desde el atajo del teclado (proceso principal): g = reloj de la partida en ese momento
 export function spellMark({ kind, role, g }) {
   const i = ROLES.indexOf(role);
@@ -67,17 +54,17 @@ export function spellsView() {
       <button class="btn primary" data-sp="enable">Activar</button></div></section>`;
   }
   const rows = ROLES.map((r, i) => {
-    const row = U.rows[i], seen = row.champ && champByRaw(row.champ), id = (S.draft && S.draft.theirs && S.draft.theirs[i]) || (seen ? +seen.key : 0);
+    const id = S.draft && S.draft.theirs && S.draft.theirs[i], row = U.rows[i];
     const opts = Object.entries(SPELLS).filter(([k]) => k !== 'flash').map(([k, [n]]) => `<option value="${k}" ${row.other === k ? 'selected' : ''}>${n}</option>`).join('');
     return `<div class="spl-row"><div class="spl-who">${id ? cimg(id, 'md') : roleGlyph(r, 'md')}<span><b>${esc(id ? champ(id).name : ROLE_NAME[r])}</b><small>${esc(ROLE_NAME[r])} rival</small></span></div>
       ${spellBtn(i, 'f', 'Flash')}
       <div class="spl-o"><select class="sel xs" data-spsel="${i}" title="Su otro hechizo">${opts}</select>${spellBtn(i, 'o', SPELLS[row.other][0])}</div>
-      <div class="spl-h"><button class="chip2 ${row.boots ? 'good' : 'mute'}" data-sp="boots:${i}" title="Botas de Lucidez: −10 % de reutilización (aprox.)${row.auto ? ' · se rellena solo con lo que ves en la partida' : ''}">Botas</button><button class="chip2 ${row.rune ? 'good' : row.insp ? 'warn' : 'mute'}" data-sp="rune:${i}" title="Perspicacia cósmica: −18 % (aprox.).${row.insp ? ' Lleva el árbol Inspiración: puede tenerla, el juego no dice la runa exacta.' : ''}">${row.insp && !row.rune ? 'Perspicacia ?' : 'Perspicacia'}</button></div></div>`;
+      <div class="spl-h"><button class="chip2 ${row.boots ? 'good' : 'mute'}" data-sp="boots:${i}" title="Botas de Lucidez: −10 % de reutilización (aprox.)">Botas</button><button class="chip2 ${row.rune ? 'good' : 'mute'}" data-sp="rune:${i}" title="Perspicacia cósmica: −18 % (aprox.)">Perspicacia</button></div></div>`;
   }).join('');
   return `<section class="panel"><header><h3>Hechizos rivales</h3><span>${U.clock ? 'Reloj de la partida: ' + mmss(Math.round(gameNow())) : 'Sin partida en curso'}</span></header>
     <div class="spl-list">${rows}</div>
     <div class="btns"><button class="btn" data-sp="reset">Limpiar todo</button><button class="btn" data-sp="disable">Desactivar</button></div>
-    <p class="hint">Pulsa el botón cuando veas que lo gastan, o usa los atajos con la partida en marcha: <b>Ctrl+Alt+1…5</b> Flash del rival de top, jungla, mid, ADC y support · <b>Ctrl+Alt+Mayús+1…5</b> su otro hechizo. «Vuelve» es la hora de la partida en la que lo tendrá de nuevo (la que puedes decir en el chat). Tiempos base aproximados: cambian con los parches. Con la partida en marcha, su otro hechizo y las Botas de Lucidez se rellenan solos con lo que enseña la tabla de puntuación; la runa no la da el juego, así que Perspicacia cósmica se marca a mano (si lleva el árbol Inspiración sale «Perspicacia ?»).</p></section>`;
+    <p class="hint">Pulsa el botón cuando veas que lo gastan, o usa los atajos con la partida en marcha: <b>Ctrl+Alt+1…5</b> Flash del rival de top, jungla, mid, ADC y support · <b>Ctrl+Alt+Mayús+1…5</b> su otro hechizo. «Vuelve» es la hora de la partida en la que lo tendrá de nuevo (la que puedes decir en el chat). Tiempos base aproximados: cambian con los parches. Si el rival lleva Botas de Lucidez o Perspicacia cósmica, márcalo en su fila.</p></section>`;
 }
 
 // después de pintar: la cuenta atrás se actualiza cada segundo sin repintar todo, y el reloj de la partida se pide a la app cada pocos segundos
