@@ -29,6 +29,7 @@ import { learnView } from './learn.js';
 import { keyboardSupport } from './keyboard.js';
 import { whatifOpen, whatifAction } from './whatif.js';
 import { endHtml, worthShowing } from './endgame.js';
+import { countUp, initTilt } from './motion.js';
 import { wrappedView, wrappedAfter, wrappedAction, wrappedProgress, closeStory, wrapYear } from './wrappedview.js';
 import { notesView, addNote, delNote, setGoalNote } from './notesview.js';
 import { encycView } from './champview.js';
@@ -187,6 +188,7 @@ export async function render(keep) {
   document.body.classList.toggle('v-home', S.view === 'overview');
   if (S.view === 'board') initBoard();
   mountCharts(el);
+  if (!keep) countUp(el);
   if (S.view === 'loldle') loldleAfter();
   if (S.view === 'wrapped') wrappedAfter(() => { if (S.view === 'wrapped') render(true); }); else closeStory();
   if (S.view === 'patches') startPatches(() => render(true));
@@ -297,13 +299,16 @@ async function applySync() {
   await accents();
   render(true);
 }
+initTilt();
 window.api.onSync((p) => {
   S.sync = { running: true, done: p.done, total: p.total };
+  document.body.classList.add('syncing');
   if (p.matches && p.matches.length) { syncBuf.push(...p.matches); if (!syncTimer) syncTimer = setTimeout(applySync, 3000); }
   nav();
 });
 window.api.onSyncDone(async (p) => {
   S.sync.running = false;
+  document.body.classList.remove('syncing');
   if (syncTimer) clearTimeout(syncTimer);
   await applySync();
   nav();

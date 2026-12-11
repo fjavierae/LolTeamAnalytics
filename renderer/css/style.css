@@ -2986,3 +2986,23 @@ body.v-board:has(#dock:not(.off)) .mp{height:calc(100vh - 164px);min-height:540p
 .sg-f{display:flex;gap:3px;margin-top:4px}
 .sg-f i{width:9px;height:9px;border-radius:2px;background:var(--loss)}
 .sg-f i.w{background:var(--win)}
+/* ---------- movimiento ---------- */
+/* tarjetas de jugador: se inclinan hacia el ratón y brilla donde apuntas */
+.cl-card{transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .12s ease-out,box-shadow .2s}
+.cl-card:hover{transform:perspective(900px) translateY(-6px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));box-shadow:0 22px 44px rgba(0,0,0,.7),0 0 26px rgba(200,170,110,.28)}
+.cl-card::after{content:'';position:absolute;inset:2px;z-index:4;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(circle at var(--mx,50%) var(--my,0%),rgba(255,255,255,.17),transparent 55%)}
+.cl-card:hover::after{opacity:1}
+/* listas: las primeras filas entran escalonadas al abrir la pantalla */
+#view.in .mlist>*:nth-child(-n+10),#view.in .rv-list>*:nth-child(-n+10),#view.in .wr-grid>*:nth-child(-n+12){animation:up .42s backwards}
+#view.in .mlist>*:nth-child(2),#view.in .rv-list>*:nth-child(2),#view.in .wr-grid>*:nth-child(2){animation-delay:.04s}
+#view.in .mlist>*:nth-child(3),#view.in .rv-list>*:nth-child(3),#view.in .wr-grid>*:nth-child(3){animation-delay:.08s}
+#view.in .mlist>*:nth-child(4),#view.in .rv-list>*:nth-child(4),#view.in .wr-grid>*:nth-child(4){animation-delay:.12s}
+#view.in .mlist>*:nth-child(5),#view.in .rv-list>*:nth-child(5),#view.in .wr-grid>*:nth-child(5){animation-delay:.16s}
+#view.in .mlist>*:nth-child(n+6),#view.in .rv-list>*:nth-child(n+6),#view.in .wr-grid>*:nth-child(n+6){animation-delay:.2s}
+/* botón principal: brillo que lo cruza al pasar el ratón */
+.btn.primary,.btn.gold{position:relative;overflow:hidden}
+.btn.primary::after,.btn.gold::after{content:'';position:absolute;top:0;left:-70%;width:40%;height:100%;pointer-events:none;background:linear-gradient(100deg,transparent,rgba(255,255,255,.35),transparent);transform:skewX(-20deg);transition:left .55s}
+.btn.primary:hover::after,.btn.gold:hover::after{left:140%}
+/* mientras se descargan partidas en segundo plano, una línea dorada recorre el borde superior */
+body.syncing::before{content:'';position:fixed;top:0;left:0;right:0;height:2px;z-index:300;pointer-events:none;background:linear-gradient(90deg,transparent,var(--gold2),transparent);background-size:40% 100%;background-repeat:no-repeat;animation:syncRun 1.4s linear infinite}
+@keyframes syncRun{from{background-position:-40% 0}to{background-position:140% 0}}
