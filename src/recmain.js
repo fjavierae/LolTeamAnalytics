@@ -51,7 +51,7 @@ function init({ app, ipcMain, desktopCapturer, protocol, getWin, loadConfig, she
 
   // Atajos: solo existen mientras hay una partida en marcha (fuera de ella no le quitan teclas a nadie). Nada se dibuja en el juego.
   // Guardan la marca en el vídeo (si se graba) y avisan a la ventana de la app, donde se ven los tiempos (pantalla aparte).
-  let keys = [], clock = null;
+  let keys = [], clock = null, lastFoes = '';
   const gameClock = () => (clock && Date.now() - clock.at < 15000 ? Math.round((clock.g + (Date.now() - clock.at) / 1000) * 10) / 10 : null);
   function addMark(kind, role) {
     const c = cfg(), t = gameClock() ?? (S ? Math.round((S.g0 + (Date.now() - S.startedAt) / 1000) * 10) / 10 : null);
@@ -117,6 +117,9 @@ function init({ app, ipcMain, desktopCapturer, protocol, getWin, loadConfig, she
     const snap = await LC.snapshot();
     if (snap.state === 'ingame') clock = { g: snap.gameTime, at: Date.now() };
     syncKeys(keysWanted && snap.state === 'ingame');
+    // los hechizos y botas de los rivales rellenan solos la pantalla «Hechizos rivales» (solo si se ha activado); se envía cuando cambian
+    if (snap.state !== 'ingame') lastFoes = '';
+    else if (c.spells) { const f = await LC.foes(), key = JSON.stringify(f); if (f.length && key !== lastFoes) { lastFoes = key; send('spell-foes', f); } }
     if (!c.enabled && !S) { if (state.phase !== 'off' && state.phase !== 'error') state = { phase: 'off' }; return; }
     if (snap.state === 'ingame') {
       if (!S && !starting && c.enabled && skipGame) { skipping = true; state = { phase: 'skipped' }; }

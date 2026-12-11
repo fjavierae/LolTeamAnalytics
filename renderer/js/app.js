@@ -29,7 +29,7 @@ import { learnView } from './learn.js';
 import { keyboardSupport } from './keyboard.js';
 import { whatifOpen, whatifAction } from './whatif.js';
 import { endHtml, worthShowing } from './endgame.js';
-import { spellsView, spellsAfter, spellAction, spellMark, spellSelect } from './spells.js';
+import { spellsView, spellsAfter, spellAction, spellMark, spellSelect, spellFoes } from './spells.js';
 import { wrappedView, wrappedAfter, wrappedAction, wrappedProgress, closeStory, wrapYear } from './wrappedview.js';
 import { notesView, addNote, delNote, setGoalNote } from './notesview.js';
 import { encycView } from './champview.js';
@@ -503,6 +503,7 @@ document.addEventListener('click', async (e) => {
   }
 });
 
+if (window.api.onSpellFoes) window.api.onSpellFoes((f) => { spellFoes(f); if (S.view === 'spells') render(true); });
 if (window.api.onSpellMark) window.api.onSpellMark((p) => { spellMark(p); if (S.view === 'spells') render(true); });
 if (window.api.onWrappedProgress) window.api.onWrappedProgress(wrappedProgress);
 window.api.onProgress((p) => { if ($('#loading').classList.contains('on')) setLoading(true, p.msg, p.pct ?? null); });
