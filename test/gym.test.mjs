@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame, GAMES, MINION, turretAd, waveOf, champKit } from '../renderer/js/gymsim.js';
+import { createGame, GAMES } from '../renderer/js/gymsim.js';
 
 const store = new Map();
 globalThis.localStorage = { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)) };
@@ -8,79 +8,51 @@ const D = await import('../renderer/js/gymdata.js');
 const seeded = (n = 7) => () => { n = (n * 16807) % 2147483647; return n / 2147483647; };
 const run = (g, secs, each) => { for (let t = 0; t < secs && !g.done; t += 1 / 60) { if (each) each(g); g.step(1 / 60); } return g; };
 
-test('entrenamiento: todos los juegos terminan en los diez niveles y dan resultado', () => {
-  for (const id of Object.keys(GAMES)) for (const level of [1, 5, 10]) {
-    const g = run(createGame(id, { level, rng: seeded(level + 3) }), 200);
-    assert.ok(g.done, `${id} ${level}`);
+test('entrenamiento: solo queda el Castigo, que termina en los diez niveles y no se supera sin tocar nada', () => {
+  assert.deepEqual(Object.keys(GAMES), ['smite']);
+  for (const level of [1, 5, 10]) {
+    const g = run(createGame('smite', { level, rng: seeded(level + 3) }), 400);
+    assert.ok(g.done, `nivel ${level}`);
     const r = g.result();
-    assert.ok(Number.isFinite(r.score) && r.lines.length, id);
-    assert.equal(r.pass, false, `${id} sin tocar nada no se supera`);
+    assert.ok(Number.isFinite(r.score) && r.lines.length);
+    assert.equal(r.pass, false);
   }
-});
-
-test('entrenamiento: moverse cancela el básico y rematar cuenta como súbdito', () => {
-  const g = createGame('lasthit', { level: 1, rng: seeded() });
-  run(g, 1);
-  const m = g.minions[0]; Object.assign(m, { x: g.me.x + 200, y: g.me.y, hp: 10, cd: 99 }); g.minions = [m]; g.allies = []; g.queue = [];
-  g.input({ type: 'move', x: m.x, y: m.y });
-  g.step(1 / 60);
-  assert.ok(g.atk.wind > 0);
-  g.input({ type: 'move', x: 100, y: 100 });
-  assert.equal(g.atk.cancelled, 1);
-  g.input({ type: 'move', x: m.x, y: m.y });
-  run(g, 1.5);
-  assert.equal(g.cs, 1);
 });
 
 test('entrenamiento: castigar pronto pierde el objetivo y a tiempo lo roba', () => {
   const g = createGame('smite', { level: 1, rng: seeded() });
   run(g, 1.05);
-  g.input({ type: 'key', key: 'd' });
-  assert.equal(g.won, 0); assert.equal(g.state, 'wait');
-  run(g, 2);
-  g.hp = g.smite; g.nextHit = 9; g.step(1 / 60); g.input({ type: 'key', key: 'f' });
-  assert.equal(g.won, 1);
+  assert.deepEqual([g.obj.id, g.smite, g.max], ['herald', 1000, 11718]);
+  g.hp = g.smite * 3; g.nextHit = 9; g.input({ type: 'key', key: 'd' });
+  assert.equal(g.won, 0, 'demasiado pronto: no se roba');
+  const h = createGame('smite', { level: 1, rng: seeded() });
+  run(h, 1.05);
+  h.hp = h.smite; h.nextHit = 9; h.step(1 / 60); h.input({ type: 'key', key: 'f' });
+  assert.equal(h.won, 1);
 });
 
-test('entrenamiento: marcas, nivel propuesto, ranking compartido y rutina', () => {
-  assert.equal(champKit({ attackrange: 175 }).ranged, false);
-  assert.equal(D.nextLevel([], 'kite', 'Ana'), 3);
-  D.addRun({ p: 'Ana', g: 'kite', lv: 4, score: 40, pass: true, t: 1 });
-  assert.equal(D.addRun({ p: 'Ana', g: 'kite', lv: 9, score: 5, pass: false, t: 2 }).record, false);
-  D.addRun({ p: 'Ana', g: 'lasthit', lv: 1, score: 250, pass: true, t: 3 });
-  assert.equal(D.addRun({ p: 'Ana', g: 'lasthit', lv: 1, score: 260, pass: true, t: 4 }).record, true);
-  assert.equal(D.nextLevel(D.load().runs, 'kite', 'Ana'), 5);
+test('entrenamiento: marcas, nivel propuesto, ranking compartido y rutina; las marcas de juegos quitados se ignoran', () => {
+  assert.equal(D.nextLevel([], 'smite', 'Ana'), 3);
+  D.addRun({ p: 'Ana', g: 'smite', lv: 4, score: 5, pass: false, t: 1 });
+  D.addRun({ p: 'Ana', g: 'smite', lv: 3, score: 6, pass: true, t: 2 });
+  assert.equal(D.addRun({ p: 'Ana', g: 'smite', lv: 2, score: 7, pass: true, t: 3 }).record, false);
+  assert.equal(D.nextLevel(D.load().runs, 'smite', 'Ana'), 4);
   const code = D.shareCode('Ana');
   assert.equal(D.importCode(code, 'Ana').ok, false);
   store.clear();
-  D.addRun({ p: 'Bea', g: 'kite', lv: 2, score: 30, pass: true, t: 5 });
+  D.addRun({ p: 'Bea', g: 'smite', lv: 2, score: 6, pass: true, t: 5 });
   assert.deepEqual(D.importCode(`mirad: ${code}`, 'Bea'), { ok: true, name: 'Ana' });
-  assert.deepEqual(D.ranking(D.load(), 'kite').map((r) => r.p), ['Ana', 'Bea']);
+  assert.deepEqual(D.ranking(D.load(), 'smite').map((r) => r.p), ['Ana', 'Bea']);
   assert.equal(D.importCode('PAGYM1:basura!!', 'Bea').ok, false);
-  assert.deepEqual(D.routine({ role: 'JUNGLE', csm: 4, deaths: 7, g: 40 }).map((x) => x.g), ['lasthit', 'smite', 'kite']);
-  assert.equal(D.routine(null).length, 3);
+  assert.deepEqual(D.routine({ role: 'JUNGLE' }).map((x) => x.g), ['smite']);
+  store.set('lta_gym_v1', JSON.stringify({ runs: [{ p: 'Ana', g: 'dodge', lv: 4, score: 9, pass: true, t: 1 }, { p: 'Ana', g: 'smite', lv: 1, score: 6, pass: true, t: 2 }], friends: { Cai: { react: { lv: 1, score: 250, pass: true }, smite: { lv: 2, score: 6, pass: true } } } }));
+  const l = D.load();
+  assert.equal(l.runs.length, 1);
+  assert.deepEqual(Object.keys(l.friends.Cai), ['smite']);
 });
 
-test('entrenamiento: modelos 3D por nombre de archivo y animaciones de cada campeón', async () => {
+test('entrenamiento: modelos 3D de los objetivos por nombre de archivo', async () => {
   const M = await import('../renderer/js/gym3d.js');
-  const champs = { 145: { key: 145, id: 'Kaisa', name: "Kai'Sa", nameEn: "Kai'Sa" }, 62: { key: 62, id: 'MonkeyKing', name: 'Wukong', nameEn: 'Wukong' }, 59: { key: 59, id: 'JarvanIV', name: 'Jarvan IV', nameEn: 'Jarvan IV' } };
-  assert.deepEqual(M.matchModels(["kai'sa.glb", 'wukong.glb', 'jarvan_iv.glb', 'otro.glb'], champs), { 145: "kai'sa.glb", 62: 'wukong.glb', 59: 'jarvan_iv.glb' });
-  assert.equal(M.pickClip(['Attack1_-90', 'Attack1_0'], 'attack'), 'Attack1_0');
-  assert.equal(M.pickClip(['Spell2_To_Run', 'Run_Haste', 'Run.anm'], 'run'), 'Run.anm');
-  assert.equal(M.pickClip(['Idle1_In', 'Camille_Idle1.anm', 'Idle_Loop'], 'idle'), 'Idle_Loop');
-  assert.equal(M.pickClip(['Spell1_Attack1_To_Idle', 'Spell1_Attack1', 'Attack1_ToIdle'], 'attack'), 'Spell1_Attack1');
-});
-
-test('entrenamiento: súbditos, torre y objetivos con los datos oficiales', async () => {
-  assert.deepEqual([turretAd(0), turretAd(30), turretAd(90), turretAd(810), turretAd(2000)], [182, 194, 206, 350, 350]);
-  assert.equal(waveOf(1).includes('siege'), false); assert.equal(waveOf(3).includes('siege'), true);
-  const g = createGame('tower', { rng: seeded() });
-  run(g, 1);
-  const m = g.minions[0]; Object.assign(m, { x: 700, y: g.turret.y, cd: 999 }); g.minions = [m]; g.queue = [];
-  run(g, 2.4); // dos disparos de torre a un cuerpo a cuerpo: le queda el 10 %, tu golpe lo remata
-  assert.ok(Math.abs(m.hp - MINION.melee.hp * 0.1) < 0.01, String(m.hp));
-  const s = createGame('smite', { rng: seeded() });
-  run(s, 1.05); assert.deepEqual([s.obj.id, s.smite, s.max], ['herald', 1000, 11718]);
-  const E = (await import('../renderer/js/gym3d.js')).matchElements(['siege_minion_-_chaos.glb', 'ranged_minion_-_order.glb', 'turrets_(4).glb', 'turrets_(3).glb', 'baron.glb', 'rift_herald.glb']);
-  assert.deepEqual([E.chaos.siege, E.order.caster, E.turret, E.baron, E.herald], ['siege_minion_-_chaos.glb', 'ranged_minion_-_order.glb', 'turrets_(3).glb', 'baron.glb', 'rift_herald.glb']);
+  const E = M.matchElements(['siege_minion_-_chaos.glb', 'turrets_(3).glb', 'baron.glb', 'rift_herald.glb']);
+  assert.deepEqual([E.baron, E.herald], ['baron.glb', 'rift_herald.glb']);
 });

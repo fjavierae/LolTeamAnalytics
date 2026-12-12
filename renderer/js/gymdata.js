@@ -74,18 +74,7 @@ export function importCode(text, self) {
   return { ok: true, name };
 }
 
-// qué entrenar según las partidas: p = { role, csm, deaths, g }
-const CSM = { TOP: 7, JUNGLE: 5.6, MIDDLE: 7.3, BOTTOM: 8 };
+// qué entrenar: de momento solo el Castigo; la frase cambia según la posición
 export function routine(p) {
-  const out = [], add = (g, why) => { if (!out.some((x) => x.g === g)) out.push({ g, why }); };
-  const has = p && p.g >= 5;
-  if (has && CSM[p.role] && p.csm < CSM[p.role] * 0.92) add('lasthit', `farmeas ${p.csm.toFixed(1)} súbditos/min y en tu línea la referencia es ${CSM[p.role]}`);
-  const role = p && p.role;
-  if (role === 'JUNGLE') add('smite', 'juegas jungla: los objetivos se deciden aquí');
-  if (role === 'BOTTOM') add('kite', 'juegas ADC: pegar sin dejar de moverte es tu trabajo');
-  if (role === 'MIDDLE' || role === 'TOP') { add('lasthit', 'tu línea vive del farmeo'); add('tower', 'cuando te empujan, el farmeo bajo torre marca la diferencia'); }
-  add('kite', 'moverte y pegar a la vez sirve en cualquier posición');
-  add('lasthit', 'el farmeo es la base en cualquier posición');
-  add('tower', 'farmear bajo torre cuando te empujan');
-  return out.slice(0, 3);
+  return [{ g: 'smite', why: p && p.role === 'JUNGLE' ? 'juegas jungla: los objetivos se deciden aquí' : 'robar un objetivo se decide en una fracción de segundo' }];
 }

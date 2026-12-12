@@ -96,7 +96,7 @@ Tu año en la Grieta en láminas de 1080 × 1920 para subir a historias: horas, 
 
 ### Minijuegos de entrenamiento
 
-- Cuatro ejercicios, solo los que reproducen algo del juego con sus datos reales: **kiteo**, **último golpe**, **farmeo bajo torre** y **castigo**, con diez niveles y el alcance, velocidad y daño base del campeón que elijas.
+- Un único ejercicio, el **castigo** (robar el Heraldo y el Barón con los números reales de daño y vida), con diez niveles. Se quitaron kiteo, último golpe, farmeo bajo torre, esquivar, puntería y reacción porque su animación o sus reglas no reproducen el juego de verdad.
 - Súbditos y torre usan los valores de la primera oleada (vida, daño, velocidad de ataque, alcance, proyectiles, % que quita cada disparo de torre, oleadas cada 30 s y cañón cada tres), tomados de la [wiki oficial](https://wiki.leagueoflegends.com/en-us/Minion) y CommunityDragon en diciembre de 2026. No incluyen las mejoras posteriores de los súbditos, las runas ni los objetos. El Castigo usa 1000 en el Heraldo y 1400 en el Barón. La idea sigue a entrenadores como Skill Gap; el código y las reglas son propios y aproximados, no replican el motor del juego.
 - **Rutina del día** a partir de tus partidas (súbditos por minuto, posición) y **ranking del grupo** sin servidor: cada uno copia su código de marcas y los demás lo importan.
 - **Modelos 3D (opcional)**: archivos `.glb` con el nombre del campeón (`ashe.glb`, `renekton.glb`…) en la carpeta `personajes`, y súbditos (`melee_minion_-_order.glb`…), torres, Barón y Heraldo en `elementos`; junto al código, en `%APPDATA%\Premade Analytics` o junto al portable. Si hay modelos de campeones, los minijuegos solo ofrecen esos. No van en el repositorio ni en el instalador.
