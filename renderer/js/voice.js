@@ -8,7 +8,7 @@ S.dock = S.dock || { view: null, i: 0, open: true };
 S.stage = S.stage || { i: 0, added: {} };
 
 // Estado de ánimo por defecto de cada pestaña
-const VIEW_MOOD = { overview: 'talk', players: 'think', synergy: 'laugh', champions: 'talk', draft: 'think', duel: 'smug', gym: 'hype', loldle: 'laugh', team: 'talk', rec: 'talk', notes: 'think', patches: 'think', encyc: 'talk', learn: 'think', board: 'think', progress: 'think', meta: 'think', plan: 'talk', matches: 'think', macro: 'talk', coach: 'talk', settings: 'talk' };
+const VIEW_MOOD = { overview: 'talk', players: 'think', synergy: 'laugh', champions: 'talk', draft: 'think', duel: 'smug', loldle: 'laugh', team: 'talk', rec: 'talk', notes: 'think', patches: 'think', encyc: 'talk', learn: 'think', board: 'think', progress: 'think', meta: 'think', plan: 'talk', matches: 'think', macro: 'talk', coach: 'talk', settings: 'talk' };
 const KIND_MOOD = { good: 'smug', warn: 'shock', tip: 'think', bad: 'angry' };
 
 function greeting() {
@@ -75,10 +75,6 @@ export function tipsFor(view) {
     case 'loldle':
       add('El <b>reto de hoy</b> es el mismo para los cinco: resolved y pegad el resultado en Discord. No lleva nombres, así que no destripa.', 'smug');
       add('En <b>Libre</b> puedes jugar todos los que quieras sin tocar tu racha.', 'talk');
-      break;
-    case 'gym':
-      add('Empieza por la <b>rutina de hoy</b>: sale de tus partidas. Cuando superes un nivel te propongo el siguiente.', 'hype');
-      add('Para picaros entre vosotros: <b>Copiar mis marcas</b>, lo pegáis en Discord y cada uno importa las de los demás.', 'smug');
       break;
     case 'duel':
       add('En el duelo el coach también te ayuda: <b>Pista del coach</b> te sugiere bans y picks. Puedes marcar un <b>estilo inicial</b> opcional para orientar los bans; la IA tiene el suyo escondido hasta el final.', 'smug');

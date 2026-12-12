@@ -531,15 +531,6 @@ ipcMain.handle('champ:get', async (_e, id) => {
     return { ok: true, data };
   } catch (e) { return { ok: false, message: String(e.message || e) }; }
 });
-// ---- modelos 3D de los minijuegos: .glb que el usuario deja en las carpetas «personajes» y «elementos» (no se descargan ni se distribuyen) ----
-const modelDirs = () => [__dirname, udata(), process.env.PORTABLE_EXECUTABLE_DIR].filter(Boolean).flatMap((d) => [path.join(d, 'personajes'), path.join(d, 'elementos')]);
-function modelFiles() {
-  const out = new Map();
-  for (const d of modelDirs()) { try { for (const f of fs.readdirSync(d)) if (/\.glb$/i.test(f) && !out.has(f)) out.set(f, path.join(d, f)); } catch { /* carpeta que no existe */ } }
-  return out;
-}
-ipcMain.handle('models:list', () => [...modelFiles().keys()]);
-ipcMain.handle('models:get', (_e, name) => { const p = modelFiles().get(String(name)); try { return p ? fs.readFileSync(p) : null; } catch { return null; } });
 // ---- música del champ select: un audio del usuario en la carpeta «musica» (no se descarga ni se distribuye) ----
 const musicFile = () => {
   for (const d of [__dirname, udata(), process.env.PORTABLE_EXECUTABLE_DIR].filter(Boolean)) {
@@ -709,15 +700,6 @@ if (process.env.LTA_SHOT) {
           }
           await wc().executeJavaScript(`document.querySelector('[data-ld="giveup"]')?.click(); document.querySelector('[data-ld="giveup"]')?.click()`); await sleep(1500); fs.writeFileSync(path.join(out, 'ld_end.png'), (await win.capturePage()).toPNG());
           await wc().executeJavaScript(`document.querySelector('[data-ld="free:0"]').click(); document.querySelector('[data-ld="mode:classic"]').click(); const i = document.getElementById('ld-q'); if (i) { i.value = 'ma'; i.dispatchEvent(new Event('input', { bubbles: true })); }`); await sleep(900);
-        }
-        if (v === 'gym') { // cada minijuego unos segundos en marcha
-          fs.writeFileSync(path.join(out, 'gym_menu.png'), (await win.capturePage()).toPNG());
-          for (const g of ['smite']) {
-            win.focus(); await wc().executeJavaScript(`document.querySelector('[data-gym="sel:${g}"]').click(); document.querySelector('[data-gym="play"]').click()`); await sleep(g === 'lasthit' ? 16000 : g === 'tower' ? 13000 : 7000);
-            fs.writeFileSync(path.join(out, `gym_${g}.png`), (await win.capturePage()).toPNG());
-            if (false) { await sleep(14000); fs.writeFileSync(path.join(out, 'gym_end.png'), (await win.capturePage()).toPNG()); }
-            await wc().executeJavaScript(`document.querySelector('.gy-ov [data-x="quit"]')?.click()`); await sleep(300);
-          }
         }
         if (process.env.LTA_FIND) await wc().executeJavaScript(`[...document.querySelectorAll('#view h3')].find((e) => e.textContent.includes(${JSON.stringify(process.env.LTA_FIND)}))?.scrollIntoView()`);
         await sleep(process.env.LTA_FIND ? 1200 : 300);

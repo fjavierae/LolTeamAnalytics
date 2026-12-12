@@ -1,7 +1,6 @@
 // LoLdle: pantalla. El reto diario es el mismo para toda la premade; en «Libre» se juega sin límite.
-import { S, esc, champ, champIcon, cimg, coachImg } from './core.js';
+import { S, esc, champ, champIcon, cimg, coachImg, pname } from './core.js';
 import { MODES, POOL, COLUMNS, compare, dayKey, dailyTarget, abilityIndex, splashFocus, splashZoom, redact, sentences, loreShown, load, store, newGame, guess, failsOf, stats, shareText } from './loldle.js';
-import { gymPlayer } from './gym.js';
 
 S.loldle = S.loldle || { mode: 'classic', free: false, q: '', msg: '', fresh: 0, detail: {}, asking: {}, failed: {} };
 const L = S.loldle;
@@ -134,7 +133,7 @@ export function loldleAction(a) {
     const c = current();
     if (confirm === c.id + L.free) { c.game.gave = true; save(c); L.q = ''; } else L.confirm = c.id + L.free;
   } else if (k === 'share') {
-    const c = current(), text = shareText({ mode: L.mode, day: c.today, game: c.game, player: gymPlayer() });
+    const c = current(), text = shareText({ mode: L.mode, day: c.today, game: c.game, player: S.me != null && S.profiles[S.me] ? pname(S.me) : 'Yo' });
     navigator.clipboard.writeText(text).then(() => { L.msg = 'Resultado copiado, sin nombres para no destripar. Pégalo en vuestro Discord.'; repaint(); }, () => { L.msg = 'No se pudo copiar al portapapeles.'; repaint(); });
   }
   repaint();

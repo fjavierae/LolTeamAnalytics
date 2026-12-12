@@ -58,7 +58,7 @@ Menú lateral, todo a la vista:
 | Grupo | Pantallas |
 |---|---|
 | **Jugar** | **Draft en vivo** · **Duelo contra IA** |
-| **Entrenar** | **Minijuegos** · Coach · Mi plan · **Equipo** · Cuaderno |
+| **Entrenar** | Coach · Mi plan · **Equipo** · Cuaderno |
 | **Analizar** | Resumen · Partidas · **Grabaciones** · Jugadores · Progreso · Mapa · Sinergias · **Grupo** (noches de juego, mapa de sinergias y evolución de LP) · Macro |
 | **Biblia de LoL** | Meta pro · Parches · Campeones (enciclopedia) · Tus campeones · Composiciones |
 | | Ajustes |
@@ -94,12 +94,8 @@ Menú lateral, todo a la vista:
 ### Wrapped (Inicio → Wrapped)
 Tu año en la Grieta en láminas de 1080 × 1920 para subir a historias: horas, campeones, mejor partida, dúo, némesis, rachas, estilo de juego y un resumen del grupo. «Descargar mi año completo» baja las partidas que faltan (con tu API key; puede tardar unos minutos). Se guardan en Imágenes → Premade Analytics o se copian al portapapeles.
 
-### Minijuegos de entrenamiento
+### Música del champ select
 
-- Un único ejercicio, el **castigo** (robar el Heraldo y el Barón con los números reales de daño y vida), con diez niveles. Se quitaron kiteo, último golpe, farmeo bajo torre, esquivar, puntería y reacción porque su animación o sus reglas no reproducen el juego de verdad.
-- Súbditos y torre usan los valores de la primera oleada (vida, daño, velocidad de ataque, alcance, proyectiles, % que quita cada disparo de torre, oleadas cada 30 s y cañón cada tres), tomados de la [wiki oficial](https://wiki.leagueoflegends.com/en-us/Minion) y CommunityDragon en diciembre de 2026. No incluyen las mejoras posteriores de los súbditos, las runas ni los objetos. El Castigo usa 1000 en el Heraldo y 1400 en el Barón. La idea sigue a entrenadores como Skill Gap; el código y las reglas son propios y aproximados, no replican el motor del juego.
-- **Rutina del día** a partir de tus partidas (súbditos por minuto, posición) y **ranking del grupo** sin servidor: cada uno copia su código de marcas y los demás lo importan.
-- **Modelos 3D (opcional)**: archivos `.glb` con el nombre del campeón (`ashe.glb`, `renekton.glb`…) en la carpeta `personajes`, y súbditos (`melee_minion_-_order.glb`…), torres, Barón y Heraldo en `elementos`; junto al código, en `%APPDATA%\Premade Analytics` o junto al portable. Si hay modelos de campeones, los minijuegos solo ofrecen esos. No van en el repositorio ni en el instalador.
 - **Música del champ select (opcional)**: copia un audio tuyo (mp3, ogg, m4a, wav, flac u opus) en la carpeta `musica` (junto al código o en `%APPDATA%\Premade Analytics`, también desde Ajustes → «Abrir la carpeta de música») y suena en bucle, con fundido, mientras dura el champ select. Se activa y se ajusta el volumen en Ajustes. La app no incluye ni descarga música, y la carpeta no va en el repositorio ni en el instalador.
 
 ### LoLdle

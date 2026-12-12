@@ -46,7 +46,6 @@ import { playerDeepHtml } from './playerdeep.js';
 import { matchesView, mlAction } from './matchlist.js';
 import { boardView, initBoard } from './board.js';
 import { duelView, duelAction, duelInput } from './duel.js';
-import { gymView, gymAction, gymChange } from './gym.js';
 import { loldleView, loldleAction, loldleInput, loldleEnter, loldleAfter } from './loldleview.js';
 
 const $ = (s) => document.querySelector(s);
@@ -62,15 +61,15 @@ const SECTIONS = [
   { id: 'bible', label: 'Campeones', icon: 'skull', tabs: [['encyc', 'Enciclopedia'], ['meta', 'Meta pro'], ['patches', 'Parches']] },
   { id: 'games', label: 'Partidas', icon: 'clock', tabs: [['matches', 'Historial'], ['rec', 'Grabaciones']] },
   { id: 'maps', label: 'Mapa', icon: 'map', tabs: [['board', 'Mapa']] },
-  { id: 'train', label: 'Entrenar', icon: 'star', tabs: [['gym', 'Minijuegos'], ['loldle', 'LoLdle'], ['learn', 'Guía de comps'], ['coach', 'Coach'], ['plan', 'Mi plan'], ['notes', 'Cuaderno']] },
+  { id: 'train', label: 'Entrenar', icon: 'star', tabs: [['loldle', 'LoLdle'], ['learn', 'Guía de comps'], ['coach', 'Coach'], ['plan', 'Mi plan'], ['notes', 'Cuaderno']] },
   { id: 'settings', label: 'Ajustes', icon: 'sliders', tabs: [['settings', 'Ajustes']] },
 ];
-const NAV_ICON = { loldle: 'star', gym: 'target', team: 'users', draft: 'swords', duel: 'target', rec: 'eye', coach: 'user', plan: 'list', notes: 'calendar', overview: 'grid', matches: 'clock', players: 'users', progress: 'bars', board: 'map', synergy: 'link', group: 'users', macro: 'tower', meta: 'flame', patches: 'refresh', encyc: 'skull', champions: 'star', learn: 'target', settings: 'sliders' };
+const NAV_ICON = { loldle: 'star', team: 'users', draft: 'swords', duel: 'target', rec: 'eye', coach: 'user', plan: 'list', notes: 'calendar', overview: 'grid', matches: 'clock', players: 'users', progress: 'bars', board: 'map', synergy: 'link', group: 'users', macro: 'tower', meta: 'flame', patches: 'refresh', encyc: 'skull', champions: 'star', learn: 'target', settings: 'sliders' };
 const sectionOf = (v) => SECTIONS.find((x) => x.tabs.some((t) => t[0] === v)) || SECTIONS[0];
 S.sub = S.sub || {};
 const TITLES = {
   loldle: ['LoLdle', 'Adivina el campeón: el reto de hoy es el mismo para los cinco'],
-  gym: ['Entrenamiento', 'Minijuegos de mecánicas con vuestra rutina y vuestro ranking'], board: ['Mapa estratégico', 'Dibuja jugadas, simula visión y descubre dónde poner wards'], duel: ['Duelo de draft', 'Drafta contra una IA y mira quién saca la mejor composición'],
+  board: ['Mapa estratégico', 'Dibuja jugadas, simula visión y descubre dónde poner wards'], duel: ['Duelo de draft', 'Drafta contra una IA y mira quién saca la mejor composición'],
   progress: ['Progreso', 'Evolución, sesiones y visión'],
   overview: ['Resumen del equipo', 'Visión global de vuestro premade'], players: ['Jugadores', 'Estadísticas individuales y pool de campeones'],
   synergy: ['Sinergias', 'Qué combinaciones os hacen ganar'], champions: ['Campeones', 'Qué jugar, qué evitar y qué banear'], draft: ['Draft', 'Simula una composición y mide cómo la sabéis jugar'], plan: ['Plan de entrenamiento', 'Objetivos medibles y revisión con tus nuevas partidas'], coach: ['Coach', 'Dónde se pierden las partidas, dónde flojeáis y qué mejorar'], meta: ['Meta profesional', 'Composiciones que dominan en competición y cómo contestarlas'],
@@ -169,7 +168,6 @@ export async function render(keep) {
     else if (S.view === 'patches') html = patchesView();
     else if (S.view === 'learn') html = learnView();
     else if (S.view === 'rec') html = recView();
-    else if (S.view === 'gym') html = gymView();
     else if (S.view === 'loldle') html = loldleView();
     else if (S.view === 'notes') html = notesView();
     else if (S.view === 'wrapped') html = wrappedView();
@@ -376,7 +374,7 @@ window.api.onTlChunk((p) => { Object.assign(tlBuf, p.data); if (!tlTimer) tlTime
 window.api.onTlProgress((p) => { S.tl = { ...(S.tl || {}), done: p.done, total: p.total, running: true }; if (S.view === 'coach' && !(S.C && S.C.ready)) render(true); });
 
 // ---------- buscador del menú: secciones, temas y campeones ----------
-const KW = { comps: 'composiciones draft recomendado posiciones champion pool picks orden', loldle: 'loldle adivina campeón wordle reto diario habilidad splash historia', gym: 'entrenamiento minijuegos castigo smite ranking', team: 'equipo comodidad tier list flex champion pool campeones probar', overview: 'resumen inicio para ti', coach: 'coach entrenamiento hábitos solo', plan: 'plan objetivos entrenar', draft: 'draft selección picks asesor cambios de rol flex', duel: 'duelo ia draft', notes: 'cuaderno notas', matches: 'partidas análisis diagnóstico', rec: 'grabaciones vídeo captura replay marcadores', players: 'jugadores hábitos', progress: 'progreso evolución', board: 'mapa muertes wards arbustos visión', synergy: 'sinergias dúos', macro: 'macro objetivos horarios', meta: 'meta pro profesional composiciones', patches: 'parches notas buffs nerfs cambios', champions: 'tus campeones qué jugar', encyc: 'enciclopedia campeón habilidades runas builds objetos hechizos consejos', learn: 'aprender composiciones teoría glosario poke engage', settings: 'ajustes api key región' };
+const KW = { comps: 'composiciones draft recomendado posiciones champion pool picks orden', loldle: 'loldle adivina campeón wordle reto diario habilidad splash historia', team: 'equipo comodidad tier list flex champion pool campeones probar', overview: 'resumen inicio para ti', coach: 'coach entrenamiento hábitos solo', plan: 'plan objetivos entrenar', draft: 'draft selección picks asesor cambios de rol flex', duel: 'duelo ia draft', notes: 'cuaderno notas', matches: 'partidas análisis diagnóstico', rec: 'grabaciones vídeo captura replay marcadores', players: 'jugadores hábitos', progress: 'progreso evolución', board: 'mapa muertes wards arbustos visión', synergy: 'sinergias dúos', macro: 'macro objetivos horarios', meta: 'meta pro profesional composiciones', patches: 'parches notas buffs nerfs cambios', champions: 'tus campeones qué jugar', encyc: 'enciclopedia campeón habilidades runas builds objetos hechizos consejos', learn: 'aprender composiciones teoría glosario poke engage', settings: 'ajustes api key región' };
 const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 function searchGo(q) {
   const n = norm(q).trim(), out = [];
@@ -394,7 +392,7 @@ function showSearch(q) {
 
 // ---------- eventos ----------
 // todo lo que reacciona a un clic (lo usa también el teclado)
-const CLICKABLE = '[data-view],[data-go],[data-queue],[data-range],[data-min],[data-role],[data-act],[data-toggle],[data-pick],[data-set],[data-clear],[data-use],[data-dock],[data-ck],[data-dui],[data-stage],[data-plan],[data-prog],[data-dload],[data-ddel],[data-match],[data-ml],[data-duel],[data-section],[data-learn],[data-pt],[data-rc],[data-ce],[data-mcp],[data-lm],[data-lo],[data-gym],[data-ld],[data-mm],[data-mvt],[data-cp],[data-tm],[data-nt],[data-gs],[data-wi],[data-wr]';
+const CLICKABLE = '[data-view],[data-go],[data-queue],[data-range],[data-min],[data-role],[data-act],[data-toggle],[data-pick],[data-set],[data-clear],[data-use],[data-dock],[data-ck],[data-dui],[data-stage],[data-plan],[data-prog],[data-dload],[data-ddel],[data-match],[data-ml],[data-duel],[data-section],[data-learn],[data-pt],[data-rc],[data-ce],[data-mcp],[data-lm],[data-lo],[data-ld],[data-mm],[data-mvt],[data-cp],[data-tm],[data-nt],[data-gs],[data-wi],[data-wr]';
 keyboardSupport(CLICKABLE);
 document.addEventListener('click', async (e) => {
   if (e.target.id === 'modal') return closeModal();
@@ -450,7 +448,6 @@ document.addEventListener('click', async (e) => {
   else if (d.mm) mmAction(d.mm);
   else if (d.mvt) { S.mvTab = d.mvt; const card = t.closest('.mv'); if (card) { card.dataset.tab = d.mvt; card.querySelectorAll('.mv-tabs button').forEach((b) => b.classList.toggle('on', b.dataset.mvt === d.mvt)); card.scrollTop = 0; } }
   else if (d.cp) compsAction(d.cp);
-  else if (d.gym) { gymAction(d.gym); if (S.view === 'gym') render(true); }
   else if (d.lo) { ensureDraft(); loAction(d.lo, () => { if (S.view === 'draft') render(true); }); }
   else if (d.dui) { ensureDraft(); const was = myChamp(); duiAction(d.dui, { save: saveDraft, closeCk }); render(true); syncHover(was, () => { if (S.view === 'draft') render(true); }); }
   else if (d.stage) stageAction(d.stage);
@@ -620,7 +617,6 @@ document.addEventListener('change', (e) => {
   if (t.dataset && t.dataset.music === 'vol') { const v = +t.value; cfg.musicVol = v; window.api.setConfig({ musicVol: v }); musicVolume(v); return; }
   if (t.dataset && t.dataset.gnote) { setGoalNote(t.dataset.gnote, t.value); return; }
   if (t.dataset && t.dataset.rcfg) { recCfg(t.dataset.rcfg, t.value); return; }
-  if (t.dataset && t.dataset.gymsel) { gymChange(t.dataset.gymsel, t.value); render(true); return; }
   if (t.id === 'ptSel') { selectPatch(t.value, () => render(true)); return; }
   if (t.dataset && t.dataset.drole !== undefined) { ensureDraft(); const before = [...S.draft.role]; setSlotRole(+t.dataset.drole, t.value); const lk = S.draft.roleLock || (S.draft.roleLock = {}); S.draft.role.forEach((r, k) => { if (r !== before[k]) lk[k] = true; }); saveDraft(); render(true); return; }
   if (t.id === 'patchSel') { S.filters.patch = t.value; recompute(); return; }
