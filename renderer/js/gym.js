@@ -1,10 +1,10 @@
 // Entrenamiento: menú de minijuegos, rutina recomendada, ranking del grupo y la partida a pantalla completa.
 import { S, esc, champ, champIcon, cimg, coachImg, ago, pname } from './core.js';
-import { GAMES, W, H, MINIMAP, MINION, TURRET, turretAd, createGame, champKit } from './gymsim.js';
+import { GAMES, W, H, MINION, TURRET, turretAd, createGame, champKit } from './gymsim.js';
 import { createStage, matchModels, matchElements, SIN, COS, HEIGHT } from './gym3d.js';
 import { load, addRun, bestOf, nextLevel, ranking, shareCode, importCode, routine } from './gymdata.js';
 
-S.gym = S.gym || { sel: 'dodge', lv: {}, champ: null, msg: '' };
+S.gym = S.gym || { sel: 'lasthit', lv: {}, champ: null, msg: '' };
 const G = S.gym;
 // qué campeones tienen modelo 3D en la carpeta local
 function models() {
@@ -13,7 +13,7 @@ function models() {
 }
 export const gymPlayer = () => (S.me != null && S.profiles[S.me] ? pname(S.me) : 'Yo');
 const mine = () => (S.me != null && S.T && S.T.players ? S.T.players[S.me] : null);
-const scoreText = (g, r) => (g === 'lasthit' || g === 'tower' ? `${r.score}%` : g === 'react' ? `${r.score} ms` : g === 'smite' ? `${r.score}/8` : `${r.score} ${GAMES[g].unit}`);
+const scoreText = (g, r) => (g === 'lasthit' || g === 'tower' ? `${r.score}%` : g === 'smite' ? `${r.score}/8` : `${r.score} ${GAMES[g].unit}`);
 const markText = (g, r) => (GAMES[g].flat ? scoreText(g, r) : `Nivel ${r.lv}${r.pass ? ' superado' : ''} · ${scoreText(g, r)}`);
 const statsOf = (id) => (champ(id) && champ(id).stats) || null;
 
@@ -79,7 +79,7 @@ const repaint = () => { if (S.view === 'gym' && S.render) S.render(true); };
 
 // ---------- partida ----------
 let P = null;
-const MOVES = new Set(['dodge', 'kite', 'lasthit', 'tower']);
+const MOVES = new Set(['kite', 'lasthit', 'tower']);
 const img = (src) => { const i = new Image(); i.src = src; return i; };
 
 export function startPlay() {
@@ -96,9 +96,9 @@ export function startPlay() {
   setup3d(el.querySelector('.gy-3d'));
   const at = (e) => { const r = canvas.getBoundingClientRect(); return { x: ((e.clientX - r.left) / r.width) * W, y: ((e.clientY - r.top) / r.height) * H }; };
   const live = () => P && P.count <= 0 && !P.sim.done;
-  const send = (ev) => { if (!live()) return; if (P.id === 'react') ev.at = P.goAt != null && P.sim.state === 'go' ? (performance.now() - P.goAt) / 1000 : null; P.sim.input(ev); if (P.id === 'react' && P.sim.state !== 'go') P.goAt = null; };
+  const send = (ev) => { if (!live()) return; P.sim.input(ev); };
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
-  canvas.addEventListener('mousedown', (e) => { e.preventDefault(); const p = at(e); P.sim.mouse = p; if (P.id === 'react') send({ type: 'click' }); else if (e.button === 2 && MOVES.has(P.id)) { P.held = true; send({ type: 'move', ...p }); P.click = { ...p, t: 0.35 }; } });
+  canvas.addEventListener('mousedown', (e) => { e.preventDefault(); const p = at(e); P.sim.mouse = p; if (e.button === 2 && MOVES.has(P.id)) { P.held = true; send({ type: 'move', ...p }); P.click = { ...p, t: 0.35 }; } });
   canvas.addEventListener('mousemove', (e) => { if (!P) return; P.sim.mouse = at(e); if (P.held && !(e.buttons & 2)) P.held = false; if (P.held) send({ type: 'move', ...P.sim.mouse }); });
   el.addEventListener('click', (e) => {
     const b = e.target.closest('[data-x]'); e.stopPropagation(); if (!b) return;
@@ -110,9 +110,8 @@ export function startPlay() {
     const k = e.key.toLowerCase();
     if (k === 'escape') { stopPlay(); return; }
     if (e.repeat) return;
-    if (k === 'r' && (P.sim.done || (P.id !== 'aim' && P.id !== 'react'))) { startPlay(); return; }
-    if (P.id === 'react') send({ type: 'key', key: k });
-    else if (MOVES.has(P.id) && k === 'a') send({ type: 'amove', ...P.sim.mouse });
+    if (k === 'r') { startPlay(); return; }
+    if (MOVES.has(P.id) && k === 'a') send({ type: 'amove', ...P.sim.mouse });
     else if (MOVES.has(P.id) && k === 's') send({ type: 'stop' });
     else send({ type: 'key', key: k });
   };
@@ -126,7 +125,6 @@ export function startPlay() {
     }
     actors(document.hasFocus() ? dt : 0);
     draw();
-    if (P.id === 'react') { if (P.sim.state === 'go' && P.goAt == null) P.goAt = performance.now(); if (P.sim.state !== 'go') P.goAt = null; }
     if (P.sim.done && !P.saved) finish();
     P.raf = requestAnimationFrame(frame);
   };
@@ -151,7 +149,7 @@ function finish() {
 const TALL = { melee: 90, caster: 85, siege: 110, turret: 340, baron: 380, herald: 280 };
 function setup3d(canvas) {
   const m = models(), E = G.elements;
-  const champGame = ['dodge', 'kite', 'lasthit', 'tower'].includes(P.id) && !!m[P.cid], objGame = P.id === 'smite' && E && (E.baron || E.herald);
+  const champGame = ['kite', 'lasthit', 'tower'].includes(P.id) && !!m[P.cid], objGame = P.id === 'smite' && E && (E.baron || E.herald);
   if (!window.LTA3 || !(champGame || objGame)) return;
   try { P.stage = createStage(canvas); } catch (e) { console.warn('sin 3D', e.message); return; }
   canvas.hidden = false;
@@ -231,13 +229,6 @@ const flashText = (x, sim) => text(x, sim.flashCd > 0 ? `Destello ${Math.ceil(si
 const clock = (x, sim) => text(x, `${Math.max(0, Math.ceil(sim.DUR - sim.t))} s`, W / 2, 40, 36);
 
 const DRAW = {
-  dodge(x, s) {
-    for (const q of s.shots) {
-      if (q.warn > 0) { const d = Math.hypot(q.vx, q.vy); x.beginPath(); x.moveTo(q.x, q.y); x.lineTo(q.x + (q.vx / d) * 2000, q.y + (q.vy / d) * 2000); x.strokeStyle = '#e0575b33'; x.lineWidth = q.r * 2; x.stroke(); continue; }
-      x.beginPath(); x.moveTo(q.x, q.y); x.lineTo(q.x - q.vx * 0.07, q.y - q.vy * 0.07); x.strokeStyle = '#ff7a5c99'; x.lineWidth = q.r * 1.4; x.lineCap = 'round'; x.stroke(); circle(x, q, q.r, '#ff5b4d', '#ffd9a0');
-    }
-    drawMe(x, s); hearts(x, s.lives); clock(x, s); flashText(x, s); text(x, `Esquivados ${s.dodged}`, W - 30, 40, 30, '#f0e6d2', 'right');
-  },
   kite(x, s) {
     for (const f of s.foes) {
       const three = solid(f.model), col = s.atk.target === f ? '#ffd9a0' : '#e0575b';
@@ -274,23 +265,6 @@ const DRAW = {
     else if (s.marks) text(x, 'Niveles 1 a 3: la marca blanca de la barra es tu daño', 30, H - 34, 22, '#9aa0ad', 'left');
   },
   tower(x, s) { DRAW.lasthit(x, s); },
-  aim(x, s) {
-    for (const t of s.targets) {
-      const left = 1 - t.age / t.life, over = Math.hypot(t.x - s.mouse.x, t.y - s.mouse.y) <= t.r;
-      circle(x, t, t.r, over ? '#1d4b57' : '#12303a', '#0ac8b955', 3);
-      x.beginPath(); x.arc(t.x, t.y, t.r + 7, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * left); x.strokeStyle = left < 0.3 ? '#e0575b' : '#0ac8b9'; x.lineWidth = 6; x.stroke();
-      text(x, t.key.toUpperCase(), t.x, t.y, t.r * 0.95);
-    }
-    const m = MINIMAP;
-    x.fillStyle = '#101c18'; x.fillRect(m.x, m.y, m.s, m.s);
-    x.strokeStyle = '#1d3d4f'; x.lineWidth = 26; x.beginPath(); x.moveTo(m.x + 40, m.y + 40); x.lineTo(m.x + m.s - 40, m.y + m.s - 40); x.stroke();
-    x.strokeStyle = '#3a3f32'; x.lineWidth = 12; x.beginPath(); x.moveTo(m.x + 22, m.y + m.s - 22); x.lineTo(m.x + 22, m.y + 22); x.lineTo(m.x + m.s - 22, m.y + 22); x.lineTo(m.x + m.s - 22, m.y + m.s - 22); x.closePath(); x.stroke();
-    x.beginPath(); x.moveTo(m.x + 22, m.y + m.s - 22); x.lineTo(m.x + m.s - 22, m.y + 22); x.stroke();
-    x.strokeStyle = '#785a28'; x.lineWidth = 3; x.strokeRect(m.x, m.y, m.s, m.s);
-    circle(x, { x: m.x + 70, y: m.y + m.s - 70 }, 8, '#5b9cf6');
-    if (s.alert) { const c = { x: m.x + s.alert.x * m.s, y: m.y + s.alert.y * m.s }; circle(x, c, 9, '#e0575b', '#fff', 2); circle(x, c, 12 + (s.alert.age % 0.5) * 36, null, '#e0575b88', 2); }
-    clock(x, s); text(x, `Dianas ${s.hits} · minimapa ${s.seen}`, 30, 40, 30, '#f0e6d2', 'left');
-  },
   smite(x, s) {
     const c = { x: W / 2, y: H / 2 + 210 }, o = s.obj;
     if (!o || !solid(o.id)) { circle(x, { x: c.x, y: H / 2 + 60 }, 160, '#2b1840', '#a06bd6', 6); text(x, o ? o.name : 'Objetivo', c.x, H / 2 + 60, 34, '#cdb4ee'); } else ring(x, c, 170, '#a06bd6aa', 5);
@@ -303,11 +277,6 @@ const DRAW = {
     }
     if (s.state === 'wait' && s.msg) text(x, s.msg, W / 2, 250, 34, s.ok ? '#5fd38d' : '#e0575b');
     text(x, `Ronda ${Math.max(1, s.round)} / ${s.ROUNDS} · conseguidos ${s.won}`, W / 2, 50, 32); text(x, `Castigo: ${s.smite || 1000} de daño (D o F)`, W / 2, H - 40, 26, '#e8c86a');
-  },
-  react(x, s) {
-    x.fillStyle = s.state === 'go' ? '#14532d' : '#4a1520'; x.fillRect(0, 0, W, H);
-    text(x, s.state === 'go' ? '¡YA!' : 'Espera al verde…', W / 2, H / 2 - 30, 90);
-    text(x, s.msg || 'Clic o cualquier tecla', W / 2, H / 2 + 80, 40, '#d5d9e2'); text(x, `${s.times.length} / ${s.TRIES}`, W / 2, 60, 34);
   },
 };
 function draw() {

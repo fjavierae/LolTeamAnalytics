@@ -712,10 +712,10 @@ if (process.env.LTA_SHOT) {
         }
         if (v === 'gym') { // cada minijuego unos segundos en marcha
           fs.writeFileSync(path.join(out, 'gym_menu.png'), (await win.capturePage()).toPNG());
-          for (const g of ['dodge', 'kite', 'lasthit', 'tower', 'aim', 'smite', 'react']) {
-            win.focus(); await wc().executeJavaScript(`document.querySelector('[data-gym="sel:${g}"]').click(); document.querySelector('[data-gym="play"]').click()`); await sleep(g === 'react' ? 4000 : g === 'lasthit' ? 16000 : g === 'tower' ? 13000 : 7000);
+          for (const g of ['kite', 'lasthit', 'tower', 'smite']) {
+            win.focus(); await wc().executeJavaScript(`document.querySelector('[data-gym="sel:${g}"]').click(); document.querySelector('[data-gym="play"]').click()`); await sleep(g === 'lasthit' ? 16000 : g === 'tower' ? 13000 : 7000);
             fs.writeFileSync(path.join(out, `gym_${g}.png`), (await win.capturePage()).toPNG());
-            if (g === 'dodge') { await sleep(14000); fs.writeFileSync(path.join(out, 'gym_end.png'), (await win.capturePage()).toPNG()); }
+            if (g === 'kite') { await sleep(14000); fs.writeFileSync(path.join(out, 'gym_end.png'), (await win.capturePage()).toPNG()); }
             await wc().executeJavaScript(`document.querySelector('.gy-ov [data-x="quit"]')?.click()`); await sleep(300);
           }
         }

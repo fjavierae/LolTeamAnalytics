@@ -10,11 +10,11 @@ const run = (g, secs, each) => { for (let t = 0; t < secs && !g.done; t += 1 / 6
 
 test('entrenamiento: todos los juegos terminan en los diez niveles y dan resultado', () => {
   for (const id of Object.keys(GAMES)) for (const level of [1, 5, 10]) {
-    const g = run(createGame(id, { level, rng: seeded(level + 3) }), 200, id === 'react' ? (s) => { if (s.state === 'go' && s.since > 0.2) s.input({ type: 'key' }); } : null);
+    const g = run(createGame(id, { level, rng: seeded(level + 3) }), 200);
     assert.ok(g.done, `${id} ${level}`);
     const r = g.result();
     assert.ok(Number.isFinite(r.score) && r.lines.length, id);
-    if (id !== 'react') assert.equal(r.pass, false, `${id} sin tocar nada no se supera`);
+    assert.equal(r.pass, false, `${id} sin tocar nada no se supera`);
   }
 });
 
@@ -44,20 +44,20 @@ test('entrenamiento: castigar pronto pierde el objetivo y a tiempo lo roba', () 
 
 test('entrenamiento: marcas, nivel propuesto, ranking compartido y rutina', () => {
   assert.equal(champKit({ attackrange: 175 }).ranged, false);
-  assert.equal(D.nextLevel([], 'dodge', 'Ana'), 3);
-  D.addRun({ p: 'Ana', g: 'dodge', lv: 4, score: 40, pass: true, t: 1 });
-  assert.equal(D.addRun({ p: 'Ana', g: 'dodge', lv: 9, score: 5, pass: false, t: 2 }).record, false);
-  D.addRun({ p: 'Ana', g: 'react', lv: 1, score: 250, pass: true, t: 3 });
-  assert.equal(D.addRun({ p: 'Ana', g: 'react', lv: 1, score: 230, pass: true, t: 4 }).record, true);
-  assert.equal(D.nextLevel(D.load().runs, 'dodge', 'Ana'), 5);
+  assert.equal(D.nextLevel([], 'kite', 'Ana'), 3);
+  D.addRun({ p: 'Ana', g: 'kite', lv: 4, score: 40, pass: true, t: 1 });
+  assert.equal(D.addRun({ p: 'Ana', g: 'kite', lv: 9, score: 5, pass: false, t: 2 }).record, false);
+  D.addRun({ p: 'Ana', g: 'lasthit', lv: 1, score: 250, pass: true, t: 3 });
+  assert.equal(D.addRun({ p: 'Ana', g: 'lasthit', lv: 1, score: 260, pass: true, t: 4 }).record, true);
+  assert.equal(D.nextLevel(D.load().runs, 'kite', 'Ana'), 5);
   const code = D.shareCode('Ana');
   assert.equal(D.importCode(code, 'Ana').ok, false);
   store.clear();
-  D.addRun({ p: 'Bea', g: 'dodge', lv: 2, score: 30, pass: true, t: 5 });
+  D.addRun({ p: 'Bea', g: 'kite', lv: 2, score: 30, pass: true, t: 5 });
   assert.deepEqual(D.importCode(`mirad: ${code}`, 'Bea'), { ok: true, name: 'Ana' });
-  assert.deepEqual(D.ranking(D.load(), 'dodge').map((r) => r.p), ['Ana', 'Bea']);
+  assert.deepEqual(D.ranking(D.load(), 'kite').map((r) => r.p), ['Ana', 'Bea']);
   assert.equal(D.importCode('PAGYM1:basura!!', 'Bea').ok, false);
-  assert.deepEqual(D.routine({ role: 'JUNGLE', csm: 4, deaths: 7, g: 40 }).map((x) => x.g), ['dodge', 'lasthit', 'smite']);
+  assert.deepEqual(D.routine({ role: 'JUNGLE', csm: 4, deaths: 7, g: 40 }).map((x) => x.g), ['lasthit', 'smite', 'kite']);
   assert.equal(D.routine(null).length, 3);
 });
 

@@ -7,13 +7,10 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 export const lvl = (n) => clamp(Math.round(n) || 1, 1, 10);
 
 export const GAMES = {
-  dodge: { name: 'Esquivar', short: 'Esquiva skillshots durante 60 s con 3 vidas', skill: 'Posicionamiento', unit: 'esquivados', keys: 'Clic derecho: moverte · D: Destello (15 s) · S: parar', champ: true },
   kite: { name: 'Kiteo', short: 'Pega y muévete sin que te cojan durante 60 s', skill: 'Orbwalk', unit: 'básicos', keys: 'Clic derecho: mover o atacar · A: atacar-mover · S: parar · D: Destello', champ: true, ranged: true },
   lasthit: { name: 'Último golpe', short: 'Remata en línea: oleadas con los datos oficiales', skill: 'Farmeo', unit: '% de súbditos', keys: 'Clic derecho: mover o atacar · S: parar', champ: true },
   tower: { name: 'Farmeo bajo torre', short: 'Remata mientras tu torre dispara a la oleada', skill: 'Farmeo', unit: '% de súbditos', keys: 'Clic derecho: mover o atacar · S: parar', champ: true },
-  aim: { name: 'Puntería y minimapa', short: 'Dianas con tecla mientras vigilas el minimapa', skill: 'Ratón y atención', unit: 'puntos', keys: 'Pon el ratón sobre la diana y pulsa su letra · Espacio: cuando salga un rival en el minimapa' },
   smite: { name: 'Castigo', short: 'Roba el Heraldo y el Barón al jungla rival', skill: 'Jungla', unit: 'de 8 robados', keys: 'D o F: Castigo (1000 en el Heraldo, 1400 en el Barón)' },
-  react: { name: 'Reacción', short: '5 intentos: pulsa en cuanto cambie el color', skill: 'Reflejos', unit: 'ms', keys: 'Clic o cualquier tecla', lower: true, flat: true },
 };
 
 // estadísticas del campeón elegido (Data Dragon), con valores de tirador medio si faltan
@@ -67,39 +64,6 @@ function base(game, level, rng, extra) {
 }
 const note = (sim, x, y, text, color = '#f0e6d2') => sim.fx.push({ x, y, text, color, t: 0.8 });
 const tickCommon = (sim, dt) => { sim.t += dt; if (sim.flashCd > 0) sim.flashCd = Math.max(0, sim.flashCd - dt); for (const f of sim.fx) f.t -= dt; sim.fx = sim.fx.filter((f) => f.t > 0); };
-
-// ---------- esquivar ----------
-function dodge(level, rng, kit) {
-  const L = lvl(level);
-  const sim = base('dodge', L, rng, { kit, me: body(W / 2, H / 2), lives: 3, shots: [], dodged: 0, next: 1.2, safe: 0, DUR: 60 });
-  const spawn = () => {
-    const p = sim.me, side = Math.floor(rng() * 4), x = side < 2 ? rng() * W : side === 2 ? -40 : W + 40, y = side >= 2 ? rng() * H : side === 0 ? -40 : H + 40;
-    const speed = 650 + L * 85 + rng() * 150;
-    // a más nivel, más apuntan por delante de hacia donde vas
-    const eta = Math.hypot(p.x - x, p.y - y) / speed, lead = (L / 10) * rng(), mx = p.tx - p.x, my = p.ty - p.y, md = Math.hypot(mx, my), go = Math.min(md, sim.kit.ms * eta) * lead;
-    const ax = p.x + (md ? (mx / md) * go : 0) + (rng() - 0.5) * (140 - L * 12), ay = p.y + (md ? (my / md) * go : 0) + (rng() - 0.5) * (140 - L * 12);
-    const d = Math.hypot(ax - x, ay - y) || 1;
-    sim.shots.push({ x, y, vx: ((ax - x) / d) * speed, vy: ((ay - y) / d) * speed, r: 22 + rng() * 14, warn: Math.max(0.12, 0.6 - L * 0.05) });
-  };
-  sim.step = (dt) => {
-    if (sim.done) return;
-    tickCommon(sim, dt); walk(sim.me, kit.ms, dt);
-    if (sim.safe > 0) sim.safe -= dt;
-    sim.next -= dt;
-    if (sim.next <= 0) { spawn(); if (L >= 7 && rng() < 0.3) spawn(); sim.next = Math.max(0.24, 1.15 - L * 0.085) * (0.7 + rng() * 0.6); }
-    for (const s of sim.shots) {
-      if (s.warn > 0) { s.warn -= dt; continue; }
-      s.x += s.vx * dt; s.y += s.vy * dt;
-      if (!s.hit && sim.safe <= 0 && dist(s, sim.me) < s.r + sim.me.r * 0.75) { s.hit = true; s.out = true; sim.lives--; sim.safe = 0.6; note(sim, sim.me.x, sim.me.y - 50, '¡Impacto!', '#e0575b'); }
-      if (!s.out && (s.x < -120 || s.x > W + 120 || s.y < -120 || s.y > H + 120)) { s.out = true; sim.dodged++; }
-    }
-    sim.shots = sim.shots.filter((s) => !s.out);
-    if (sim.lives <= 0 || sim.t >= sim.DUR) sim.done = true;
-  };
-  sim.input = (ev) => { if (ev.type === 'move' || ev.type === 'amove') goTo(sim.me, ev.x, ev.y); else if (ev.type === 'stop') goTo(sim.me, sim.me.x, sim.me.y); else if (ev.type === 'key' && (ev.key === 'd' || ev.key === 'f')) flash(sim, sim.mouse.x, sim.mouse.y); };
-  sim.result = () => ({ score: sim.dodged, pass: sim.lives > 0 && sim.t >= sim.DUR, lines: [`Esquivados: ${sim.dodged}`, `Aguantado: ${Math.min(sim.DUR, sim.t).toFixed(1)} s de ${sim.DUR}`, `Vidas restantes: ${Math.max(0, sim.lives)}`] });
-  return sim;
-}
 
 // ---------- kiteo ----------
 function kite(level, rng, kit) {
@@ -226,41 +190,6 @@ function farm(game, level, rng, kit) {
 const lasthit = (level, rng, kit) => farm('lasthit', level, rng, kit);
 const towerGame = (level, rng, kit) => farm('tower', level, rng, kit);
 
-// ---------- puntería y minimapa ----------
-export const MINIMAP = { x: W - 310, y: H - 310, s: 290 };
-function aim(level, rng) {
-  const L = lvl(level), life = Math.max(0.75, 2.2 - L * 0.15);
-  const sim = base('aim', L, rng, { targets: [], alert: null, nextT: 0.5, nextA: 5 + rng() * 3, hits: 0, missed: 0, wrong: 0, seen: 0, unseen: 0, false_: 0, times: [], DUR: 45 });
-  const spawn = () => {
-    let x = 0, y = 0;
-    for (let i = 0; i < 12; i++) { x = 90 + rng() * (W - 180); y = 90 + rng() * (H - 180); if ((x < MINIMAP.x - 70 || y < MINIMAP.y - 70) && sim.targets.every((t) => dist(t, { x, y }) > 130)) break; }
-    sim.targets.push({ x: Math.min(x, MINIMAP.x - 70), y, r: 62 - L * 2.4, key: 'qwer'[Math.floor(rng() * 4)], age: 0, life });
-  };
-  sim.step = (dt) => {
-    if (sim.done) return;
-    tickCommon(sim, dt);
-    sim.nextT -= dt;
-    if (sim.nextT <= 0) { spawn(); sim.nextT = Math.max(0.42, 1.15 - L * 0.07) * (0.8 + rng() * 0.4); }
-    for (const t of sim.targets) { t.age += dt; if (t.age >= t.life) { t.out = true; sim.missed++; } }
-    sim.targets = sim.targets.filter((t) => !t.out);
-    if (sim.alert) { sim.alert.age += dt; if (sim.alert.age >= sim.alert.life) { sim.alert = null; sim.unseen++; note(sim, MINIMAP.x + 145, MINIMAP.y - 20, 'no lo viste', '#e0575b'); } } else {
-      sim.nextA -= dt;
-      if (sim.nextA <= 0) { sim.alert = { x: 0.12 + rng() * 0.76, y: 0.12 + rng() * 0.76, age: 0, life: Math.max(1, 2.6 - L * 0.16) }; sim.nextA = 4 + rng() * 6; }
-    }
-    if (sim.t >= sim.DUR) sim.done = true;
-  };
-  sim.input = (ev) => {
-    if (ev.type !== 'key') return;
-    if (ev.key === ' ') { if (sim.alert) { sim.seen++; sim.alert = null; note(sim, MINIMAP.x + 145, MINIMAP.y - 20, '¡visto!', '#5fd38d'); } else sim.false_++; return; }
-    if (!'qwer'.includes(ev.key)) return;
-    const t = sim.targets.find((x) => dist(x, sim.mouse) <= x.r);
-    if (t && t.key === ev.key) { t.out = true; sim.hits++; sim.times.push(t.age); sim.targets = sim.targets.filter((x) => !x.out); } else { sim.wrong++; note(sim, sim.mouse.x, sim.mouse.y - 30, 'fallo', '#e0575b'); }
-  };
-  const acc = () => { const n = sim.hits + sim.missed + sim.wrong + sim.seen + sim.unseen + sim.false_; return n ? (sim.hits + sim.seen) / n : 0; };
-  sim.result = () => ({ score: Math.max(0, sim.hits * 10 + sim.seen * 25 - sim.wrong * 5 - sim.false_ * 10), pass: sim.t >= sim.DUR && acc() >= 0.8, lines: [`Dianas: ${sim.hits} acertadas · ${sim.missed} caducadas · ${sim.wrong} fallos de tecla o puntería`, `Minimapa: ${sim.seen} vistos · ${sim.unseen} sin ver · ${sim.false_} falsas alarmas`, `Tiempo medio por diana: ${sim.times.length ? Math.round((1000 * sim.times.reduce((a, b) => a + b, 0)) / sim.times.length) : '–'} ms`, `Precisión: ${Math.round(acc() * 100)}% (hace falta 80%)`] });
-  return sim;
-}
-
 // ---------- castigo ----------
 // Castigo desatado (1000) y primordial (1400) según la wiki (V26.01). Vida al aparecer: Heraldo 15:00, Barón 20:00.
 export const OBJECTIVES = [
@@ -292,29 +221,7 @@ function smite(level, rng) {
   return sim;
 }
 
-// ---------- reacción ----------
-function react(level, rng) {
-  const sim = base('react', 1, rng, { state: 'wait', wait: 1.5 + rng() * 2, since: 0, times: [], early: 0, msg: '', TRIES: 5 });
-  const next = () => { sim.state = 'wait'; sim.wait = 1.2 + rng() * 2.4; };
-  sim.step = (dt) => {
-    if (sim.done) return;
-    tickCommon(sim, dt);
-    if (sim.state === 'wait') { sim.wait -= dt; if (sim.wait <= 0) { sim.state = 'go'; sim.since = 0; } } else sim.since += dt;
-  };
-  const press = (at) => {
-    if (sim.done) return;
-    if (sim.state === 'wait') { sim.early++; sim.msg = 'Antes de tiempo: se repite'; next(); return; }
-    const ms = Math.round((at != null ? at : sim.since) * 1000);
-    sim.times.push(ms); sim.msg = `${ms} ms`;
-    if (sim.times.length >= sim.TRIES) sim.done = true; else next();
-  };
-  sim.input = (ev) => press(ev.at);
-  const avg = () => (sim.times.length ? Math.round(sim.times.reduce((a, b) => a + b, 0) / sim.times.length) : 0);
-  sim.result = () => ({ score: avg(), pass: sim.done && avg() <= 280, lines: [`Media: ${avg()} ms`, `Intentos: ${sim.times.join(' · ')} ms`, `Salidas en falso: ${sim.early}`] });
-  return sim;
-}
-
-const MAKE = { dodge, kite, lasthit, tower: towerGame, aim, smite, react };
+const MAKE = { kite, lasthit, tower: towerGame, smite };
 export function createGame(id, { level = 1, rng = Math.random, stats = null } = {}) {
   return MAKE[id](level, rng, champKit(stats));
 }

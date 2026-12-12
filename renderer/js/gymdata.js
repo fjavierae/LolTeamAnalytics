@@ -5,7 +5,14 @@ import { GAMES, lvl } from './gymsim.js';
 const KEY = 'lta_gym_v1', PREFIX = 'PAGYM1:';
 const empty = () => ({ runs: [], friends: {} });
 export function load() {
-  try { const d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (d && Array.isArray(d.runs)) return { runs: d.runs, friends: d.friends || {} }; } catch { /* datos ilegibles */ }
+  try {
+    const d = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (d && Array.isArray(d.runs)) { // las marcas de minijuegos que ya no existen se descartan
+      const friends = {};
+      for (const [n, marks] of Object.entries(d.friends || {})) friends[n] = Object.fromEntries(Object.entries(marks || {}).filter(([g]) => GAMES[g]));
+      return { runs: d.runs.filter((r) => GAMES[r.g]), friends };
+    }
+  } catch { /* datos ilegibles */ }
   return empty();
 }
 const store = (d) => { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch { /* sin guardar */ } };
@@ -72,15 +79,13 @@ const CSM = { TOP: 7, JUNGLE: 5.6, MIDDLE: 7.3, BOTTOM: 8 };
 export function routine(p) {
   const out = [], add = (g, why) => { if (!out.some((x) => x.g === g)) out.push({ g, why }); };
   const has = p && p.g >= 5;
-  if (has && p.deaths > 5.3) add('dodge', `mueres ${p.deaths.toFixed(1)} veces por partida`);
   if (has && CSM[p.role] && p.csm < CSM[p.role] * 0.92) add('lasthit', `farmeas ${p.csm.toFixed(1)} súbditos/min y en tu línea la referencia es ${CSM[p.role]}`);
   const role = p && p.role;
   if (role === 'JUNGLE') add('smite', 'juegas jungla: los objetivos se deciden aquí');
   if (role === 'BOTTOM') add('kite', 'juegas ADC: pegar sin dejar de moverte es tu trabajo');
-  if (role === 'UTILITY') add('aim', 'juegas support: precisión y minimapa');
   if (role === 'MIDDLE' || role === 'TOP') { add('lasthit', 'tu línea vive del farmeo'); add('tower', 'cuando te empujan, el farmeo bajo torre marca la diferencia'); }
-  add('dodge', 'esquivar sirve en cualquier posición');
-  add('aim', 'ratón y vistazos al minimapa');
-  add('react', 'calentamiento rápido');
+  add('kite', 'moverte y pegar a la vez sirve en cualquier posición');
+  add('lasthit', 'el farmeo es la base en cualquier posición');
+  add('tower', 'farmear bajo torre cuando te empujan');
   return out.slice(0, 3);
 }
