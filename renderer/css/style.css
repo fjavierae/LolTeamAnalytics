@@ -2621,6 +2621,14 @@ main:has(#view .ce-hero) #view .ce-hero{margin-top:0}
 .lo-do{display:flex;flex-wrap:wrap;gap:8px;position:sticky;bottom:-14px;padding:10px 0;background:#060d1b}
 .lo-do .btn:disabled{opacity:.4;cursor:default}
 /* LoLdle */
+.gy-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:14px 0}
+.gy-card{display:flex;flex-direction:column;gap:4px;text-align:left;padding:14px;background:var(--card-bg);border:1px solid #785a2855;color:inherit;cursor:pointer}
+.gy-card:hover,.gy-card.on{border-color:var(--gold2)}
+.gy-card.on{box-shadow:0 0 0 1px var(--gold2) inset}
+.gy-card small{color:#0ac8b9;text-transform:uppercase;letter-spacing:.08em;font-size:10.5px}
+.gy-card b{font-size:17px}
+.gy-card span{color:#9aa4b8;font-size:12px;flex:1}
+.gy-card em{font-style:normal;color:var(--gold2);font-size:12px}
 .ld-top{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;margin-top:12px}
 .ld-stats{display:flex;gap:20px}
 .ld-stats span{display:flex;flex-direction:column;align-items:center;color:#9aa4b8;font-size:11px;text-transform:uppercase;letter-spacing:.06em}
