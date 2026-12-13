@@ -1,4 +1,5 @@
 import { S, ROLES, ROLE_NAME, QUEUES, esc, pct, f1, champ, champIcon, splash, cimg, pimg, roleGlyph, rankEmblem, rankOf, rankLabel, pname, ago, mmss, profileIcon, TIER_ES, sampleBadge, tipAttr } from './core.js';
+import { synergyPanel } from './groupview.js';
 import { playsRole } from './roomfit.js';
 import { homeHtml } from './home.js';
 import { sizeChart, gem, deltaChart } from './gfx.js';
@@ -110,19 +111,7 @@ export function players() {
 
 // ================= SINERGIAS =================
 export function synergy() {
-  const T = S.T, N = S.profiles.length;
-  const heat = (c) => { if (!c.g) return 'background:rgba(255,255,255,.03)'; const wr = c.w / c.g, d = Math.min(1, Math.abs(wr - 0.5) / 0.15), w = Math.min(c.g, 12) / 12; return `background:rgba(${wr >= 0.5 ? '10,203,230' : '232,64,87'},${(0.07 + 0.42 * d * w).toFixed(2)})`; };
-  let m = `<div class="mx"><div></div>${S.profiles.map((_, j) => `<div class="mx-h">${pimg(j, 'sm')}<small>${esc(pname(j))}</small></div>`).join('')}`;
-  for (let i = 0; i < N; i++) {
-    m += `<div class="mx-r">${pimg(i, 'sm')}<small>${esc(pname(i))}</small></div>`;
-    for (let j = 0; j < N; j++) {
-      if (i === j) { m += `<div class="mx-c self">${roleGlyph(S.profiles[i].role)}</div>`; continue; }
-      const c = T.duo[i][j];
-      m += `<div class="mx-c" style="${heat(c)}" title="${c.g} partidas juntos">${c.g ? `<b>${pct(c.w / c.g)}</b><small>${c.g}</small>` : '<small>–</small>'}</div>`;
-    }
-  }
-  m += '</div>';
-
+  const T = S.T;
   const lane = (a, b, name) => { const c = T.duo[a][b]; return `<div class="lane"><div class="lane-p">${pimg(a, 'md')}<span class="plus">+</span>${pimg(b, 'md')}</div>${gem(name, c.g ? c.w / c.g : 0, c.g)}</div>`; };
   const lanes = `<div class="lanes">${lane(3, 4, 'Línea de bot')}${lane(2, 1, 'Mid + Jungla')}${lane(0, 1, 'Top + Jungla')}${lane(1, 4, 'Jungla + Support')}</div>`;
 
@@ -133,10 +122,8 @@ export function synergy() {
   const worst = T.worstCombos.length ? `<div class="combos sm">${T.worstCombos.map(combo).join('')}</div>` : empty('Ningún combo claramente negativo. ¡Bien!');
   const sizes = cols(T.sizes.map((s) => ({ ...s, label: `${s.n} jug.` })));
 
-  return `<div class="grid g-sy">
-    ${panel('Mapa de sinergias', 'Win rate cuando los dos jugáis la misma partida', m, 'mxp')}
-    ${panel('Ranking de dúos', 'Win rate juntos', duos)}
-  </div>
+  return `${synergyPanel(S.T.games)}
+  ${panel('Ranking de dúos', 'Win rate juntos', duos)}
   ${panel('Dúos de línea', '', lanes)}
   ${panel('Mejores combos de campeones', 'Parejas de campeones con más victorias (mín. 2 partidas)', best)}
   <div class="grid g2">${panel('Combos a evitar', 'Menos de 45% en 3+ partidas', worst)}${panel('Más gente, más victorias', 'Win rate según jugadores premade', sizes)}</div>`;
@@ -221,11 +208,7 @@ export function macro() {
     ${panel('Control de objetivos', 'Media por partida · <span style="color:var(--win)">vosotros</span> vs <span style="color:var(--loss)">rival</span>', `<div class="orows">${orows}</div>`)}
     ${panel('Si consigues el primero…', 'Win rate según quién toma el primer objetivo', `<div class="firsts">${firsts}</div>`)}
   </div>
-  <div class="grid g3">
-    ${panel('Ritmo de partida', 'Win rate según duración', cols(T.dur))}
-    ${panel('Día de la semana', 'Cuándo rendís mejor', cols(T.day))}
-    ${panel('Franja horaria', 'Mañana · Tarde · Noche · Madrugada', cols(T.hour))}
-  </div>`;
+  ${panel('Ritmo de partida', 'Win rate según duración', cols(T.dur))}`;
 }
 
 // ================= AJUSTES =================

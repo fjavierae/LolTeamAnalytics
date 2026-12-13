@@ -54,15 +54,13 @@ window.__lta = { S, showEnd: (id) => showEnd(id), go: (v) => { S.view = v; rende
 let cfg = null;
 let notice = null; // {kind, text}
 
-// Estructura de la app: secciones (menú lateral) y subsecciones (pestañas de arriba). Cada vista conserva su id.
+// Estructura de la app por lo que quieres hacer: secciones arriba y sus pestañas debajo. «Jugar» es el botón grande (Draft).
 const SECTIONS = [
-  { id: 'home', label: 'Inicio', icon: 'grid', tabs: [['today', 'Hoy'], ['overview', 'Resumen'], ['progress', 'Progreso'], ['synergy', 'Sinergias'], ['group', 'Grupo'], ['macro', 'Macro'], ['wrapped', `Wrapped ${wrapYear()}`]] },
-  { id: 'play', label: 'Draft', icon: 'swords', tabs: [['draft', 'Draft en vivo'], ['duel', 'Duelo contra IA']] },
-  { id: 'squad', label: 'Equipo', icon: 'users', tabs: [['players', 'Jugadores'], ['team', 'Tier list'], ['comps', 'Composiciones'], ['champions', 'Tus campeones']] },
-  { id: 'bible', label: 'Campeones', icon: 'skull', tabs: [['encyc', 'Enciclopedia'], ['meta', 'Meta pro'], ['patches', 'Parches']] },
-  { id: 'games', label: 'Partidas', icon: 'clock', tabs: [['matches', 'Historial'], ['rec', 'Grabaciones']] },
-  { id: 'maps', label: 'Mapa', icon: 'map', tabs: [['board', 'Mapa']] },
-  { id: 'train', label: 'Entrenar', icon: 'star', tabs: [['loldle', 'LoLdle'], ['learn', 'Guía de comps'], ['coach', 'Coach'], ['plan', 'Mi plan'], ['notes', 'Cuaderno']] },
+  { id: 'home', label: 'Hoy', icon: 'star', tabs: [['today', 'Hoy'], ['coach', 'Coach'], ['plan', 'Mi plan']] },
+  { id: 'play', label: 'Jugar', icon: 'swords', tabs: [['draft', 'Draft en vivo'], ['duel', 'Duelo contra IA'], ['comps', 'Composiciones'], ['champions', 'Tus campeones'], ['team', 'Tier list']] },
+  { id: 'games', label: 'Repasar', icon: 'clock', tabs: [['matches', 'Historial'], ['rec', 'Grabaciones'], ['notes', 'Cuaderno'], ['board', 'Mapa']] },
+  { id: 'train', label: 'Aprender', icon: 'skull', tabs: [['encyc', 'Enciclopedia'], ['learn', 'Guía de comps'], ['meta', 'Meta pro'], ['patches', 'Parches'], ['loldle', 'LoLdle']] },
+  { id: 'squad', label: 'Grupo', icon: 'users', tabs: [['overview', 'Resumen'], ['players', 'Jugadores'], ['progress', 'Progreso'], ['synergy', 'Sinergias'], ['group', 'Noches y LP'], ['macro', 'Macro'], ['wrapped', `Wrapped ${wrapYear()}`]] },
   { id: 'settings', label: 'Ajustes', icon: 'sliders', tabs: [['settings', 'Ajustes']] },
 ];
 const NAV_ICON = { loldle: 'star', team: 'users', draft: 'swords', duel: 'target', rec: 'eye', coach: 'user', plan: 'list', notes: 'calendar', today: 'star', overview: 'grid', matches: 'clock', players: 'users', progress: 'bars', board: 'map', synergy: 'link', group: 'users', macro: 'tower', meta: 'flame', patches: 'refresh', encyc: 'skull', champions: 'star', learn: 'target', settings: 'sliders' };
@@ -78,9 +76,9 @@ const TITLES = {
   team: ['Equipo', 'Tier list de comodidad de cada jugador, flex y cómo ampliar la champion pool'],
   comps: ['Composiciones', 'Drafts y posiciones recomendados según la champion pool de los cinco'],
   notes: ['Cuaderno', 'Tus notas de entrenamiento, partidas y grabaciones en un solo sitio'], encyc: ['Enciclopedia', 'Aprende cada campeón: habilidades, build, matchups, composición y parches'], rec: ['Grabaciones', 'Graba tus partidas automáticamente y revísalas con los momentos importantes'], patches: ['Parches', 'Notas oficiales de Riot y cómo afectan a vuestros campeones'], learn: ['Aprender', 'Composiciones: cómo se juegan, contra qué pierden y cómo se contrarrestan'],
-  group: ['Grupo', 'Noches de juego, sinergias entre vosotros y evolución de LP'],
+  group: ['Noches y LP', 'Cuándo jugáis, cuándo parar y cómo va el rango'],
   wrapped: ['Wrapped', 'Vuestro año en la Grieta, en imágenes para subir a historias'],
-  matches: ['Partidas', 'Historial de partidas premade'], macro: ['Macro', 'Objetivos, ritmo y horarios'], settings: ['Ajustes', 'API, región y datos'],
+  matches: ['Partidas', 'Historial de partidas premade'], macro: ['Macro', 'Objetivos y ritmo de partida'], settings: ['Ajustes', 'API, región y datos'],
 };
 const RF = [['all', 'Todo'], ['30', '30 días'], ['90', '90 días'], ['180', '6 meses']];
 const QF = [['all', 'Todas'], ['440', 'Flex'], ['420', 'Solo/Dúo'], ['normal', 'Normales'], ['700', 'Clash']];
@@ -119,7 +117,7 @@ function nav() {
 // Filtros visibles solo donde afectan a los datos de la pestaña
 const FILTER_QUEUE = ['overview', 'progress', 'group', 'coach', 'players', 'synergy', 'champions', 'draft', 'comps', 'matches', 'macro'];
 const FILTER_MIN = ['overview', 'coach', 'matches', 'macro'];
-const HERO = { home: 'Garen', squad: 'Braum', bible: 'Ryze', games: 'Draven', maps: 'Teemo', train: 'LeeSin', settings: 'Heimerdinger' };
+const HERO = { play: 'Braum', home: 'Garen', squad: 'Braum', bible: 'Ryze', games: 'Draven', maps: 'Teemo', train: 'LeeSin', settings: 'Heimerdinger' };
 // la cabecera con arte se encoge al bajar para dejar sitio (solo si hay recorrido de sobra, para que no parpadee)
 function onViewScroll() {
   const v = $('#view'), on = document.body.classList.contains('scrolled');

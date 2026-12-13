@@ -205,14 +205,6 @@ main{display:flex;flex-direction:column;min-width:0}
 .mini.l{background:rgba(240,85,106,.08);border-color:rgba(240,85,106,.35)}
 .trend{margin-top:14px;display:flex;align-items:center;justify-content:space-between}
 /* ---------- sinergias ---------- */
-.mx{display:grid;grid-template-columns:110px repeat(5,1fr);gap:6px;align-items:stretch}
-.mx-h,.mx-r{display:flex;align-items:center;gap:7px;font-size:11px;min-width:0}
-.mx-h{flex-direction:column;justify-content:flex-end;text-align:center;padding-bottom:4px}
-.mx-r small,.mx-h small{overflow:hidden;text-overflow:ellipsis;max-width:100%;white-space:nowrap;color:#cfd4e4}
-.mx-c{min-height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;border:1px solid var(--line2);transition:.15s}
-.mx-c:hover{border-color:var(--gold)}
-.mx-c small{font-size:10px;color:#cfd4e4}
-.mx-c.self{background:repeating-linear-gradient(45deg,transparent 0 6px,rgba(255,255,255,.025) 6px 12px);color:var(--mut)}
 .lanes{display:grid}
 .lane{text-align:center;padding:14px 8px}
 .lane-p{display:flex;align-items:center;justify-content:center;gap:6px}
@@ -348,8 +340,6 @@ body{font-variant-numeric:tabular-nums}
 .cc-wr{font:600 22px var(--body)}
 .cc-s{font:500 11px var(--body)}
 .bd{font:600 10px var(--body);border-radius:4px}
-.mx-c:hover{transform:none}
-.mx-c b{font:600 16px var(--body)}
 .lane b{font:600 24px var(--body)}
 .lane h5{font:500 11px var(--body)}
 .mr-res b{font:600 14px var(--body)}
@@ -2163,7 +2153,6 @@ body.v-board .mp{height:calc(100vh - 100px)}
 .panel{border-top-color:#785a28}
 .panel>header{border-bottom:1px solid rgba(200,170,110,.18)}
 .panel::before,.panel::after{display:none}
-.mx-c{border-radius:0;border-color:rgba(1,10,19,.9)}
 .chip2{border-radius:0}
 .sbd{width:100%;border-collapse:collapse}
 .sbd th{padding:0 4px 8px;border-bottom:1px solid rgba(200,170,110,.3);text-align:center}

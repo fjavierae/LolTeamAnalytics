@@ -1,4 +1,4 @@
-// Pestaña «Grupo»: noches de juego, mapa de sinergias entre los cinco y evolución de LP
+// Noches de juego y evolución de LP (pestaña «Noches y LP») y el mapa de sinergias entre los cinco (pestaña «Sinergias»)
 import { S, ROLE_NAME, esc, pct, f1, pimg, pname, rankOf, rankLabel } from './core.js';
 import { queueOk } from './analytics.js';
 import { wrColor } from './charts.js';
@@ -23,9 +23,21 @@ function nightsPanel() {
   const slotName = (x) => `${DAYS[x.d]} · ${BLOCKS[x.b].toLowerCase()}`;
   const tiles = `<div class="tiles2 gp-tiles">${tile('Noches de juego', ns.length, `${games} partidas en total`)}${tile('Partidas por noche', f1(games / ns.length, 1), `la más larga: ${longest.games.length}`)}
     ${tile('Mejor hueco', ex.best ? slotName(ex.best) : '–', ex.best ? `${pct(ex.best.wr)} en ${ex.best.g} partidas` : 'faltan partidas')}${tile('Peor hueco', ex.worst ? slotName(ex.worst) : '–', ex.worst ? `${pct(ex.worst.wr)} en ${ex.worst.g} partidas` : 'faltan partidas')}</div>`;
-  const head = `<tr><th></th>${BLOCKS.map((b) => `<th>${b}</th>`).join('')}</tr>`;
-  const rows = DAYS.map((d, i) => `<tr><th>${d}</th>${cells[i].map((c) => `<td class="gp-cell" style="${tint(c.wr, c.g)}" title="${c.g ? `${c.w}V-${c.g - c.w}D` : 'sin partidas'}">${c.g ? `<b>${pct(c.wr)}</b><small>${c.g}</small>` : '<span class="dim">·</span>'}</td>`).join('')}</tr>`).join('');
+  const head = `<tr><th></th>${BLOCKS.map((b) => `<th>${b}</th>`).join('')}<th>Total</th></tr>`;
+  const cell = (c) => `<td class="gp-cell" style="${tint(c.wr, c.g)}" title="${c.g ? `${c.w}V-${c.g - c.w}D` : 'sin partidas'}">${c.g ? `<b>${pct(c.wr)}</b><small>${c.g}</small>` : '<span class="dim">·</span>'}</td>`;
+  const sum = (list) => { const g = list.reduce((a, c) => a + c.g, 0), w = list.reduce((a, c) => a + c.w, 0); return { g, w, wr: g ? w / g : NaN }; };
+  const rows = DAYS.map((d, i) => `<tr><th>${d}</th>${cells[i].map(cell).join('')}${cell(sum(cells[i]))}</tr>`).join('')
+    + `<tr><th>Total</th>${BLOCKS.map((_, j) => cell(sum(cells.map((row) => row[j])))).join('')}<td></td></tr>`;
   const grid = `<table class="gp-heat"><thead>${head}</thead><tbody>${rows}</tbody></table><p class="hint">Win rate del premade según el día y la franja en que empieza la partida; el número pequeño son las partidas. Azul gana más del 50 %, rojo menos.</p>`;
+  // derrotas seguidas dentro de la noche: ¿se nota el tilt?
+  const after = [0, 1, 2, 3].map(() => ({ g: 0, w: 0 }));
+  for (const n of ns) { let losses = 0; for (const m of n.games) { const a = after[Math.min(losses, 3)]; a.g++; if (m.win) a.w++; losses = m.win ? 0 : losses + 1; } }
+  const tiltHtml = gems(after.map((a, i) => ({ label: ['Tras victoria', 'Tras 1 derrota', 'Tras 2 derrotas', 'Tras 3+'][i], g: a.g, wr: a.g ? a.w / a.g : 0 })));
+  const base = after[0].g ? after[0].w / after[0].g : NaN, tilt = { g: after[2].g + after[3].g, w: after[2].w + after[3].w };
+  let tiltMsg = '';
+  if (tilt.g >= 8 && !Number.isNaN(base)) tiltMsg = tilt.w / tilt.g < base - 0.08
+    ? `<b>Tilt detectado:</b> tras 2 o más derrotas seguidas ganáis ${pct(tilt.w / tilt.g)} frente a ${pct(base)} tras una victoria. Plantead parar o cambiar de plan tras la segunda derrota.`
+    : 'No se aprecia tilt: tras rachas de derrotas seguís rindiendo parecido.';
   const num = byGameNumber(ns), numHtml = gems(num.map((c, i) => ({ label: i === 5 ? '6.ª+' : `${i + 1}.ª`, g: c.g, wr: c.g ? c.wr : 0 })));
   const lenHtml = `<div class="gp-len">${len.map((l) => `<div><small>${l.label}</small><b style="color:${l.g >= 6 ? wrColor(l.wr) : 'var(--mut)'}">${l.g >= 6 ? pct(l.wr) : '–'}</b><em>${l.nights} noches · ${l.g} partidas</em></div>`).join('')}</div>`;
   let msg;
@@ -33,12 +45,12 @@ function nightsPanel() {
   else msg = 'No se ve una caída clara al alargar la noche: el rendimiento aguanta de una partida a otra con la muestra actual.';
   const log = ns.slice(-8).reverse().map((n) => `<div class="hrow big gp-night"><span class="grow"><b class="gp-d">${esc(dateTxt(n.start))}</b><small>${timeTxt(n.start)} – ${timeTxt(n.end)} · ${n.who.map((i) => esc(pname(i))).join(', ')}</small></span><div class="gp-dots">${n.games.map((m) => `<i class="${m.win ? 'w' : 'l'}" title="${m.win ? 'Victoria' : 'Derrota'}"></i>`).join('')}</div><b style="color:${wrColor(n.wr)}">${n.w}-${n.l}</b></div>`).join('');
   return panel('Noches de juego', 'Cuándo y cuánto jugáis', `${tiles}<div class="grid g2" style="margin-top:14px"><div>${grid}</div><div><h4 class="sub-h">Win rate según el número de partida de la noche</h4>${numHtml}<h4 class="sub-h" style="margin-top:12px">Según lo larga que sea la noche</h4>${lenHtml}</div></div>
-    <div class="gp-advice">${msg}</div><h4 class="sub-h" style="margin-top:14px">Últimas noches</h4>${log}`);
+    <div class="gp-advice">${msg}</div><h4 class="sub-h" style="margin-top:14px">Win rate según las derrotas seguidas anteriores</h4>${tiltHtml}${tiltMsg ? `<p class="hint">${tiltMsg}</p>` : ''}<h4 class="sub-h" style="margin-top:14px">Últimas noches</h4>${log}`);
 }
 
-// ---------- 3. sinergias ----------
-function synergyPanel() {
-  const N = S.profiles.length, ms = S.matches.filter(queueOk), M = pairMatrix(ms, N), P = partners(ms, N);
+// ---------- sinergias (se enseña en la pestaña Sinergias) ----------
+export function synergyPanel(ms = S.matches.filter(queueOk)) {
+  const N = S.profiles.length, M = pairMatrix(ms, N), P = partners(ms, N);
   if (!M.some((r) => r.some((c) => c && c.g >= 5))) return panel('Mapa de sinergias', 'Quién rinde mejor con quién', empty('Hacen falta al menos 5 partidas juntas de alguna pareja.'));
   const head = `<tr><th></th>${S.profiles.map((_, j) => `<th>${pimg(j, 'xs')}</th>`).join('')}</tr>`;
   const rows = S.profiles.map((_, i) => `<tr><th>${pimg(i, 'xs')}</th>${S.profiles.map((__, j) => {
@@ -83,5 +95,5 @@ function lpPanel() {
 
 export function groupView() {
   if (!S.profiles || !S.profiles.length) return '<div class="empty big">Sin datos todavía.</div>';
-  return nightsPanel() + synergyPanel() + lpPanel();
+  return nightsPanel() + lpPanel();
 }

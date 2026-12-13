@@ -57,33 +57,6 @@ function evolution() {
     <p class="hint"><b>${esc(M.label)}</b> por semana (12 semanas). ${note}</p>`;
 }
 
-// ---------- sesiones y tilt ----------
-function sessions() {
-  const g = S.matches.filter((m) => m.n >= 2 && queueOk(m)).sort((a, b) => a.start - b.start);
-  if (g.length < 12) return empty('Hacen falta al menos 12 partidas premade para detectar patrones de sesión.');
-  const sess = []; let cur = [];
-  for (const m of g) { if (cur.length && m.start - (cur[cur.length - 1].start + cur[cur.length - 1].dur * 1000) > 90 * 60000) { sess.push(cur); cur = []; } cur.push(m); }
-  sess.push(cur);
-  const pos = [0, 1, 2, 3, 4].map(() => ({ g: 0, w: 0 })), after = [0, 1, 2, 3].map(() => ({ g: 0, w: 0 }));
-  for (const s of sess) {
-    let losses = 0;
-    s.forEach((m, i) => {
-      const p = pos[Math.min(i, 4)]; p.g++; if (m.win) p.w++;
-      const a = after[Math.min(losses, 3)]; a.g++; if (m.win) a.w++;
-      losses = m.win ? 0 : losses + 1;
-    });
-  }
-  const col = (arr, labels) => gems(arr.map((x, i) => ({ label: labels[i], g: x.g, wr: x.g ? x.w / x.g : 0 })));
-  const wr = (x) => (x.g ? x.w / x.g : NaN), base = wr(after[0]), tilt = after.slice(2).reduce((a, x) => ({ g: a.g + x.g, w: a.w + x.w }), { g: 0, w: 0 });
-  let msg = `Sesiones detectadas: <b>${sess.length}</b> (hueco de más de 90 min entre partidas).`;
-  if (tilt.g >= 8 && !Number.isNaN(base) && tilt.w / tilt.g < base - 0.08) msg += ` <b>Tilt detectado:</b> tras 2 o más derrotas seguidas ganáis ${pct(tilt.w / tilt.g)} frente a ${pct(base)} tras una victoria. Plantead parar o cambiar de plan tras la segunda derrota.`;
-  else if (tilt.g >= 8) msg += ' No se aprecia tilt: tras rachas de derrotas seguís rindiendo parecido.';
-  const late = pos[4], early = pos[0];
-  if (late.g >= 8 && early.g >= 8 && wr(late) < wr(early) - 0.1) msg += ` Además, a partir de la 5.ª partida de la sesión el rendimiento cae (${pct(wr(late))} vs ${pct(wr(early))} en la 1.ª).`;
-  return `<div class="grid g2"><div><h4 class="sub-h">Win rate según el número de partida de la sesión</h4>${col(pos, ['1.ª', '2.ª', '3.ª', '4.ª', '5.ª+'])}</div>
-    <div><h4 class="sub-h">Win rate según las derrotas seguidas anteriores</h4>${col(after, ['Tras victoria', 'Tras 1 derrota', 'Tras 2 derrotas', 'Tras 3+'])}</div></div><p class="hint">${msg}</p>`;
-}
-
 // ---------- parches y lados ----------
 function patches() {
   const g = S.matches.filter((m) => m.n >= 2 && queueOk(m));
@@ -149,6 +122,6 @@ export function progressView() {
   return `${panel('Esta semana', 'Resumen listo para compartir en Discord', `<div class="report">${reportCard(rep)}</div><div class="btns" style="margin-top:10px"><button class="btn primary" data-act="copy-report">Copiar informe</button></div>`)}
     ${panel('Ahora vs hace 30 días', 'Comparativa por jugador', compare())}
     ${panel('Evolución semanal', 'Cómo cambian tus números semana a semana', evolution())}
-    <div class="grid g2">${panel('Sesiones y tilt', 'Cómo rendís según la duración de la sesión y las derrotas seguidas', sessions())}${panel('Parches y lados', 'Rendimiento del equipo por parche y por lado del mapa', patches())}</div>
+    ${panel('Parches y lados', 'Rendimiento del equipo por parche y por lado del mapa', patches())}
     ${panel('Visión', 'Wards por fase de la partida', vision())}`;
 }

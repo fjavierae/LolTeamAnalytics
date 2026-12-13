@@ -121,9 +121,12 @@ export function tipsFor(view) {
     case 'progress': {
       add('Aquí ves cómo evolucionas. Fíjate en la comparativa de 30 días: ¿suben o bajan tus números clave?', 'think');
       add('Mira el <b>mapa de muertes</b>: si mueres sobre todo en la mitad rival, el problema suele ser la visión y cuándo te adelantas.', 'talk');
-      add('Si ves tilt (peor rendimiento tras 2 derrotas), la mejor mejora es gratis: <b>para tras la segunda derrota</b>.', 'angry');
       break;
     }
+    case 'group':
+      add('Si ves tilt (peor rendimiento tras 2 derrotas), la mejor mejora es gratis: <b>para tras la segunda derrota</b>.', 'angry');
+      add('Mira cuándo ganáis más: día y franja horaria. A veces el problema no es el draft, es cuándo jugáis.', 'laugh');
+      break;
     case 'plan': {
       const g = loadGoals();
       add('Arriba tienes <b>los objetivos de tu próxima partida</b>: solo uno o dos, y al acabar se marcan solos con ✔ o ✘. Cuando cumplas uno 4 de cada 5 veces, pasa al siguiente.', 'hype');
@@ -136,7 +139,6 @@ export function tipsFor(view) {
     case 'macro': {
       const f = T.obj.first.firstDragon;
       if (f.yes >= 5 && f.no >= 5) add(`Con el primer dragón ganáis <b>${pct(f.wrYes)}</b> y sin él <b>${pct(f.wrNo)}</b>. Preparad bien esa prioridad.`, f.wrYes - f.wrNo > 0.15 ? 'shock' : 'talk');
-      add('Mira cuándo ganáis más: día y franja horaria. A veces el problema no es el draft, es cuándo jugáis.', 'laugh');
       break;
     }
     default:
