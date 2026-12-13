@@ -25,7 +25,7 @@ function nightsPanel() {
     ${tile('Mejor hueco', ex.best ? slotName(ex.best) : '–', ex.best ? `${pct(ex.best.wr)} en ${ex.best.g} partidas` : 'faltan partidas')}${tile('Peor hueco', ex.worst ? slotName(ex.worst) : '–', ex.worst ? `${pct(ex.worst.wr)} en ${ex.worst.g} partidas` : 'faltan partidas')}</div>`;
   const head = `<tr><th></th>${BLOCKS.map((b) => `<th>${b}</th>`).join('')}</tr>`;
   const rows = DAYS.map((d, i) => `<tr><th>${d}</th>${cells[i].map((c) => `<td class="gp-cell" style="${tint(c.wr, c.g)}" title="${c.g ? `${c.w}V-${c.g - c.w}D` : 'sin partidas'}">${c.g ? `<b>${pct(c.wr)}</b><small>${c.g}</small>` : '<span class="dim">·</span>'}</td>`).join('')}</tr>`).join('');
-  const grid = `<table class="gp-heat"><thead>${head}</thead><tbody>${rows}</tbody></table><p class="hint">Win rate del premade según el día y la franja en que empieza la partida; el número pequeño son las partidas. Verde gana más del 50 %, rojo menos.</p>`;
+  const grid = `<table class="gp-heat"><thead>${head}</thead><tbody>${rows}</tbody></table><p class="hint">Win rate del premade según el día y la franja en que empieza la partida; el número pequeño son las partidas. Azul gana más del 50 %, rojo menos.</p>`;
   const num = byGameNumber(ns), numHtml = gems(num.map((c, i) => ({ label: i === 5 ? '6.ª+' : `${i + 1}.ª`, g: c.g, wr: c.g ? c.wr : 0 })));
   const lenHtml = `<div class="gp-len">${len.map((l) => `<div><small>${l.label}</small><b style="color:${l.g >= 6 ? wrColor(l.wr) : 'var(--mut)'}">${l.g >= 6 ? pct(l.wr) : '–'}</b><em>${l.nights} noches · ${l.g} partidas</em></div>`).join('')}</div>`;
   let msg;
