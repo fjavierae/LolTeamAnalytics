@@ -60,7 +60,7 @@ Ordenado por lo que quieres hacer:
 | **Hoy** | **Hoy** (lección, práctica, repaso y misión) · Coach · Mi plan |
 | **Jugar** (botón Draft) | **Draft en vivo** · **Duelo contra IA** · Composiciones · Tus campeones · Tier list |
 | **Repasar** | Historial · **Grabaciones** · Cuaderno · Mapa |
-| **Aprender** | **Fundamentos** · Enciclopedia · Guía de comps · Meta pro · Parches · LoLdle |
+| **Aprender** | **Fundamentos** · **¿Qué harías?** · Enciclopedia · Guía de comps · Meta pro · Parches · LoLdle |
 | **Grupo** | Resumen · Jugadores · Progreso · Sinergias · Noches y LP · Macro · Wrapped |
 | | Ajustes |
 
@@ -83,6 +83,8 @@ Ordenado por lo que quieres hacer:
 - **Hoy**: una sola cosa cada vez. Seis lecciones cortas sobre fallos que la app sabe medir, con dos preguntas cada una; la práctica se comprueba sola en las 10 partidas siguientes y da un veredicto.
   - **Para volver:** 5 tarjetas al día con repaso espaciado (preguntas y momentos de tus propias partidas), una misión por semana y un nivel por competencia (estudiada, aplicada, consolidada). No puntúa ganar ni jugar mucho.
 - **Fundamentos**: ruta en tres niveles (19 lecciones cortas con dos preguntas cada una y esquemas de oleada), test de nivel de 15 preguntas para saber por dónde empezar y, donde se puede medir, tu dato real. Lo superado vuelve en el repaso diario.
+- **¿Qué harías?**: momentos de tus partidas (quedarte en línea o moverte; qué hacer con un objetivo en juego). Ves a tu equipo en el mapa, eliges y después aparecen los rivales, lo que hiciste y lo que pasó. No hay respuesta correcta. Usa las posiciones minuto a minuto: Riot no guarda dónde estaban los súbditos.
+- **Pizarra**: encima de las grabaciones, de «¿Qué harías aquí?», del mapa de «¿Qué harías?» y del minimapa de una partida se puede pintar (lápiz, flecha, círculo, colores) para explicar jugadas, y copiar la imagen para pegarla en Discord. En un vídeo, lo pintado se borra al seguir reproduciendo.
 - Coach con hábitos a corregir y plan de entrenamiento medible, entrenamiento individual para jugar en solo.
   - Las metas de cada partida van por puesto (la mediana de vuestras victorias, con topes). Un patrón o un hábito solo se señala si aparece al menos 15 puntos más en las derrotas que en las victorias, y los errores cometidos con la partida ya perdida no cuentan. «Partidas para revisar» sale de las tres últimas semanas.
 - **Tier list**: tier list personal de comodidad por jugador (S/A/B/C/«quiero probar»), flex declarado y consejos para ampliar la champion pool.

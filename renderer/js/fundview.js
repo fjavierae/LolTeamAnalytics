@@ -84,7 +84,7 @@ function lessonView(l) {
     : '<p class="dim">Acierta las dos preguntas para superarla.</p><div class="btns"><button class="btn" data-fu="back">← Ver la ruta</button></div>';
   return `<section class="panel td-main"><small class="td-kick">${level.name} · ${peers.indexOf(l) + 1} de ${peers.length}</small><h2>${esc(l.title)}</h2><p class="fu-idea">${esc(l.idea)}</p>
     ${l.lane != null ? laneSvg(l.lane) : ''}<ul>${l.points.map((p) => `<li>${esc(p)}</li>`).join('')}</ul><p class="td-bad"><b>El error típico:</b> ${esc(l.mistake)}</p>
-    ${yourData(l, S.me)}<h4>Compruébalo</h4>${quiz}${foot}</section>`;
+    ${yourData(l, S.me)}${['wave', 'push', 'freeze', 'objprep', 'cross'].includes(l.id) ? '<div class="btns"><button class="btn" data-view="decide">Practicarlo con momentos de tus partidas</button></div>' : ''}<h4>Compruébalo</h4>${quiz}${foot}</section>`;
 }
 
 function testView() {

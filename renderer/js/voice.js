@@ -133,6 +133,9 @@ export function tipsFor(view) {
       add(g.length ? `Tienes ${g.length} objetivo${g.length === 1 ? '' : 's'} en el plan. Cuando juegues unas partidas, pulsa <b>Revisar con el coach</b>.` : 'Un buen plan tiene pocos objetivos y medibles: dos o tres como mucho.', 'talk');
       break;
     }
+    case 'decide':
+      add('Elige primero y mira después. Lo que aprendes está en la diferencia entre lo que harías y lo que hiciste.', 'think');
+      break;
     case 'basics':
       add('Ve en orden: cada etapa se apoya en la anterior. Si dudas por dónde empezar, haz el test.', 'talk');
       add('Una lección al día basta. Lo que aciertes volverá en tu repaso para que no se olvide.', 'think');

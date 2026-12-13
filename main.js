@@ -245,6 +245,13 @@ ipcMain.handle('team:load', async (_e, opts) => {
   catch (e) { return { ok: false, code: e.code || 'ERR', message: e.message }; }
 });
 // Datos de UNA partida para repasarla en el mapa: posiciones cada minuto, wards (sin posición: Riot no la da) y torres; se guarda en disco
+// copia al portapapeles lo que se ve en un rectángulo de la ventana (la pizarra del repaso, para pegarla en Discord)
+ipcMain.handle('shot:copy', async (e, r) => {
+  const z = e.sender.getZoomFactor(), n = (v) => Math.round((Number(v) || 0) * z);
+  const rect = { x: Math.max(0, n(r && r.x)), y: Math.max(0, n(r && r.y)), width: n(r && r.width), height: n(r && r.height) };
+  if (rect.width < 10 || rect.height < 10) return { ok: false };
+  try { clipboard.writeImage(await e.sender.capturePage(rect)); return { ok: true }; } catch { return { ok: false }; }
+});
 ipcMain.handle('timeline:pos', (_e, { id }) => loadPos(id));
 async function loadPos(id) {
   if (!lastNs || !/^[A-Z0-9_]+$/i.test(String(id))) return { ok: false, message: 'sin datos' };

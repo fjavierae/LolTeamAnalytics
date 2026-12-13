@@ -18,7 +18,7 @@ export function waveInsights(g) {
   const n = Math.min(frames.length, cs.length);
   g.teams.forEach((tm, i) => {
     const role = g.roles[i];
-    if (tm !== g.us || !ROLE[role]) return;
+    if (tm !== g.us || !ROLE[role] || (g.only != null && i !== g.only)) return;
     const dead = new Set(); // minutos en que murió (la posición cae en la base y no cuenta)
     for (const k of g.kills || []) if (k[2] === i + 1) { dead.add(Math.ceil(k[0] / 60)); dead.add(Math.floor(k[0] / 60)); }
     const rows = [];
@@ -36,8 +36,9 @@ export function waveInsights(g) {
         const got = (g.kills || []).some((k) => k[1] === i + 1 && k[0] >= t0 && k[0] <= t1)
           || (g.mon || []).some((e) => e[1] === g.us && e[0] >= t0 && e[0] <= t1) || (g.bld || []).some((e) => e[1] !== g.us && e[0] >= t0 && e[0] <= t1);
         const where = g.zone ? g.zone(run[0].p[0], run[0].p[1]) : '';
-        if (lost >= 8 && !got) out.push({ t: t0, kind: 'wave', tone: 'bad', w: 40 + lost, text: `${g.name(i)} (${ROLE[role]}) pasó del minuto ${a - 1} al ${b} fuera de su línea${where ? ` (${where})` : ''} y dejó de farmear unos ${lost} súbditos (≈ ${lost * GOLD} de oro) sin que el equipo sacara una kill suya ni un objetivo en ese rato. Una línea sin nadie se pierde: la oleada rival empuja y la torre sufre.` });
-        else if (lost >= 8 && got) out.push({ t: t0, kind: 'wave', tone: 'good', w: 18, text: `${g.name(i)} (${ROLE[role]}) salió de su línea del minuto ${a - 1} al ${b} (≈ ${lost} súbditos sin farmear) y el viaje compensó: hubo kill suya u objetivo del equipo.` });
+        const data = { i, a, b, lost, got, where };
+        if (lost >= 8 && !got) out.push({ ...data, t: t0, kind: 'wave', tone: 'bad', w: 40 + lost, text: `${g.name(i)} (${ROLE[role]}) pasó del minuto ${a - 1} al ${b} fuera de su línea${where ? ` (${where})` : ''} y dejó de farmear unos ${lost} súbditos (≈ ${lost * GOLD} de oro) sin que el equipo sacara una kill suya ni un objetivo en ese rato. Una línea sin nadie se pierde: la oleada rival empuja y la torre sufre.` });
+        else if (lost >= 8 && got) out.push({ ...data, t: t0, kind: 'wave', tone: 'good', w: 18, text: `${g.name(i)} (${ROLE[role]}) salió de su línea del minuto ${a - 1} al ${b} (≈ ${lost} súbditos sin farmear) y el viaje compensó: hubo kill suya u objetivo del equipo.` });
       }
       run = [];
     };

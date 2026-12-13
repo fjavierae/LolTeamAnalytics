@@ -3066,3 +3066,30 @@ body.syncing::before{content:'';position:fixed;top:0;left:0;right:0;height:2px;z
 .fu-wrong li { margin-bottom: 10px; }
 .td-main .btns { margin-top: 12px; }
 .td-main .btns .btn.primary { margin-top: 0; }
+
+/* ¿Qué harías? */
+.dc { max-width: 1000px; }
+.dc-grid { display: grid; grid-template-columns: minmax(0, 440px) minmax(0, 1fr); gap: 20px; align-items: start; margin-bottom: 14px; }
+.dc-map { width: 100%; border: var(--card-bd); }
+.dc-map image:not(:first-child) { clip-path: circle(50%); }
+.dc-map circle.ours, .dc-map circle.theirs, .dc-map circle.me { fill: none; stroke-width: 3; }
+.dc-map circle.ours { stroke: var(--win); }
+.dc-map circle.theirs { stroke: var(--loss); }
+.dc-map circle.me { stroke: #f0e6d2; stroke-width: 4; }
+.dc-map .pit { fill: rgba(200,170,110,.18); stroke: var(--gold); stroke-width: 3; stroke-dasharray: 8 5; }
+.dc-map .trail { fill: none; stroke: #ffd34d; stroke-width: 4; stroke-dasharray: 9 6; }
+.dc-map .dot { fill: #ffd34d; }
+.td-opts button:disabled { cursor: default; opacity: .7; }
+.td-opts button.ok:disabled { opacity: 1; }
+
+/* Pizarra */
+.dw-stage { position: relative; line-height: 0; }
+.dw-cv { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; touch-action: none; }
+.dw-cv.on { pointer-events: auto; cursor: crosshair; outline: 2px solid var(--gold); outline-offset: -2px; }
+.dw-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0; }
+.dw-bar button { background: #1e2328; border: 1px solid var(--gold3); color: var(--text); padding: 6px 12px; font-size: 12.5px; cursor: pointer; }
+.dw-bar button:hover { border-color: var(--gold); }
+.dw-bar button.on { border-color: var(--gold); color: var(--gold2); box-shadow: inset 0 -2px 0 var(--gold); }
+.dw-bar .dw-c { width: 26px; height: 26px; padding: 0; border-radius: 50%; background: var(--c); }
+.dw-bar .dw-c.on { box-shadow: 0 0 0 2px #010a13, 0 0 0 4px var(--c); }
+.dw-sep { width: 1px; height: 22px; background: rgba(200,170,110,.3); margin: 0 4px; }

@@ -49,6 +49,7 @@ contextBridge.exposeInMainWorld('api', {
   wrappedCancel: () => ipcRenderer.invoke('wrapped:cancel'),
   wrappedSave: (images, year) => ipcRenderer.invoke('wrapped:save', { images, year }),
   wrappedCopy: (data) => ipcRenderer.invoke('wrapped:copy', { data }),
+  shotCopy: (rect) => ipcRenderer.invoke('shot:copy', rect),
   wrappedCoach: (mood) => ipcRenderer.invoke('wrapped:coach', mood),
   onWrappedProgress: (cb) => ipcRenderer.on('wrapped-progress', (_e, p) => cb(p)),
   onRecCmd: (cb) => ipcRenderer.on('rec-cmd', (_e, p) => cb(p)),

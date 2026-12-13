@@ -102,7 +102,7 @@ export function minimapHtml(m, noLoad) {
   const row = (e) => `<div class="mm-en"><img src="https://ddragon.leagueoflegends.com/cdn/${S.ver}/img/champion/${champ(P[e.i].championId).id}.png" alt=""><span>${esc(champ(P[e.i].championId).name)}</span><div class="mm-pb"><i style="width:${e.pct}%"></i></div><em>${e.pct} %</em></div>`;
   const enemies = `<div class="mm-ens"><h5>A quién se veía</h5>${R.enemies.map(row).join('')}<p class="hint">Porcentaje de fotogramas en que ese rival estaba a la vista. Al que menos se ve es al que más sorprende.</p></div>`;
 
-  const map = `<div class="mm-map"><div><canvas id="mm-cv" width="${MAPSZ}" height="${MAPSZ}"></canvas>
+  const map = `<div class="mm-map"><div><div data-draw="mm:${esc(m.id)}"><canvas id="mm-cv" width="${MAPSZ}" height="${MAPSZ}"></canvas></div>
     <div class="mm-ctl"><button class="btn" data-mm="step:-10">‹ 10 s</button><button class="btn" data-mm="play">▶</button><button class="btn" data-mm="step:10">10 s ›</button><input id="mm-sl" type="range" min="0" max="${end}" step="1" value="${V.t}"><b id="mm-tl">${mmss(V.t)}</b>${rec ? `<button class="lnk rv-go" id="mm-vid" data-rc="watch:${esc(rec.id)}:${Math.max(0, Math.round(V.t + off - (rec.g0 || 0)))}" data-off="${off - (rec.g0 || 0)}" title="Abre la grabación en este momento del mapa">▶ ver este momento en el vídeo</button>` : ''}</div></div>${enemies}</div>`;
 
   // momentos clave

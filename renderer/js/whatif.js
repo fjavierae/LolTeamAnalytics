@@ -44,7 +44,7 @@ export function whatifOpen(recId) {
   const m = document.querySelector('#modal');
   m.querySelectorAll('video').forEach((v) => { try { v.pause(); } catch { /* ya parado */ } });
   m.innerHTML = `<div class="modal-card wide whatif"><header><h3>¿Qué harías aquí?</h3><button class="x" data-act="close-modal" aria-label="Cerrar">×</button></header>
-    ${list.length ? `<video id="wi-v" src="lta-video://rec/${esc(rec.id)}" preload="auto"></video><div id="wi-panel" aria-live="polite"></div>` : '<div class="empty">En esta grabación no hay muertes tuyas ni objetivos rivales que repensar. ¡Buena partida!</div>'}</div>`;
+    ${list.length ? `<div data-draw="wi:${esc(rec.id)}"><video id="wi-v" src="lta-video://rec/${esc(rec.id)}" preload="auto"></video></div><div id="wi-panel" aria-live="polite"></div>` : '<div class="empty">En esta grabación no hay muertes tuyas ni objetivos rivales que repensar. ¡Buena partida!</div>'}</div>`;
   m.classList.add('on');
   if (!list.length) return;
   W = { rec, list, i: 0, step: 'watch', choice: -1, other: 0, an: null, match: rec.matchId ? S.matches.find((x) => x.id === rec.matchId) : null };
