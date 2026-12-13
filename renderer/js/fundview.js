@@ -21,6 +21,15 @@ export function badVideos(st = fundState()) {
   return LESSONS.flatMap((l) => (VIDEOS[l.id] || []).filter((v) => st.videos[v[0]] === 'bad').map((v) => `${l.title}: «${v[2]}» (${v[1]}) https://youtu.be/${v[0]}`)).join('\n');
 }
 
+// reproductor en una ventana de la app (fuera de la lección, para que no se corte si la pantalla se repinta)
+export function playerHtml(id) {
+  const v = Object.values(VIDEOS).flat().find((x) => x[0] === id);
+  if (!v) return '';
+  return `<div class="modal-card wide fu-player"><header><h3>${esc(v[2])} · ${esc(v[1])}</h3><button class="btn" data-act="close-modal">Cerrar</button></header>
+    <iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&hl=es" title="${esc(v[2])}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    <p class="hint">¿No se reproduce? <a href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noreferrer">Ábrelo en YouTube</a></p></div>`;
+}
+
 // botones de la pantalla (data-fu="accion:…")
 export function fundAction(a) {
   const [kind, x, y] = a.split(':');
@@ -44,7 +53,7 @@ export function fundAction(a) {
 function videosView(l, st) {
   const cards = (VIDEOS[l.id] || []).map(([id, by, title, note]) => {
     const v = st.videos[id];
-    return `<div class="fu-vid ${v || ''}"><a href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noreferrer" title="Se abre en tu navegador"><img src="https://i.ytimg.com/vi/${id}/mqdefault.jpg" alt="" loading="lazy"><b>${esc(title)}</b><small>${esc(by)}</small></a>
+    return `<div class="fu-vid ${v || ''}"><button class="fu-play" data-fu="play:${id}" title="Ver aquí"><span><img src="https://i.ytimg.com/vi/${id}/mqdefault.jpg" alt="" loading="lazy"></span><b>${esc(title)}</b><small>${esc(by)}</small></button>
       ${note ? `<p class="dim">${note}.</p>` : ''}<div class="btns"><button class="btn ${v === 'ok' ? 'primary' : ''}" data-fu="v:ok:${id}">Me sirve</button><button class="btn ${v === 'bad' ? 'primary' : ''}" data-fu="v:bad:${id}">No me sirve</button></div></div>`;
   }).join('');
   return cards ? `<h4>Míralo explicado</h4><div class="fu-vids">${cards}</div>` : '';

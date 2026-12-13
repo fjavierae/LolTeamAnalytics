@@ -11,7 +11,7 @@ import { renderDock, dockAction, stageAction, celebrate } from './voice.js';
 import { coachImg, COACH_MOODS } from './core.js';
 import { mgAction } from './matchgoals.js';
 import { todayView, todayAction } from './today.js';
-import { fundView, fundAction } from './fundview.js';
+import { fundView, fundAction, playerHtml } from './fundview.js';
 import { decideView, decideAction } from './decisions.js';
 import { watchDraw } from './draw.js';
 import { mmAction } from './minimapview.js';
@@ -450,6 +450,7 @@ document.addEventListener('click', async (e) => {
   else if (d.rc) { recAction(d.rc, () => render(true)); }
   else if (d.learn) { S.learn = { id: d.learn }; render(true); }
   else if (d.pt) { const [k, v] = d.pt.split(':'); if (k === 'retry') { S.pt.started = false; S.pt.error = ''; } else S.pt[k] = v; render(true); }
+  else if (d.fu && d.fu.startsWith('play:')) { const m = $('#modal'); m.innerHTML = playerHtml(d.fu.slice(5)); m.classList.add('on'); pickCtx = {}; }
   else if (d.fu) { fundAction(d.fu); const here = S.view === 'basics' && /^(done|v|copy)/.test(d.fu); S.view = 'basics'; render(here); }
   else if (d.dc) { decideAction(d.dc); render(d.dc !== 'next'); }
   else if (d.today) { todayAction(d.today); const here = S.view === 'today' && !/^(open|back|start|again|rev|next)/.test(d.today); S.view = 'today'; render(here); }

@@ -32,7 +32,8 @@ test('ruta: marcar como aprendida avanza y se puede quitar', () => {
     F.fundAction('open:' + l.id);
     const html = F.fundView();
     assert.ok(html.includes(l.title) && !/undefined|NaN/.test(html), l.id);
-    assert.ok(html.includes(`youtube.com/watch?v=${VIDEOS[l.id][0][0]}`), l.id);
+    const id = VIDEOS[l.id][0][0];
+    assert.ok(html.includes(`data-fu="play:${id}"`) && F.playerHtml(id).includes(`youtube-nocookie.com/embed/${id}`), l.id);
     if (l.lane != null) assert.ok(html.includes('fu-lane'));
   }
 });

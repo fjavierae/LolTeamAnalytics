@@ -64,6 +64,10 @@ function createWindow() {
     titleBarOverlay: { color: '#070b14', symbolColor: '#c8aa6e', height: 40 },
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false },
   });
+  // El reproductor de YouTube exige saber qué aplicación lo incrusta (una página local no manda Referer y da «error 153»)
+  win.webContents.session.webRequest.onBeforeSendHeaders({ urls: ['https://www.youtube-nocookie.com/*'] }, (d, done) => {
+    done({ requestHeaders: { ...d.requestHeaders, Referer: 'https://com.premade.analytics/' } });
+  });
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
   // el zoom se guarda por ruta en el perfil de Chromium: si alguna vez quedó pequeño (pruebas, Ctrl+rueda), vuelve a 100 % al abrir
   if (!process.env.LTA_ZOOM) win.webContents.on('did-finish-load', () => { try { if (win.webContents.getZoomFactor() !== 1) win.webContents.setZoomFactor(1); } catch { /* sin ventana */ } });
