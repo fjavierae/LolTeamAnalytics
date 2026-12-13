@@ -27,7 +27,9 @@ function game(over = {}) {
 test('objetivos por partida: cada comprobación se calcula con la timeline y los datos de la partida', () => {
   const m = game(), x = m.members.find((q) => q.pi === 0), i = m.participants.indexOf(x.p), pid = i + 1;
   m.mins = 30; m.dur = 1800;
-  m.tl.kills = [[300, 6, pid, 1, 1, 1], [900, 6, pid, 1, 1, 1], [1000, 6, pid, 1, 1, 1], [1200, 6, pid, 1, 1, 1]];
+  const role = S.profiles[0].role, t = MG.targets(role);
+  // una muerte temprana más de las que admite la meta del puesto y una más de las del mid game
+  m.tl.kills = [...Array.from({ length: t.early + 1 }, (_, k) => [300 + k, 6, pid, 1, 1, 1]), [850, 6, pid, 1, 1, 1], [900, 6, pid, 1, 1, 1], [1000, 6, pid, 1, 1, 1], [1200, 6, pid, 1, 1, 1]];
   m.tl.mon = [[1230, m.us === 100 ? 200 : 100, 'DRAGON', ''], [1500, m.us, 'BARON_NASHOR', '']];
   x.p.cwards = 0; x.p.kp = 0.3;
   m.tl.pos = Array.from({ length: 32 }, () => m.participants.map(() => [100, 100]));
@@ -53,7 +55,8 @@ test('el coach propone lo que más se falla, se puede elegir a mano y lo dominad
   const base = S.matches.filter((m) => m.members && m.tl && m.members.some((x) => x.pi === 0)).slice(0, 8);
   assert.ok(base.length >= 6);
   // siempre muere pronto y siempre cumple lo demás
-  base.forEach((m, k) => { const x = m.members.find((q) => q.pi === 0), pid = m.participants.indexOf(x.p) + 1; m.tl.kills = m.tl.kills.filter((e) => e[2] !== pid); m.tl.kills.push([200, 1, pid, 0, 1, 1]); m.start = Date.now() - k * 1000; });
+  const early = MG.targets(S.profiles[0].role).early;
+  base.forEach((m, k) => { const x = m.members.find((q) => q.pi === 0), pid = m.participants.indexOf(x.p) + 1; m.tl.kills = m.tl.kills.filter((e) => e[2] !== pid); for (let j = 0; j <= early; j++) m.tl.kills.push([200 + j, 1, pid, 0, 1, 1]); m.start = Date.now() - k * 1000; });
   const sg = MG.suggest(0);
   assert.ok(sg.length >= 1 && sg.length <= MG.MAX_GOALS);
   assert.equal(sg[0].id === 'early10' || sg[0].fail >= 0.3, true);
@@ -80,4 +83,25 @@ test('el plan se dibuja con los objetivos por partida, la última partida y el a
   const m = S.matches.find((q) => q.members && q.tl && q.members.some((x) => x.pi === 0));
   const modal = MV.matchModal(m.id);
   assert.ok(modal.includes('Tus objetivos en esta partida') && !/undefined|NaN/.test(modal.split('Tus objetivos')[1].slice(0, 1500)));
+});
+
+test('las metas salen de las victorias de cada puesto y nunca se rebajan sin límite', () => {
+  const before = S.matches;
+  try {
+    // 30 victorias en las que el top muere mucho, no farmea y no compra wards: la meta no cae con él
+    const base = before.find((m) => m.members && m.tl && m.members.some((x) => x.p.pos === 'TOP'));
+    S.matches = Array.from({ length: 30 }, (_, k) => {
+      const m = game({ id: 'w' + k }); const src = JSON.parse(JSON.stringify(base));
+      Object.assign(m, src, { id: 'w' + k, win: true, mins: 30 });
+      const x = src.members.find((y) => y.p.pos === 'TOP'), i = base.participants.indexOf(base.members.find((y) => y.p.pos === 'TOP').p), p = m.participants[i];
+      Object.assign(p, { kp: 0.05, cwards: 0 }); m.members = [{ ...x, p }];
+      m.tl.kills = Array.from({ length: 6 }, (_, j) => [100 + j, 6, i + 1, 1, 1, 1]); m.tl.c[10][i] = 10;
+      return m;
+    });
+    const t = MG.targets('TOP');
+    assert.deepEqual([t.early, t.cs10, t.kp], [2, 50, 0.3]);
+    assert.ok(t.cpm >= 1 / 15);
+    assert.match(MG.goalText('ctrlWards', 'TOP'), /^2 control wards/);
+  } finally { S.matches = before; }
+  assert.equal(MG.targets('UTILITY').cs10, null);
 });

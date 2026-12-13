@@ -133,14 +133,14 @@ function poolHtml(P) {
 function habitsHtml(pi) {
   const H = playerHabits(items(pi).map((q) => ({ m: q.m, x: q.x })));
   if (H.games < 6) return '<div class="empty">Hacen falta al menos 6 partidas con línea temporal para detectar hábitos.</div>';
-  if (!H.habits.length) return `<div class="empty">En ${H.games} partidas no aparece ningún hábito negativo que se repita (mínimo 3 partidas y el 20 %). Buena señal.</div>`;
+  if (!H.habits.length) return `<div class="empty">En ${H.games} partidas no hay ningún hábito que aparezca claramente más en tus derrotas que en tus victorias.${H.all.length ? ` Lo que más repites (${esc(H.all[0].title.toLowerCase())}) no te pasa claramente más cuando pierdes: no es lo que decide tus partidas.` : ''}</div>`;
   const rows = H.habits.map((h, k) => {
     const tr = Math.abs(h.trend) < 0.1 ? ['→', 'estable', 'var(--text)'] : h.trend < 0 ? ['↓', 'mejora', 'var(--win)'] : ['↑', 'empeora', 'var(--loss)'];
     return `<div class="hb"><div class="hb-h"><span class="hb-n">${k + 1}</span><b>${esc(h.title)}</b><span class="hb-f">${h.n} de ${h.g} partidas (${pct(h.freq)})</span></div>
-      <div class="hb-m"><span>Con el hábito ganas <b style="color:${wrColor(h.wrWith)}">${pct(h.wrWith)}</b> (${h.n})${Number.isNaN(h.wrWithout) ? '' : ` · sin él <b style="color:${wrColor(h.wrWithout)}">${pct(h.wrWithout)}</b> (${h.nWo})`}</span><span style="color:${tr[2]}">${tr[0]} ${tr[1]}: ${pct(h.old)} → ${pct(h.rec)} (mitad antigua → reciente)</span></div>
+      <div class="hb-m"><span>Te pasa en el <b style="color:var(--loss)">${pct(h.inL)}</b> de tus derrotas y en el <b style="color:var(--win)">${pct(h.inW)}</b> de tus victorias</span><span style="color:${tr[2]}">${tr[0]} ${tr[1]}: ${pct(h.old)} → ${pct(h.rec)} (mitad antigua → reciente)</span></div>
       <p class="hb-a"><b>Regla:</b> ${esc(h.action)}</p></div>`;
   }).join('');
-  return `<div class="hbs">${rows}</div><p class="hint">Un hábito es algo que aparece en al menos 3 partidas y en el 20 % de ellas. Con pocas partidas, las diferencias de resultado pueden ser casualidad: úsalo para vigilar el hábito, no como prueba.</p>`;
+  return `<div class="hbs">${rows}</div><p class="hint">Solo salen hábitos que aparecen al menos 15 puntos más en tus derrotas que en tus victorias, sin contar errores cometidos con la partida ya perdida (1.500 de oro abajo). Aun así es una coincidencia, no una prueba: úsalo para saber qué vigilar.</p>`;
 }
 
 // ---------- conclusiones ----------

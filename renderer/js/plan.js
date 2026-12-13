@@ -1,6 +1,6 @@
 // Plan de entrenamiento: objetivos medibles, línea base al crearlos y revisión con las partidas posteriores
 import { S, esc, pct, f1, champ, cimg, pimg, pname, ago, clamp, ROLE_NAME, coachImg } from './core.js';
-import { diag, playerHabits, HABITS } from './diagnosis.js';
+import { diag, playerHabits, habitHits, HABITS } from './diagnosis.js';
 import { isSolo } from './me.js';
 import { mgPanel, lastGamePanel, mgPlayer } from './matchgoals.js';
 
@@ -47,7 +47,7 @@ export const METRICS = {
 };
 
 // Un objetivo por hábito: % de partidas del jugador en las que aparece el hábito (cuanto menos, mejor)
-const habitMetric = (kind) => ({ label: HABITS[kind], scope: 'player', dir: 'down', rate: true, habit: kind, minGames: 8, unitName: 'partidas', calc: player((m, x) => { if (!m.tl || !m.tl.kills) return null; const D = diag(m); if (!D.ok) return null; const i = m.participants.indexOf(x.p); return D.findings.some((f) => f.kind === kind && f.who.includes(i)) ? 1 : 0; }), def: (v) => r1(Math.max(0.08, v * 0.5), 0.01) });
+const habitMetric = (kind) => ({ label: HABITS[kind], scope: 'player', dir: 'down', rate: true, habit: kind, minGames: 8, unitName: 'partidas', calc: player((m, x) => { if (!m.tl || !m.tl.kills) return null; const D = diag(m); if (!D.ok) return null; const i = m.participants.indexOf(x.p); return habitHits(m, i, kind).length ? 1 : 0; }), def: (v) => r1(Math.max(0.08, v * 0.5), 0.01) });
 for (const k of Object.keys(HABITS)) METRICS['h_' + k] = habitMetric(k);
 
 // Propuestas: el hábito que más pesa de cada jugador y que aún no está en el plan
@@ -79,7 +79,7 @@ function proposalsPanel() {
 export function habitRule(pi, kind) {
   const pl = S.T && S.T.players[pi];
   if (!pl) return null;
-  const h = playerHabits(pl.list.map(({ m }) => ({ m, x: member(m, pi) })).filter((e) => e.x)).habits.find((q) => q.kind === kind);
+  const h = playerHabits(pl.list.map(({ m }) => ({ m, x: member(m, pi) })).filter((e) => e.x)).all.find((q) => q.kind === kind);
   return h ? h.action : null;
 }
 

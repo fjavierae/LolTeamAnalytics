@@ -3013,3 +3013,10 @@ body.syncing::before{content:'';position:fixed;top:0;left:0;right:0;height:2px;z
 .me-line>span{width:70px;color:var(--mut);font-size:12px}
 .me-line .sel{flex:1}
 .bench-row{margin-bottom:6px}
+
+/* Metas y patrones que separan */
+.mg-t small.mg-goal { color: var(--text); font-weight: 600; }
+.pat { margin-bottom: 10px; }
+.pat > span { display: block; margin-bottom: 3px; font-size: 13px; }
+.pat .hrow { padding: 1px 0; }
+.pat .hrow .bar { flex: 1; }

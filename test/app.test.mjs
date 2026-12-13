@@ -252,13 +252,14 @@ test('hábitos del jugador: coherentes con las partidas y ordenados por peso', a
     const entries = pl.list.map(({ m }) => ({ m, x: m.members.find((y) => y.pi === pl.pi) })).filter((e) => e.x);
     const H = playerHabits(entries);
     assert.ok(H.games <= entries.length);
-    H.habits.forEach((h) => {
+    H.all.forEach((h) => {
       total++;
       assert.ok(HABITS[h.kind]);
       assert.ok(h.n >= 3 && h.freq >= 0.2 && h.freq <= 1);
       assert.ok(h.wrWith >= 0 && h.wrWith <= 1);
       assert.ok(h.action.length > 10);
     });
+    H.habits.forEach((h) => assert.ok(h.inL - h.inW >= 0.15, 'solo lo que separa victorias de derrotas'));
     for (let i = 1; i < H.habits.length; i++) assert.ok(H.habits[i - 1].score >= H.habits[i].score);
   }
   assert.ok(total > 0, 'los datos demo deben producir algún hábito');

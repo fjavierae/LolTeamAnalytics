@@ -17,7 +17,10 @@ const Q = {
 };
 
 export function reviewCandidates() {
-  const ms = (S.T ? S.T.team : []).filter((m) => m.tl && m.tl.kills);
+  // se aprende de lo que aún se recuerda: las tres últimas semanas (o las 20 últimas partidas si hay pocas)
+  const all = (S.T ? S.T.team : []).filter((m) => m.tl && m.tl.kills).sort((a, b) => b.start - a.start);
+  const recent = all.filter((m) => m.start >= Date.now() - 21 * 864e5);
+  const ms = recent.length >= 10 ? recent : all.slice(0, 20);
   const out = [];
   for (const m of ms) {
     const ours = new Map();
@@ -59,6 +62,6 @@ export function reviewPanel() {
       <div class="rv-q"><b>Mira el replay desde el ${mmss(Math.max(0, first - 45))}</b> (Cliente → Historial → esta partida) y responde:<ul>${qs.map((q) => `<li>${esc(q)}</li>`).join('')}${roles.slice(0, 2).map((q) => `<li>${esc(q)}</li>`).join('')}</ul></div>
       <textarea class="rv-note" data-rev-note="${m.id}" placeholder="Tus conclusiones de esta partida…" rows="2">${esc(s.note || '')}</textarea></div>`;
   }).join('');
-  return `<section class="panel"><header><h3>Partidas para revisar</h3><span>${done}/${list.length} revisadas · mejor 2-3 bien revisadas que 10 por encima</span></header><div class="rvs">${cards}</div></section>`;
+  return `<section class="panel"><header><h3>Partidas para revisar</h3><span>De vuestras partidas recientes · ${done}/${list.length} revisadas · mejor 2-3 bien revisadas que 10 por encima</span></header><div class="rvs">${cards}</div></section>`;
 }
 export { champ, pct, ROLE_NAME };

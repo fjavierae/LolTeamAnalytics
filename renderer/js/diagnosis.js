@@ -143,22 +143,39 @@ export const HABITS = {
 const memo = new WeakMap();
 export const diag = (m) => { let d = memo.get(m); if (!d) { d = diagnose(m); memo.set(m, d); } return d; };
 
+// Con la partida ya perdida (más de 1.500 de oro abajo) las muertes suelen ser consecuencia y no causa: no cuentan como hábito.
+const BEHIND = -1500;
+const teamLead = (m, i, t) => {
+  const g = m.tl && m.tl.g;
+  if (!g || !g.length) return 0;
+  const row = g[Math.max(0, Math.min(Math.floor((t || 0) / 60), g.length - 1))], us = m.participants[i].teamId;
+  return row.reduce((s, v, k) => s + (m.participants[k] && m.participants[k].teamId === us ? v : -v), 0);
+};
+export const habitHits = (m, i, kind) => diag(m).findings.filter((f) => f.kind === kind && f.who.includes(i) && (kind === 'lane_lost' || teamLead(m, i, f.t) > BEHIND));
+// cuánto más tiene que aparecer en las derrotas que en las victorias para decir que las separa
+export const HABIT_GAP = 0.15;
+
 // entries: [{ m, x }] (partida y su miembro del premade)
+// habits: los que aparecen claramente más en derrotas que en victorias; all: todos los frecuentes
 export function playerHabits(entries) {
   const rows = entries.filter((q) => q.m.tl && q.m.tl.kills).map((q) => ({ q, D: diag(q.m), i: q.m.participants.indexOf(q.x.p) })).filter((r) => r.D.ok && r.i >= 0)
     .sort((a, b) => a.q.m.start - b.q.m.start);
-  const G = rows.length, out = { games: G, habits: [] };
+  const G = rows.length, out = { games: G, habits: [], all: [] };
   if (G < 6) return out;
-  const half = Math.floor(G / 2);
+  const half = Math.floor(G / 2), nW = rows.filter((r) => r.q.m.win).length, nL = G - nW;
   for (const kind of Object.keys(HABITS)) {
-    const has = rows.map((r) => { const f = r.D.findings.filter((x) => x.kind === kind && x.who.includes(r.i)); return f.length ? f : null; });
+    const has = rows.map((r) => { const f = habitHits(r.q.m, r.i, kind); return f.length ? f : null; });
     const n = has.filter(Boolean).length;
     if (n < 3 || n / G < 0.2) continue;
     const winW = rows.filter((r, k) => has[k] && r.q.m.win).length, winWo = rows.filter((r, k) => !has[k] && r.q.m.win).length;
     const old = has.slice(0, half).filter(Boolean).length / half, rec = has.slice(half).filter(Boolean).length / (G - half);
     const sev = has.filter(Boolean).reduce((s, f) => s + f[0].sev, 0) / n;
-    out.habits.push({ kind, title: HABITS[kind], n, g: G, freq: n / G, wrWith: winW / n, nWo: G - n, wrWithout: G - n ? winWo / (G - n) : NaN, old, rec, trend: rec - old, sev, score: (n / G) * sev, action: has.find(Boolean)[0].action });
+    const inW = nW ? winW / nW : NaN, inL = nL ? (n - winW) / nL : NaN, gap = nW >= 3 && nL >= 3 ? inL - inW : 0;
+    const h = { kind, title: HABITS[kind], n, g: G, freq: n / G, inW, inL, gap, wrWith: winW / n, nWo: G - n, wrWithout: G - n ? winWo / (G - n) : NaN, old, rec, trend: rec - old, sev, score: (n / G) * sev, action: has.find(Boolean)[0].action };
+    out.all.push(h);
+    if (gap >= HABIT_GAP) out.habits.push({ ...h, score: gap * sev });
   }
   out.habits.sort((a, b) => b.score - a.score);
+  out.all.sort((a, b) => b.score - a.score);
   return out;
 }

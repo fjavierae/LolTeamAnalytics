@@ -18,28 +18,36 @@ const TAGS = {
 const tagsOf = (m) => { const f = facts(m); return Object.entries(TAGS).filter(([, t]) => t[2](m, f)).map(([k, t]) => ({ k, label: t[0], cls: t[1] })); };
 const swing = (m) => { const f = facts(m); return f.tl ? Math.max(Math.abs(f.peak), Math.abs(f.trough)) : 0; };
 
+// Solo cuenta como patrón lo que separa: 15 puntos o más entre victorias y derrotas. No entra «ir muy por delante o por detrás»,
+// que es casi el propio resultado y no enseña nada
+const PATTERN_GAP = 0.15;
+const PATTERNS = [
+  ['Por delante (+1.000) a los 15', (m, f) => f.d[15] != null && f.d[15] >= 1000],
+  ['Por detrás (−2.000) a los 15', (m, f) => f.d[15] != null && f.d[15] <= -2000],
+  ['3+ muertes antes del min 10', (m, f) => f.earlyDeaths >= 3],
+  ['Os matan antes de 2+ objetivos', (m, f) => f.preObj >= 2],
+  ['Ganáis más peleas de las que perdéis', (m, f) => f.fightsWon > f.fightsLost],
+  ['Primer dragón vuestro', (m) => m.ourTeam.obj.firstDragon],
+  ['Primera torre vuestra', (m) => m.ourTeam.obj.firstTower],
+];
+
 function patterns(list) {
   const withTl = list.filter((m) => facts(m).tl);
   if (withTl.length < 10) return '<div class="empty sm">Se necesitan 10+ partidas con línea temporal para detectar patrones.</div>';
   const lost = withTl.filter((m) => !m.win), won = withTl.filter((m) => m.win);
   const share = (arr, fn) => (arr.length ? arr.filter((m) => fn(m, facts(m))).length / arr.length : 0);
-  const L = [
-    ['Tiráis una ventaja de +3.000', share(lost, (m, f) => f.throw)],
-    ['Perdéis 2.000+ a los 15 min', share(lost, (m, f) => f.d[15] != null && f.d[15] <= -2000)],
-    ['3+ muertes antes del min 10', share(lost, (m, f) => f.earlyDeaths >= 3)],
-    ['Os matan antes de 2+ objetivos', share(lost, (m, f) => f.preObj >= 2)],
-    ['Perdéis más peleas de las que ganáis', share(lost, (m, f) => f.fightsLost > f.fightsWon)],
-  ].sort((a, b) => b[1] - a[1]);
-  const W = [
-    ['Vais por delante a los 15 min', share(won, (m, f) => f.d[15] != null && f.d[15] >= 1000)],
-    ['Primer dragón vuestro', share(won, (m) => m.ourTeam.obj.firstDragon)],
-    ['Primera torre vuestra', share(won, (m) => m.ourTeam.obj.firstTower)],
-    ['Ganáis más peleas de las que perdéis', share(won, (m, f) => f.fightsWon > f.fightsLost)],
-    ['Remontada desde −3.000', share(won, (m, f) => f.comeback)],
-  ].sort((a, b) => b[1] - a[1]);
-  const row = (a, c) => a.map(([l, v]) => `<div class="hrow"><span style="min-width:230px">${l}</span><div class="bar" style="height:8px"><i style="width:${v * 100}%;background:${c}"></i></div><b>${pct(v)}</b></div>`).join('');
-  return `<div class="grid g2"><div><h4 class="sub-h">En vuestras derrotas (${lost.length})</h4>${row(L, 'var(--loss)')}<p class="hint"><b>Patrón principal:</b> ${L[0][0].toLowerCase()} (${pct(L[0][1])} de las derrotas).</p></div>
-    <div><h4 class="sub-h">En vuestras victorias (${won.length})</h4>${row(W, 'var(--win)')}<p class="hint"><b>Receta de victoria:</b> ${W[0][0].toLowerCase()} (${pct(W[0][1])} de las victorias).</p></div></div>`;
+  if (!lost.length || !won.length) return '<div class="empty sm">Hacen falta victorias y derrotas para compararlas.</div>';
+  const all = PATTERNS.map(([label, fn]) => { const w = share(won, fn), l = share(lost, fn); return { label, w, l, d: w - l }; });
+  const losing = all.filter((r) => r.d <= -PATTERN_GAP).sort((a, b) => a.d - b.d), winning = all.filter((r) => r.d >= PATTERN_GAP).sort((a, b) => b.d - a.d);
+  const flat = all.filter((r) => Math.abs(r.d) < PATTERN_GAP);
+  const bar = (v, c) => `<div class="hrow"><div class="bar" style="height:6px"><i style="width:${v * 100}%;background:${c}"></i></div><b>${pct(v)}</b></div>`;
+  const col = (rows) => (rows.length ? rows.map((r) => `<div class="pat"><span>${r.label}</span>${bar(r.l, 'var(--loss)')}${bar(r.w, 'var(--win)')}</div>`).join('') : '<div class="empty sm">Nada destaca con claridad.</div>');
+  const top = losing[0] ? `<p class="hint"><b>Lo que más os separa al perder:</b> ${losing[0].label.toLowerCase()} (${pct(losing[0].l)} de las derrotas frente al ${pct(losing[0].w)} de las victorias).</p>` : '';
+  const thrown = lost.filter((m) => facts(m).peak >= 3000).length;
+  const lead = thrown ? `<p class="hint">En ${thrown} de ${lost.length} derrotas llegasteis a ir 3.000 de oro por delante: esas estaban en vuestra mano (filtro «Throw»).</p>` : '';
+  return `<div class="grid g2"><div><h4 class="sub-h">Pasa más cuando perdéis</h4>${col(losing)}${top}${lead}</div>
+    <div><h4 class="sub-h">Pasa más cuando ganáis</h4>${col(winning)}</div></div>
+    <p class="hint">Barra roja: en vuestras ${lost.length} derrotas; azul: en vuestras ${won.length} victorias.${flat.length ? ` No separan (pasan casi igual ganando y perdiendo): ${flat.map((r) => `${r.label.toLowerCase()} (${pct(r.w)} / ${pct(r.l)})`).join(', ')}.` : ''}</p>`;
 }
 
 // Cómo va cada uno en sus partidas individuales (solo/dúo sin nadie más del grupo): tarjeta por jugador, se pulsa para filtrar

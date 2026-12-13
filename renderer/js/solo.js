@@ -34,7 +34,7 @@ export function soloPanel() {
     const planned = goals.some((g) => g.metric === 'h_' + h.kind);
     return `<div class="hb"><div class="hb-h"><span class="hb-n">${k + 1}</span><b>${esc(h.title)}</b><span class="hb-f">${h.n} de ${h.g} partidas (${pct(h.freq)})</span></div>
       <p class="hb-a"><b>Regla:</b> ${esc(h.action)}</p>${planned ? '<small class="dim">Ya está en tu plan</small>' : `<button class="btn" data-plan="habit:${pi}:${h.kind}">Entrenar esto (añadir al plan)</button>`}</div>`;
-  }).join('') : `<div class="empty sm">${D.withTl.length < 6 ? 'Aún no hay suficientes partidas con análisis (hacen falta 6). Se descargan en segundo plano, empezando por las tuyas.' : 'No se repite ningún hábito negativo en tus partidas. Buena señal.'}</div>`;
+  }).join('') : `<div class="empty sm">${D.withTl.length < 6 ? 'Aún no hay suficientes partidas con análisis (hacen falta 6). Se descargan en segundo plano, empezando por las tuyas.' : 'Ningún hábito aparece claramente más en tus derrotas que en tus victorias.'}</div>`;
   const rev = D.rev.length ? D.rev.map((r) => `<div class="rv-m" data-match="${r.m.id}"><div class="chs">${cimg(r.m.members.find((x) => x.pi === pi).p.championId, 'sm')}</div><div><b class="${r.m.win ? 'up' : 'dn'}">${r.m.win ? 'Victoria' : 'Derrota'}</b> · ${ago(r.m.start)} · ${m1(r.m)}<p class="hb-a">${mmss(r.top.t)} · <b>${esc(r.top.title)}</b>. <b>Regla:</b> ${esc(r.top.action)}</p></div><button class="btn">Analizar</button></div>`).join('') : '<div class="empty sm">Sin partidas con errores propios claros que repasar todavía.</div>';
   const SP = splitInsights(pi);
   const sp = (arr, f) => (arr.length ? arr.map(f).join('') : '');
