@@ -3053,3 +3053,7 @@ body.syncing::before{content:'';position:fixed;top:0;left:0;right:0;height:2px;z
 .mg-t .sala-go { align-self: flex-start; margin-top: 4px; }
 
 .td-main .btn.primary { margin-top: 12px; }
+.td-pips { display: flex; gap: 5px; margin: 2px 0; }
+.td-pips i { width: 9px; height: 9px; transform: rotate(45deg); border: 1px solid var(--gold3); }
+.td-pips i.on { background: var(--gold); border-color: var(--gold); }
+.td-side .mg-h { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 6px; margin-bottom: 8px; }

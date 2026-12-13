@@ -5,6 +5,7 @@ import { HABIT_LESSONS, habitLesson } from './lessons.js';
 import { gameResults, appliesTo, checkOf, goalText, chosen, toggleGoal } from './matchgoals.js';
 import { playerHabits } from './diagnosis.js';
 import { reviewCandidates, getState as reviewState } from './review.js';
+import { session, grade, finishSession, cardsPanel, sessionView, missionPanel, level, LEVELS } from './learnloop.js';
 
 export const PRACTICE = 10;
 const KEY = 'lessons_v1';
@@ -65,7 +66,8 @@ export function recommend(pi) {
 export function startPractice(pi, id, now = Date.now()) {
   const l = habitLesson(id), check = l && checkFor(l, pi);
   if (!check) return false;
-  setState(pi, id, { check, startedAt: now });
+  const quizAt = (lessonState(pi, id) || {}).quizAt;
+  setState(pi, id, { check, startedAt: now, ...(quizAt ? { quizAt } : {}) });
   if (!chosen(pi).ids.includes(check)) toggleGoal(pi, check); // queda también como objetivo en «Mi plan»
   return true;
 }
@@ -74,17 +76,40 @@ export function startPractice(pi, id, now = Date.now()) {
 export function todayAction(a) {
   const [kind, id, n] = a.split(':'), pi = S.me;
   S.td ||= { open: null, ans: [] };
+  const studied = (l) => !!lessonState(pi, l);
+  const R = S.td.rev;
   if (kind === 'open') S.td = { open: id, ans: [] };
   else if (kind === 'back') S.td = { open: null, ans: [] };
-  else if (kind === 'ans') S.td.ans[+id] = +n;
-  else if (pi == null) return;
+  else if (kind === 'ans') {
+    S.td.ans[+id] = +n;
+    const l = habitLesson(S.td.open);
+    if (pi != null && l && l.quiz.every((q, k) => S.td.ans[k] === q.ok)) setState(pi, l.id, { ...lessonState(pi, l.id), quizAt: (lessonState(pi, l.id) || {}).quizAt || Date.now() });
+  } else if (pi == null) return;
+  else if (kind === 'rev') { const queue = session(pi, Date.now(), studied); if (queue.length) S.td = { open: null, ans: [], rev: { queue, i: 0, ok: 0, pick: null, shown: false } }; }
+  else if (kind === 'pick' || kind === 'grade') {
+    const c = R && R.queue[R.i];
+    if (!c || R.pick != null) return; // cada tarjeta se puntúa una sola vez: la primera respuesta
+    R.pick = +id;
+    const ok = kind === 'grade' ? id === '1' : +id === c.q.ok;
+    if (ok) R.ok++;
+    grade(pi, c.id, ok);
+  } else if (kind === 'show') { if (R) R.shown = true; }
+  else if (kind === 'next') { if (R) { R.i++; R.pick = null; R.shown = false; if (R.i >= R.queue.length) finishSession(pi); } }
   else if (kind === 'start' || kind === 'again') { if (startPractice(pi, id)) S.td = { open: null, ans: [] }; }
   else if (kind === 'close') {
     const st = lessonState(pi, id);
     if (!st) return;
-    setState(pi, id, { ...st, passed: true });
+    setState(pi, id, { ...st, passed: true, passedAt: Date.now() });
     if (chosen(pi).manual && chosen(pi).ids.includes(st.check)) toggleGoal(pi, st.check);
   }
+}
+
+// la misión sale de lo que estés practicando y, si no, de la lección que toca
+function missionPick(pi) {
+  const a = active(pi)[0];
+  if (a) return { check: a.st.check, lesson: a.l.id };
+  const r = recommend(pi);
+  return r ? { check: r.check, lesson: r.l.id } : null;
 }
 
 // ---------- pantalla ----------
@@ -150,17 +175,19 @@ function sideCards(pi) {
 
 function lessonList(pi) {
   const items = HABIT_LESSONS.filter((l) => checkFor(l, pi)).map((l) => {
-    const st = lessonState(pi, l.id), tag = st && st.passed ? ['Superada', 'ok'] : st && st.startedAt ? ['Practicando', 'run'] : ['Pendiente', ''];
-    return `<button class="td-les ${tag[1]}" data-today="open:${l.id}"><b>${esc(l.title)}</b><small>${tag[0]}</small></button>`;
+    const st = lessonState(pi, l.id), lv = level(pi, l, st), run = st && st.startedAt && !st.passed;
+    const pips = [1, 2, 3].map((k) => `<i class="${lv >= k ? 'on' : ''}"></i>`).join('');
+    return `<button class="td-les ${run ? 'run' : lv >= 2 ? 'ok' : ''}" data-today="open:${l.id}"><b>${esc(l.title)}</b><span class="td-pips">${pips}</span><small>${LEVELS[lv]}${run ? ' · practicando' : ''}</small></button>`;
   }).join('');
-  return `<section class="panel"><header><h3>Lecciones</h3><span>Las de tu puesto</span></header><div class="td-list">${items}</div></section>`;
+  return `<section class="panel"><header><h3>Tus competencias</h3><span>Estudiada: aciertas · Aplicada: superas la práctica · Consolidada: la mantienes</span></header><div class="td-list">${items}</div></section>`;
 }
 
 export function todayView() {
   S.td ||= { open: null, ans: [] };
   const pi = S.me;
   if (pi == null || !S.profiles[pi]) return '<div class="empty big">Elige quién eres (arriba) para ver qué te toca hoy.</div>';
+  if (S.td.rev) return `<div class="td">${sessionView(S.td.rev)}</div>`;
   const l = S.td.open && habitLesson(S.td.open);
   if (l) return `<div class="td">${lessonView(l, pi)}</div>`;
-  return `<div class="td"><p class="hint">${esc(pname(pi))}, una sola cosa cada vez.</p>${mainCard(pi)}${sideCards(pi)}${lessonList(pi)}</div>`;
+  return `<div class="td"><p class="hint">${esc(pname(pi))}, una sola cosa cada vez.</p>${mainCard(pi)}<div class="grid g2">${cardsPanel(pi, (id) => !!lessonState(pi, id))}${missionPanel(pi, () => missionPick(pi))}</div>${sideCards(pi)}${lessonList(pi)}</div>`;
 }

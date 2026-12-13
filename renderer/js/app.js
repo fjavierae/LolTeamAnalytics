@@ -421,7 +421,7 @@ document.addEventListener('click', async (e) => {
   else if (d.rc) { recAction(d.rc, () => render(true)); }
   else if (d.learn) { S.learn = { id: d.learn }; render(true); }
   else if (d.pt) { const [k, v] = d.pt.split(':'); if (k === 'retry') { S.pt.started = false; S.pt.error = ''; } else S.pt[k] = v; render(true); }
-  else if (d.today) { todayAction(d.today); const here = S.view === 'today' && !/^(open|back|start|again)/.test(d.today); S.view = 'today'; render(here); }
+  else if (d.today) { todayAction(d.today); const here = S.view === 'today' && !/^(open|back|start|again|rev|next)/.test(d.today); S.view = 'today'; render(here); }
   else if (d.view) { S.view = d.view; render(); }
   else if (d.mcp !== undefined) { S.mcPlayer = +d.mcp; render(true); }
   else if (d.lm !== undefined) {
