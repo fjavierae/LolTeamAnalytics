@@ -2,6 +2,7 @@
 // se pueden seguir una a una. Las metas numéricas son por puesto: la mediana de vuestras victorias en ese puesto, con topes para
 // que una mala costumbre del grupo no rebaje la meta. Sin victorias suficientes se usa la referencia propia (no son datos de Riot).
 import { S, esc, ROLE_NAME } from './core.js';
+import { lessonForCheck } from './lessons.js';
 
 const OBJ = ['DRAGON', 'BARON_NASHOR', 'ELDER_DRAGON', 'RIFTHERALD'];
 // foso del dragón y del Barón/Heraldo en coordenadas del mapa (14 800 × 14 800); se compara con las posiciones de cada minuto
@@ -149,7 +150,7 @@ export function mgPanel(pi) {
     const q = BY_ID[id], l = marks(pi, id, 8), last5 = l.slice(-5), ok5 = last5.filter((x) => x.ok).length, w = cur.why[id], done = mastered(l);
     const reason = w ? `<span class="mg-why">El coach lo propone: lo has fallado en ${Math.round(w.fail * w.n)} de tus últimas ${w.n} partidas.</span>` : '';
     const pend = `<i class="mg-p next" title="Tu próxima partida">?</i>`;
-    return `<div class="mg-g ${done ? 'done' : ''}"><div class="mg-t"><b>${esc(q.title)}</b>${q.mid ? '<em>mid game</em>' : ''}<small>${esc(q.rule)}</small>${goalText(id, S.profiles[pi].role) ? `<small class="mg-goal">Meta: ${esc(goalText(id, S.profiles[pi].role))}</small>` : ''}${reason}</div>
+    return `<div class="mg-g ${done ? 'done' : ''}"><div class="mg-t"><b>${esc(q.title)}</b>${q.mid ? '<em>mid game</em>' : ''}<small>${esc(q.rule)}</small>${goalText(id, S.profiles[pi].role) ? `<small class="mg-goal">Meta: ${esc(goalText(id, S.profiles[pi].role))}</small>` : ''}${reason}${lessonForCheck(id) ? `<button class="sala-go" data-today="open:${lessonForCheck(id).id}">Ver la lección</button>` : ''}</div>
       <div class="mg-h">${l.map(pill).join('')}${pend}</div>
       <p class="mg-s">${l.length ? `Cumplido en <b>${ok5} de las últimas ${last5.length}</b> · racha de <b>${streak(l)}</b>` : 'Aún sin partidas medidas.'}${done ? ' · <b class="up">¡Dominado! Ya puedes pasar a otro.</b>' : ''}</p></div>`;
   };

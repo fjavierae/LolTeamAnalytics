@@ -23,6 +23,7 @@ export function tipsFor(view) {
   const add = (html, mood, go, label) => out.push({ html, mood, go, label });
   const P = S.profiles;
   switch (view) {
+    case 'today':
     case 'overview':
       if (!S.greeted) add(`${greeting()} Soy tu coach. Te iré dando consejos según lo que mires. <b>Pulsa sobre mí</b> cuando quieras otro.`, 'laugh');
       T.insights.slice(0, 4).forEach((i) => add(`<b>${i.title}.</b> ${i.text}`, KIND_MOOD[i.kind] || 'talk'));
@@ -173,7 +174,7 @@ export function renderDock() {
   lastDockHtml = html; el.innerHTML = html;
   const img = el.querySelector('.dk-img');
   if (img && open) { img.classList.remove('talk'); void img.offsetWidth; img.classList.add('talk'); }
-  if (open && S.view === 'overview') S.greeted = true;
+  if (open && (S.view === 'overview' || S.view === 'today')) S.greeted = true;
 }
 export function say(items, keep) { S.say = items; S.say.keep = !!keep; S.dock.i = 0; S.dock.open = true; renderDock(); }
 

@@ -2,7 +2,7 @@
 export const S = {
   ver: '', champs: {}, byName: {}, profiles: [], matches: [], demo: false, platform: 'euw1',
   filters: { queue: 'all', min: 2, range: 'all', patch: 'all' }, runes: {}, items: {}, sync: { running: false, done: 0, total: 0 },
-  view: 'overview', player: 0, role: 'BOTTOM',
+  view: 'today', player: 0, role: 'BOTTOM',
   accent: [], T: null,
 };
 

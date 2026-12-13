@@ -10,6 +10,7 @@ import { buildModel } from './promodel.js';
 import { renderDock, dockAction, stageAction, celebrate } from './voice.js';
 import { coachImg, COACH_MOODS } from './core.js';
 import { mgAction } from './matchgoals.js';
+import { todayView, todayAction } from './today.js';
 import { mmAction } from './minimapview.js';
 import { compsView, compsAction } from './compsview.js';
 import { plan as planView, goalModal, METRICS, habitRule, addGoal, removeGoal, reviewMessages, toggleFocus, rtToggle } from './plan.js';
@@ -55,7 +56,7 @@ let notice = null; // {kind, text}
 
 // Estructura de la app: secciones (menú lateral) y subsecciones (pestañas de arriba). Cada vista conserva su id.
 const SECTIONS = [
-  { id: 'home', label: 'Inicio', icon: 'grid', tabs: [['overview', 'Resumen'], ['progress', 'Progreso'], ['synergy', 'Sinergias'], ['group', 'Grupo'], ['macro', 'Macro'], ['wrapped', `Wrapped ${wrapYear()}`]] },
+  { id: 'home', label: 'Inicio', icon: 'grid', tabs: [['today', 'Hoy'], ['overview', 'Resumen'], ['progress', 'Progreso'], ['synergy', 'Sinergias'], ['group', 'Grupo'], ['macro', 'Macro'], ['wrapped', `Wrapped ${wrapYear()}`]] },
   { id: 'play', label: 'Draft', icon: 'swords', tabs: [['draft', 'Draft en vivo'], ['duel', 'Duelo contra IA']] },
   { id: 'squad', label: 'Equipo', icon: 'users', tabs: [['players', 'Jugadores'], ['team', 'Tier list'], ['comps', 'Composiciones'], ['champions', 'Tus campeones']] },
   { id: 'bible', label: 'Campeones', icon: 'skull', tabs: [['encyc', 'Enciclopedia'], ['meta', 'Meta pro'], ['patches', 'Parches']] },
@@ -64,13 +65,14 @@ const SECTIONS = [
   { id: 'train', label: 'Entrenar', icon: 'star', tabs: [['loldle', 'LoLdle'], ['learn', 'Guía de comps'], ['coach', 'Coach'], ['plan', 'Mi plan'], ['notes', 'Cuaderno']] },
   { id: 'settings', label: 'Ajustes', icon: 'sliders', tabs: [['settings', 'Ajustes']] },
 ];
-const NAV_ICON = { loldle: 'star', team: 'users', draft: 'swords', duel: 'target', rec: 'eye', coach: 'user', plan: 'list', notes: 'calendar', overview: 'grid', matches: 'clock', players: 'users', progress: 'bars', board: 'map', synergy: 'link', group: 'users', macro: 'tower', meta: 'flame', patches: 'refresh', encyc: 'skull', champions: 'star', learn: 'target', settings: 'sliders' };
+const NAV_ICON = { loldle: 'star', team: 'users', draft: 'swords', duel: 'target', rec: 'eye', coach: 'user', plan: 'list', notes: 'calendar', today: 'star', overview: 'grid', matches: 'clock', players: 'users', progress: 'bars', board: 'map', synergy: 'link', group: 'users', macro: 'tower', meta: 'flame', patches: 'refresh', encyc: 'skull', champions: 'star', learn: 'target', settings: 'sliders' };
 const sectionOf = (v) => SECTIONS.find((x) => x.tabs.some((t) => t[0] === v)) || SECTIONS[0];
 S.sub = S.sub || {};
 const TITLES = {
   loldle: ['LoLdle', 'Adivina el campeón: el reto de hoy es el mismo para los cinco'],
   board: ['Mapa estratégico', 'Dibuja jugadas, simula visión y descubre dónde poner wards'], duel: ['Duelo de draft', 'Drafta contra una IA y mira quién saca la mejor composición'],
   progress: ['Progreso', 'Evolución, sesiones y visión'],
+  today: ['Hoy', 'Una cosa que aprender o practicar ahora'],
   overview: ['Resumen del equipo', 'Visión global de vuestro premade'], players: ['Jugadores', 'Estadísticas individuales y pool de campeones'],
   synergy: ['Sinergias', 'Qué combinaciones os hacen ganar'], champions: ['Campeones', 'Qué jugar, qué evitar y qué banear'], draft: ['Draft', 'Simula una composición y mide cómo la sabéis jugar'], plan: ['Plan de entrenamiento', 'Objetivos medibles y revisión con tus nuevas partidas'], coach: ['Coach', 'Dónde se pierden las partidas, dónde flojeáis y qué mejorar'], meta: ['Meta profesional', 'Composiciones que dominan en competición y cómo contestarlas'],
   team: ['Equipo', 'Tier list de comodidad de cada jugador, flex y cómo ampliar la champion pool'],
@@ -174,9 +176,10 @@ export async function render(keep) {
     else if (S.view === 'team') html = teamView();
     else if (S.view === 'comps') html = compsView();
     else if (S.view === 'encyc') html = encycView(() => render(true));
+    else if (S.view === 'today') html = S.T ? todayView() : '';
     else if (!S.T.games.length) html = '<div class="empty big">No hay partidas con este filtro. Prueba con «Todas» o reduce el mínimo de premade.</div>';
     else html = S.view === 'draft' ? draft() : S.view === 'coach' ? coach() : S.view === 'plan' ? planView() : S.view === 'progress' ? progressView() : S.view === 'group' ? groupView() : S.view === 'matches' ? matchesView() : S.view === 'board' ? boardView() : S.view === 'duel' ? duelView() : S.view === 'meta' ? meta() : V[S.view]();
-    if (S.view !== 'settings' && S.view !== 'board' && S.view !== 'duel' && S.view !== 'wrapped' && S.T.games.length) html += deepExtra(S.view);
+    if (S.view !== 'settings' && S.view !== 'board' && S.view !== 'duel' && S.view !== 'wrapped' && S.view !== 'today' && S.T.games.length) html += deepExtra(S.view);
   } catch (e) { console.error(e); html = `<div class="empty big">Error al dibujar la vista: ${esc(e.message)}</div>`; }
   // Un <video> que se quita del DOM sigue sonando: al repintar hay que pararlo y soltarlo, o se oye el audio de un vídeo que ya no se ve
   const oldV = el.querySelector('video');
@@ -288,7 +291,7 @@ async function startExtras() {
   applyTl(true);
   if (r.ok) for (const m of S.matches) if (r.data && r.data[m.id]) m.tl = r.data[m.id];
   S.C = computeCoach();
-  if (['overview', 'coach', 'progress', 'plan', 'macro'].includes(S.view)) render(true);
+  if (['today', 'overview', 'coach', 'progress', 'plan', 'macro'].includes(S.view)) render(true);
   celebrate();
 }
 // Sincronización del historial en segundo plano: llegan trozos de partidas y se aplican por lotes
@@ -393,7 +396,7 @@ function showSearch(q) {
 
 // ---------- eventos ----------
 // todo lo que reacciona a un clic (lo usa también el teclado)
-const CLICKABLE = '[data-view],[data-go],[data-queue],[data-range],[data-min],[data-role],[data-act],[data-toggle],[data-pick],[data-set],[data-clear],[data-use],[data-dock],[data-ck],[data-dui],[data-stage],[data-plan],[data-prog],[data-dload],[data-ddel],[data-match],[data-ml],[data-duel],[data-section],[data-learn],[data-pt],[data-rc],[data-ce],[data-mcp],[data-lm],[data-lo],[data-ld],[data-mm],[data-mvt],[data-cp],[data-tm],[data-nt],[data-gs],[data-wi],[data-wr]';
+const CLICKABLE = '[data-view],[data-go],[data-queue],[data-range],[data-min],[data-role],[data-act],[data-toggle],[data-pick],[data-set],[data-clear],[data-use],[data-dock],[data-ck],[data-dui],[data-stage],[data-plan],[data-prog],[data-dload],[data-ddel],[data-match],[data-ml],[data-duel],[data-section],[data-learn],[data-pt],[data-rc],[data-ce],[data-mcp],[data-lm],[data-lo],[data-ld],[data-mm],[data-mvt],[data-cp],[data-tm],[data-nt],[data-gs],[data-wi],[data-wr],[data-today]';
 keyboardSupport(CLICKABLE);
 document.addEventListener('click', async (e) => {
   if (e.target.id === 'modal') return closeModal();
@@ -418,6 +421,7 @@ document.addEventListener('click', async (e) => {
   else if (d.rc) { recAction(d.rc, () => render(true)); }
   else if (d.learn) { S.learn = { id: d.learn }; render(true); }
   else if (d.pt) { const [k, v] = d.pt.split(':'); if (k === 'retry') { S.pt.started = false; S.pt.error = ''; } else S.pt[k] = v; render(true); }
+  else if (d.today) { todayAction(d.today); const here = S.view === 'today' && !/^(open|back|start|again)/.test(d.today); S.view = 'today'; render(here); }
   else if (d.view) { S.view = d.view; render(); }
   else if (d.mcp !== undefined) { S.mcPlayer = +d.mcp; render(true); }
   else if (d.lm !== undefined) {
