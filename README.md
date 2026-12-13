@@ -60,7 +60,7 @@ Ordenado por lo que quieres hacer:
 | **Hoy** | **Hoy** (lección, práctica, repaso y misión) · Coach · Mi plan |
 | **Jugar** (botón Draft) | **Draft en vivo** · **Duelo contra IA** · Composiciones · Tus campeones · Tier list |
 | **Repasar** | Historial · **Grabaciones** · Cuaderno · Mapa |
-| **Aprender** | Enciclopedia · Guía de comps · Meta pro · Parches · LoLdle |
+| **Aprender** | **Fundamentos** · Enciclopedia · Guía de comps · Meta pro · Parches · LoLdle |
 | **Grupo** | Resumen · Jugadores · Progreso · Sinergias · Noches y LP · Macro · Wrapped |
 | | Ajustes |
 
@@ -82,6 +82,7 @@ Ordenado por lo que quieres hacer:
 - **Mi plan** con objetivos **por partida**: uno o dos pequeños para la próxima (sin morir antes del 10, farmeo a los 10, oro a los 15, pocas muertes en el mid game, no morir antes de un objetivo, estar cerca de dragón/Heraldo/Barón, control wards, visión, participación en kills). Se marcan solos con la línea de tiempo de cada partida, con las últimas marcas y la racha; el coach propone lo que más se falla (con más peso el mid game) y se pueden elegir a mano. La posición de cada jugador se guarda cada minuto solo en las partidas descargadas desde ahora: en las antiguas, las comprobaciones de posición no se miden. Las metas numéricas son referencias propias, no datos de Riot.
 - **Hoy**: una sola cosa cada vez. Seis lecciones cortas sobre fallos que la app sabe medir, con dos preguntas cada una; la práctica se comprueba sola en las 10 partidas siguientes y da un veredicto.
   - **Para volver:** 5 tarjetas al día con repaso espaciado (preguntas y momentos de tus propias partidas), una misión por semana y un nivel por competencia (estudiada, aplicada, consolidada). No puntúa ganar ni jugar mucho.
+- **Fundamentos**: ruta en tres niveles (19 lecciones cortas con dos preguntas cada una y esquemas de oleada), test de nivel de 15 preguntas para saber por dónde empezar y, donde se puede medir, tu dato real. Lo superado vuelve en el repaso diario.
 - Coach con hábitos a corregir y plan de entrenamiento medible, entrenamiento individual para jugar en solo.
   - Las metas de cada partida van por puesto (la mediana de vuestras victorias, con topes). Un patrón o un hábito solo se señala si aparece al menos 15 puntos más en las derrotas que en las victorias, y los errores cometidos con la partida ya perdida no cuentan. «Partidas para revisar» sale de las tres últimas semanas.
 - **Tier list**: tier list personal de comodidad por jugador (S/A/B/C/«quiero probar»), flex declarado y consejos para ampliar la champion pool.

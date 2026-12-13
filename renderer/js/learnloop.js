@@ -2,6 +2,7 @@
 // Regla: solo puntúa cambiar una conducta o recordar lo aprendido; nunca ganar ni jugar mucho.
 import { S, esc, champ, champLabel, ago, mmss } from './core.js';
 import { HABIT_LESSONS, habitLesson } from './lessons.js';
+import { LESSONS as BASICS } from './fundamentals.js';
 import { gameResults, appliesTo, checkOf } from './matchgoals.js';
 import { diagnose, habitHits, HABITS } from './diagnosis.js';
 
@@ -37,7 +38,10 @@ function moments(pi, now) {
 }
 export function deck(pi, now = Date.now()) {
   const quiz = HABIT_LESSONS.filter((l) => applies(l, pi)).flatMap((l) => [...l.quiz, ...l.cards].map((q, k) => ({ id: `q|${l.id}|${k}`, type: 'quiz', lesson: l, q })));
-  return [...moments(pi, now), ...quiz];
+  // las preguntas de fundamentos entran cuando ya has superado su lección
+  const passed = (load('fund_v1')[pi] || {}).passed || {};
+  const basics = BASICS.filter((l) => passed[l.id]).flatMap((l) => l.quiz.map((q, k) => ({ id: `f|${l.id}|${k}`, type: 'quiz', lesson: l, q })));
+  return [...moments(pi, now), ...basics, ...quiz];
 }
 // las de hoy: primero las que tocan repasar, luego como mucho dos momentos nuevos y el resto preguntas de lecciones estudiadas
 export function session(pi, now = Date.now(), studied = () => false) {
@@ -48,7 +52,7 @@ export function session(pi, now = Date.now(), studied = () => false) {
   const fresh = all.filter((c) => !st.seen[c.id]);
   const moms = fresh.filter((c) => c.type === 'moment').slice(0, 2);
   // una pregunta de cada lección por vuelta, empezando por las que ya has estudiado
-  const qs = fresh.filter((c) => c.type === 'quiz').map((c, k) => ({ c, k, n: +c.id.split('|')[2], s: studied(c.lesson.id) ? 0 : 1 }))
+  const qs = fresh.filter((c) => c.type === 'quiz').map((c, k) => ({ c, k, n: +c.id.split('|')[2], s: c.id.startsWith('f|') || studied(c.lesson.id) ? 0 : 1 }))
     .sort((a, b) => a.s - b.s || a.n - b.n || a.k - b.k).map((x) => x.c);
   return [...due, ...moms, ...qs].slice(0, left);
 }

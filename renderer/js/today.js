@@ -4,6 +4,7 @@ import { S, esc, pct, ago, mmss, cimg, pname } from './core.js';
 import { HABIT_LESSONS, habitLesson } from './lessons.js';
 import { gameResults, appliesTo, checkOf, goalText, chosen, toggleGoal } from './matchgoals.js';
 import { playerHabits } from './diagnosis.js';
+import { nextLesson } from './fundview.js';
 import { reviewCandidates, getState as reviewState } from './review.js';
 import { session, grade, finishSession, cardsPanel, sessionView, missionPanel, level, LEVELS } from './learnloop.js';
 
@@ -173,6 +174,11 @@ function sideCards(pi) {
   return out.length ? `<div class="grid g2">${out.join('')}</div>` : '';
 }
 
+function basicsCard() {
+  const next = nextLesson();
+  return next ? `<section class="panel td-side"><small class="td-kick">Fundamentos</small><p>Tu siguiente lección: <b>${esc(next.title)}</b>.</p><button class="btn" data-fu="open:${next.id}">Aprenderla</button></section>` : '';
+}
+
 function lessonList(pi) {
   const items = HABIT_LESSONS.filter((l) => checkFor(l, pi)).map((l) => {
     const st = lessonState(pi, l.id), lv = level(pi, l, st), run = st && st.startedAt && !st.passed;
@@ -189,5 +195,5 @@ export function todayView() {
   if (S.td.rev) return `<div class="td">${sessionView(S.td.rev)}</div>`;
   const l = S.td.open && habitLesson(S.td.open);
   if (l) return `<div class="td">${lessonView(l, pi)}</div>`;
-  return `<div class="td"><p class="hint">${esc(pname(pi))}, una sola cosa cada vez.</p>${mainCard(pi)}<div class="grid g2">${cardsPanel(pi, (id) => !!lessonState(pi, id))}${missionPanel(pi, () => missionPick(pi))}</div>${sideCards(pi)}${lessonList(pi)}</div>`;
+  return `<div class="td"><p class="hint">${esc(pname(pi))}, una sola cosa cada vez.</p>${mainCard(pi)}<div class="grid g2">${cardsPanel(pi, (id) => !!lessonState(pi, id))}${missionPanel(pi, () => missionPick(pi))}</div>${sideCards(pi)}${basicsCard()}${lessonList(pi)}</div>`;
 }
