@@ -61,11 +61,11 @@ export const HABIT_LESSONS = [
   {
     id: 'cs10', checks: ['cs10'], title: 'Farmear sin fallar',
     why: 'Los súbditos y campamentos son el oro más seguro: no dependen de que nadie más haga nada.',
-    how: ['Da el último golpe; no ataques de más salvo que quieras empujar.', 'Antes de irte, empuja la oleada para que se la coma su torre y no la tuya.', 'En jungla: no dejes campamentos esperando por un gank que no va a salir.', 'Diez minutos en la herramienta de práctica contando súbditos, de vez en cuando.'],
+    how: ['Da el último golpe; no ataques de más salvo que quieras empujar.', 'Antes de irte, si puedes meter la oleada en su torre sin peligro, hazlo; si se va a quedar a medias, el rival puede congelarla.', 'En jungla: no dejes campamentos esperando por un gank que no va a salir.', 'Diez minutos en la herramienta de práctica contando súbditos, de vez en cuando.'],
     mistake: 'Roamear o perseguir con una oleada grande yendo hacia tu torre.',
     quiz: [
       { q: 'No quieres que la oleada avance. ¿Qué haces?', options: ['Atacar a todos los súbditos', 'Usar habilidades de área', 'Dar solo el último golpe'], ok: 2, explain: 'Cada golpe de más acerca la oleada al rival.' },
-      { q: 'Quieres volver a base. ¿Qué haces antes con la oleada?', options: ['Empujarla hasta su torre', 'Dejar que llegue a la tuya', 'Nada, da igual cuándo vuelvas'], ok: 0, explain: 'Su torre se come los súbditos y tú casi no pierdes oro ni experiencia mientras estás fuera.' },
+      { q: 'Quieres volver a base y puedes meter la oleada entera en su torre sin peligro. ¿Qué haces antes?', options: ['Empujarla hasta su torre', 'Dejar que llegue a la tuya', 'Nada, da igual cuándo vuelvas'], ok: 0, explain: 'Su torre se come los súbditos y tú casi no pierdes oro ni experiencia mientras estás fuera.' },
     ],
     cards: [ // preguntas extra para el repaso espaciado
       { q: 'Tu torre está recibiendo una oleada y vas a perder súbditos.', options: ['Usar habilidades sin pensar y quedarte sin maná', 'Prepararlos con un golpe para que el de la torre los deje a punto', 'Ignorarlos y roamear'], ok: 1, explain: 'Bajo torre se trata de ordenar los golpes para que el último sea tuyo.' },

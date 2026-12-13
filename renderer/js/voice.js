@@ -137,7 +137,7 @@ export function tipsFor(view) {
       add('Elige primero y mira después. Lo que aprendes está en la diferencia entre lo que harías y lo que hiciste.', 'think');
       break;
     case 'basics':
-      add('Ve en orden: cada etapa se apoya en la anterior. Si dudas por dónde empezar, haz el test.', 'talk');
+      add('Ve en orden: cada etapa se apoya en la anterior. Mira el vídeo y pruébalo en la siguiente partida.', 'talk');
       add('Una lección al día basta. Lo que aciertes volverá en tu repaso para que no se olvide.', 'think');
       break;
     case 'matches':

@@ -3060,10 +3060,16 @@ body.syncing::before{content:'';position:fixed;top:0;left:0;right:0;height:2px;z
 .fu-you { border: var(--card-bd); border-left: 3px solid var(--teal); padding: 10px 14px; margin: 14px 0; }
 .fu-you small { font: 700 10px var(--body); letter-spacing: .18em; text-transform: uppercase; color: var(--teal); }
 .fu-you p { margin: 4px 0 8px; }
-.fu-score { display: flex; gap: 28px; margin-bottom: 8px; }
-.fu-score small { display: block; font-size: 12px; color: var(--mut); }
-.fu-score b { font: 700 24px var(--disp); }
-.fu-wrong li { margin-bottom: 10px; }
+.fu-vids { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; margin-bottom: 14px; }
+.fu-vid { border: var(--card-bd); padding: 8px; }
+.fu-vid.ok { border-color: var(--win); }
+.fu-vid.bad { opacity: .55; }
+.fu-vid a { display: block; color: inherit; text-decoration: none; }
+.fu-vid img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; margin-bottom: 6px; }
+.fu-vid b { display: block; font-size: 13.5px; line-height: 1.35; }
+.fu-vid small { color: var(--mut); }
+.fu-vid a:hover b { color: var(--gold2); }
+.fu-vid p { font-size: 12px; margin: 4px 0; }
 .td-main .btns { margin-top: 12px; }
 .td-main .btns .btn.primary { margin-top: 0; }
 
