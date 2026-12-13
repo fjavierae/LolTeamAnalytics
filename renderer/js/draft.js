@@ -83,7 +83,7 @@ function slotRow(i, a, swapMap) {
         <div><small>Win rate</small><b style="color:${x.g ? wrColor(x.wr) : 'var(--mut)'}">${x.g ? pct(x.wr) : '–'}</b></div>
         <div><small>KDA</small><b>${x.g ? f1(x.kda, 2) : '–'}</b></div>
         <div><small>CS/min</small><b>${x.g ? f1(x.csm) : '–'}</b></div>
-        <div><small>Ejecución</small><b>${x.exec != null ? Math.round(x.exec) : '–'}</b></div>
+        <div title="De 0 a 100: cómo juegas este campeón (KDA, farmeo, daño, visión, participación y muertes). No mira si ganas."><small>Tu nivel con él</small><b>${x.exec != null ? Math.round(x.exec) : '–'}</b></div>
         <div><small>Maestría</small><b>${x.mas ? Math.round(x.mas.points / 1000) + 'k' : '–'}</b></div>
       </div>
       <div class="sl-split"><span>Solo Q: <b>${SP.solo.g ? pct(SP.solo.wr) + ' (' + SP.solo.g + ')' : '—'}</b></span><span>Premade: <b>${SP.prem.g ? pct(SP.prem.wr) + ' (' + SP.prem.g + ')' : '—'}</b></span>${!SP.prem.g ? '<em class="nw">Nuevo en premade</em>' : ''}</div>

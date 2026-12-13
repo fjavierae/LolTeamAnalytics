@@ -164,7 +164,7 @@ export function champions() {
   const avoidp = allp.filter((x) => x.verdict === 'risk').sort((a, b) => a.delta - b.delta).slice(0, 4);
   const vrow = (x, note) => `<div class="vrow">${cimg(x.id, 'md')}<div><b>${esc(champ(x.id).name)}</b><small>${note}</small></div><div class="vr-r"><b style="color:${wrColor(x.sm)}">${pct(x.sm)}</b><small class="${x.delta >= 0 ? 'up' : 'dn'}">${sgn(x.delta)}</small></div></div>`;
   const vcol = (title, cls, rows, none) => `<div class="vcol ${cls}"><h4>${title}</h4>${rows.length ? rows.join('') : '<div class="empty sm">' + none + '</div>'}</div>`;
-  const verdict = `<div class="vgrid">${vcol('Merece la pena jugar', 'good', worth.map((x) => vrow(x, `${x.g} partidas · ${pct(x.wr)} real · ejecución ${Math.round(x.exec ?? 0)}`)), 'Aún no hay campeones con ventaja clara sobre su media.')}
+  const verdict = `<div class="vgrid">${vcol('Merece la pena jugar', 'good', worth.map((x) => vrow(x, `${x.g} partidas · ${pct(x.wr)} real · tu nivel ${Math.round(x.exec ?? 0)}/100`)), 'Aún no hay campeones con ventaja clara sobre su media.')}
     ${vcol('Merece la pena probar', 'tip', tryit.map((x) => vrow(x, `${Math.round(x.mas.points / 1000)}k de maestría · ${x.g} partidas`)), 'Sin campeones de alta maestría pendientes de explotar.')}
     ${vcol('Mejor evitar', 'bad', avoidp.map((x) => vrow(x, `${x.g} partidas · ${pct(x.wr)} real`)), 'Ningún campeón con rendimiento claramente bajo.')}</div>
     <p class="hint">Win rate estimado suavizado hacia la media del jugador (${pct(pl.a.wr)}). La diferencia en pp indica cuánto rinde mejor o peor que su media con ese campeón.</p>`;

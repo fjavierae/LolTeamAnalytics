@@ -166,7 +166,7 @@ function list() {
 // casilla del draft: grabar o no ESTA partida (por defecto sí; si la grabación general está desactivada no hace nada)
 export function recGameBox() {
   const st = S.rc && S.rc.status, enabled = st && st.cfg ? !!st.cfg.enabled : true, skip = !!(st && st.skipGame), ph = st && st.state ? st.state.phase : '';
-  const lab = !enabled ? 'Grabación desactivada (actívala en «Jugar»)' : ph === 'recording' ? '● Grabando esta partida' : ph === 'skipped' ? 'Esta partida NO se graba' : 'Grabar esta partida';
+  const lab = !enabled ? 'Grabación desactivada (actívala con el interruptor de arriba)' : ph === 'recording' ? '● Grabando esta partida' : ph === 'skipped' ? 'Esta partida NO se graba' : 'Grabar esta partida';
   return `<label class="rec-game ${enabled && !skip ? 'on' : ''} ${ph === 'recording' ? 'rec' : ''}" title="Marcada: la partida que empieces se graba sola. Desmárcala si no quieres grabar esta en concreto (la siguiente vuelve a grabarse)."><input type="checkbox" data-act="rec-game" ${enabled && !skip ? 'checked' : ''} ${enabled ? '' : 'disabled'}><span class="sw"></span><span>${lab}</span></label>`;
 }
 // ¿hay grabación de esta partida? Enlace directo al momento (segundo de juego t) dentro del vídeo

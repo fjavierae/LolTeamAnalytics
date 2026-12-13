@@ -3093,3 +3093,17 @@ body.syncing::before{content:'';position:fixed;top:0;left:0;right:0;height:2px;z
 .dw-bar .dw-c { width: 26px; height: 26px; padding: 0; border-radius: 50%; background: var(--c); }
 .dw-bar .dw-c.on { box-shadow: 0 0 0 2px #010a13, 0 0 0 4px var(--c); }
 .dw-sep { width: 1px; height: 22px; background: rgba(200,170,110,.3); margin: 0 4px; }
+
+/* desplegable del menú: todas las pantallas de la sección, con una línea de qué son */
+#nav{overflow:visible}
+.nvw{position:relative;display:flex;align-items:center;height:100%}
+.hxw{flex:none}
+.nvm{position:absolute;top:100%;left:0;min-width:262px;display:none;flex-direction:column;padding:6px;background:#010a13;border:1px solid #463714;box-shadow:0 14px 34px #000;z-index:80;-webkit-app-region:no-drag}
+.nvw:hover .nvm,.nvw:focus-within .nvm{display:flex}
+body.menu-shut .nvw .nvm{display:none}
+#side .nvm .nvi{display:flex;flex-direction:column;align-items:flex-start;gap:1px;width:100%;padding:8px 12px;background:none;border:0;cursor:pointer;text-align:left}
+#side .nvm .nvi b{font:700 12px var(--disp);letter-spacing:.1em;text-transform:uppercase;color:#cdbe91}
+#side .nvm .nvi small{font:400 11.5px var(--body);color:var(--mut)}
+#side .nvm .nvi:hover,#side .nvm .nvi:focus-visible{background:linear-gradient(90deg,rgba(200,170,110,.24),rgba(200,170,110,0))}
+#side .nvm .nvi.on b{color:var(--gold2)}
+#side .nvm .nvi:hover b{color:var(--gold2)}

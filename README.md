@@ -53,15 +53,17 @@ Por defecto, los jugadores configurados son los del premade original. Cada uno p
 
 ## Qué hace
 
-Ordenado por lo que quieres hacer:
+Al pasar el ratón por una sección del menú se despliegan todas sus pantallas:
 
 | Sección | Pantallas |
 |---|---|
-| **Hoy** | **Hoy** (lección, práctica, repaso y misión) · Coach · Mi plan |
-| **Jugar** (botón Draft) | **Draft en vivo** · **Duelo contra IA** · Composiciones · Tus campeones · Tier list |
-| **Repasar** | Historial · **Grabaciones** · Cuaderno · Mapa |
-| **Aprender** | **Fundamentos** · **¿Qué harías?** · Enciclopedia · Guía de comps · Meta pro · Parches · LoLdle |
-| **Grupo** | Resumen · Jugadores · Progreso · Sinergias · Noches y LP · Macro · Wrapped |
+| **Inicio** | **Hoy** (lección, práctica, repaso y misión) |
+| **Draft** (botón grande) | **Draft en vivo** · **Duelo contra IA** · Composiciones |
+| **Entrenar** | Coach · Mi plan · **Fundamentos** · **¿Qué harías?** · Guía de comps · LoLdle |
+| **Partidas** | Historial · **Grabaciones** · Cuaderno |
+| **Equipo** | Resumen · Jugadores · Progreso · Sinergias · Noches y LP · Macro · Wrapped |
+| **Campeones** | Tus campeones · Tier list · Enciclopedia · Meta pro · Parches |
+| **Mapa** | Mapa estratégico |
 | | Ajustes |
 
 ### Draft
@@ -91,14 +93,14 @@ Ordenado por lo que quieres hacer:
 
 - El coach puede ponerse en silencio con **No molestar** en su globo (queda el dibujo y solo habla si lo pulsas). Al abrir la app sin haber elegido quién eres sale una franja arriba, no un diálogo que tape la pantalla.
 
-### Composiciones (Jugar → Composiciones)
+### Composiciones (Draft → Composiciones)
 
 - Con la champion pool de los cinco: lo que cada uno juega de verdad (partidas y winrate), a qué otras posiciones llega y si su pool es corta; drafts recomendados con vuestras posiciones, alternativas con cambios de posición o campeones flex, y un orden de pick sugerido. «Llevar al draft» lo carga en el Draft.
 
-### Historial de partidas (Repasar → Historial)
+### Historial de partidas (Partidas → Historial)
 «En grupo» lista las partidas con 2 o más de vosotros. «Individuales de cada uno» enseña las de Solo Q que cada jugador juega sin nadie del grupo (las últimas 100 de cada uno): una tarjeta por jugador con su porcentaje de victorias, su KDA y sus últimas 10 partidas, y al pulsarla se filtra la lista. Estas partidas no llevan línea temporal, así que su análisis enseña estadísticas y comentarios por jugador.
 
-### Wrapped (Grupo → Wrapped)
+### Wrapped (Equipo → Wrapped)
 Tu año en la Grieta en láminas de 1080 × 1920 para subir a historias: horas, campeones, mejor partida, dúo, némesis, rachas, estilo de juego y un resumen del grupo. «Descargar mi año completo» baja las partidas que faltan (con tu API key; puede tardar unos minutos). Se guardan en Imágenes → Premade Analytics o se copian al portapapeles.
 
 ### Banquillo
@@ -117,7 +119,7 @@ Tu año en la Grieta en láminas de 1080 × 1920 para subir a historias: horas, 
 ### Grabación (opcional, activada por defecto)
 
 - Graba la partida automáticamente, con el sonido del ordenador (juego y lo que oyes de la call) y tu micrófono; se puede cambiar a solo ordenador o sin sonido en Grabaciones. Si no se oye tu voz, en Grabaciones elige **tu micrófono** (por defecto usa el predeterminado de Windows, que puede no ser el que usas) y pulsa **Probar micrófono**. Se guarda en `Vídeos\Premade Analytics`. **Espacio:** en Grabaciones puedes bajar el bitrate (desde 1 Mb/s) y poner un **espacio máximo** de la carpeta y/o **borrar las que pasen de N días**: se eliminan las más antiguas, al terminar una partida, al abrir la app y cada 6 horas; nunca la última grabada, ni las marcadas «conservar» o con notas. Al cambiar el límite te dice cuántas se borrarían antes de hacerlo.
-- Interruptor general en el menú **Jugar** y casilla «grabar esta partida» en la pantalla de Draft.
+- Interruptor general arriba, en el menú, y casilla «grabar esta partida» en la pantalla de Draft.
 - Marcadores de kills, objetivos y errores sobre el vídeo, y notas por momento.
 - Si graban la call, **avisad a quien esté en ella**.
 - **Minimapa del vídeo:** en el análisis de una partida con grabación, «Analizar el minimapa» lee el vídeo en tu ordenador (unos 30 s por partida). Muestra un resumen (peleas a ciegas, objetivos a los que llegasteis tarde, tus muertes desde la niebla), una franja con cuántos rivales se veían en cada momento, un **mapa reproducible** con la posición de todos cada 10 s, a qué rival se veía más y menos, y los momentos clave con botón ▶ al vídeo. Reconoce los iconos de campeón comparando imágenes (sin IA) y se calibra solo con las posiciones por minuto de Riot. Límites: solo ve lo que enseña el minimapa (un rival en la niebla no aparece), reconoce alrededor del 30–40 % de los iconos por fotograma y está probado con vídeos de 1080p con el minimapa en la esquina inferior derecha.

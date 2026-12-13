@@ -57,15 +57,27 @@ window.__lta = { S, showEnd: (id) => showEnd(id), go: (v) => { S.view = v; rende
 let cfg = null;
 let notice = null; // {kind, text}
 
-// Estructura de la app por lo que quieres hacer: secciones arriba y sus pestañas debajo. «Jugar» es el botón grande (Draft).
+// Estructura de la app por cosas (partidas, equipo, campeones, mapa…). Draft es el botón grande.
+// Al pasar el ratón por una sección se despliegan todas sus pantallas, así no hay que adivinar dónde está cada una.
 const SECTIONS = [
-  { id: 'home', label: 'Hoy', icon: 'star', tabs: [['today', 'Hoy'], ['coach', 'Coach'], ['plan', 'Mi plan']] },
-  { id: 'play', label: 'Jugar', icon: 'swords', tabs: [['draft', 'Draft en vivo'], ['duel', 'Duelo contra IA'], ['comps', 'Composiciones'], ['champions', 'Tus campeones'], ['team', 'Tier list']] },
-  { id: 'games', label: 'Repasar', icon: 'clock', tabs: [['matches', 'Historial'], ['rec', 'Grabaciones'], ['notes', 'Cuaderno'], ['board', 'Mapa']] },
-  { id: 'train', label: 'Aprender', icon: 'skull', tabs: [['basics', 'Fundamentos'], ['decide', '¿Qué harías?'], ['encyc', 'Enciclopedia'], ['learn', 'Guía de comps'], ['meta', 'Meta pro'], ['patches', 'Parches'], ['loldle', 'LoLdle']] },
-  { id: 'squad', label: 'Grupo', icon: 'users', tabs: [['overview', 'Resumen'], ['players', 'Jugadores'], ['progress', 'Progreso'], ['synergy', 'Sinergias'], ['group', 'Noches y LP'], ['macro', 'Macro'], ['wrapped', `Wrapped ${wrapYear()}`]] },
+  { id: 'home', label: 'Inicio', icon: 'star', tabs: [['today', 'Hoy']] },
+  { id: 'play', label: 'Draft', icon: 'swords', tabs: [['draft', 'Draft en vivo'], ['duel', 'Duelo contra IA'], ['comps', 'Composiciones']] },
+  { id: 'train', label: 'Entrenar', icon: 'target', tabs: [['coach', 'Coach'], ['plan', 'Mi plan'], ['basics', 'Fundamentos'], ['decide', '¿Qué harías?'], ['learn', 'Guía de comps'], ['loldle', 'LoLdle']] },
+  { id: 'games', label: 'Partidas', icon: 'clock', tabs: [['matches', 'Historial'], ['rec', 'Grabaciones'], ['notes', 'Cuaderno']] },
+  { id: 'squad', label: 'Equipo', icon: 'users', tabs: [['overview', 'Resumen'], ['players', 'Jugadores'], ['progress', 'Progreso'], ['synergy', 'Sinergias'], ['group', 'Noches y LP'], ['macro', 'Macro'], ['wrapped', `Wrapped ${wrapYear()}`]] },
+  { id: 'bible', label: 'Campeones', icon: 'skull', tabs: [['champions', 'Tus campeones'], ['team', 'Tier list'], ['encyc', 'Enciclopedia'], ['meta', 'Meta pro'], ['patches', 'Parches']] },
+  { id: 'maps', label: 'Mapa', icon: 'map', tabs: [['board', 'Mapa']] },
   { id: 'settings', label: 'Ajustes', icon: 'sliders', tabs: [['settings', 'Ajustes']] },
 ];
+// qué hay en cada pantalla, en pocas palabras (se lee en el desplegable del menú)
+const MENU_HINT = {
+  today: 'Qué aprender o practicar ahora', draft: 'Qué coger y qué banear', duel: 'Practica el draft', comps: 'Alineaciones para vosotros cinco',
+  coach: 'En qué fallas y cómo mejorarlo', plan: 'Tus objetivos y si los cumples', basics: 'Lecciones desde cero', decide: 'Decide en momentos de tus partidas', learn: 'Cómo se juega cada composición', loldle: 'Adivina el campeón del día',
+  matches: 'Todas vuestras partidas', rec: 'Vídeos de tus partidas', notes: 'Vuestras notas',
+  overview: 'Cómo vais como equipo', players: 'Estadísticas de cada uno', progress: 'Cómo habéis cambiado', synergy: 'Con quién ganáis más', group: 'Rango, horarios y rachas', macro: 'Dragones, barones y torres', wrapped: 'Vuestro año en imágenes',
+  champions: 'Cuáles jugar y cuáles evitar', team: 'Comodidad de cada jugador', encyc: 'Habilidades, builds y matchups', meta: 'Lo que juegan los profesionales', patches: 'Buffs y nerfs',
+  board: 'Dibuja jugadas y mira wards',
+};
 const NAV_ICON = { loldle: 'star', team: 'users', draft: 'swords', duel: 'target', rec: 'eye', coach: 'user', plan: 'list', notes: 'calendar', decide: 'target', basics: 'star', today: 'star', overview: 'grid', matches: 'clock', players: 'users', progress: 'bars', board: 'map', synergy: 'link', group: 'users', macro: 'tower', meta: 'flame', patches: 'refresh', encyc: 'skull', champions: 'star', learn: 'target', settings: 'sliders' };
 const sectionOf = (v) => SECTIONS.find((x) => x.tabs.some((t) => t[0] === v)) || SECTIONS[0];
 S.sub = S.sub || {};
@@ -105,9 +117,13 @@ function nav() {
   const cur = sectionOf(S.view);
   S.sub[cur.id] = S.view;
   // barra superior como la del cliente: secciones arriba y sus pestañas debajo; Draft es el botón grande
-  $('#nav').innerHTML = SECTIONS.filter((x) => x.id !== 'play' && x.id !== 'settings').map((x) => `<button class="nv ${cur === x ? 'on' : ''}" data-view="${S.sub[x.id] || x.tabs[0][0]}">${x.label}</button>`).join('');
+  const menu = (x) => `<div class="nvm">${x.tabs.map(([v, l]) => `<button class="nvi ${S.view === v ? 'on' : ''}" data-view="${v}"><b>${l}</b><small>${MENU_HINT[v]}</small></button>`).join('')}</div>`;
+  $('#nav').innerHTML = SECTIONS.filter((x) => x.id !== 'play' && x.id !== 'settings').map((x) => `<div class="nvw"><button class="nv ${cur === x ? 'on' : ''}" data-view="${S.sub[x.id] || x.tabs[0][0]}">${x.label}</button>${x.tabs.length > 1 ? menu(x) : ''}</div>`).join('');
   const play = $('#hx-play');
-  if (play) play.classList.toggle('on', cur.id === 'play');
+  if (play) {
+    play.classList.toggle('on', cur.id === 'play');
+    $('#hx-menu').innerHTML = menu(SECTIONS.find((x) => x.id === 'play'));
+  }
   const sub = $('#subnav');
   if (sub) sub.innerHTML = cur.tabs.length > 1 ? cur.tabs.map(([v, l]) => `<button class="${S.view === v ? 'on' : ''}" data-view="${v}">${l}</button>`).join('') : '';
   const rt = $('#rectog');
@@ -404,6 +420,13 @@ function showSearch(q) {
 const CLICKABLE = '[data-view],[data-go],[data-queue],[data-range],[data-min],[data-role],[data-act],[data-toggle],[data-pick],[data-set],[data-clear],[data-use],[data-dock],[data-ck],[data-dui],[data-stage],[data-plan],[data-prog],[data-dload],[data-ddel],[data-match],[data-ml],[data-duel],[data-section],[data-learn],[data-pt],[data-rc],[data-ce],[data-mcp],[data-lm],[data-lo],[data-ld],[data-mm],[data-mvt],[data-cp],[data-tm],[data-nt],[data-gs],[data-wi],[data-wr],[data-today],[data-fu],[data-dc]';
 keyboardSupport(CLICKABLE);
 watchDraw(); // pizarra sobre los vídeos y mapas de repaso
+// al elegir una pantalla en el desplegable, se cierra hasta que se mueve el ratón (si no, se quedaría tapando lo elegido)
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.nvm')) return;
+  document.activeElement?.blur();
+  document.body.classList.add('menu-shut');
+  setTimeout(() => document.addEventListener('mousemove', () => document.body.classList.remove('menu-shut'), { once: true }), 300);
+}, true);
 document.addEventListener('click', async (e) => {
   if (e.target.id === 'modal') return closeModal();
   const t = e.target.closest(CLICKABLE);
