@@ -8,7 +8,7 @@ import { PAIRS, PAIR_NAME } from './promodel.js';
 import { compProfile, fitAgainst } from './comp.js';
 import { planFit, planContribution } from './plans.js';
 import { roleOf } from './analytics.js';
-import { ogLane, ogSyn, ogMeta } from './opggdata.js';
+import { ogLane, ogSyn, ogMeta, ogLaneList } from './opggdata.js';
 import { comboGain } from './wombo.js';
 import { comfortOf, wantsToTry, declaredIn } from './team.js';
 import { flexRoles } from './draftplan.js';
@@ -38,6 +38,7 @@ export function advise(pi, draft, { n = 4, plan = null } = {}) {
   for (const k of PM.st.cr.keys()) { const [rr, id] = k.split(':'); if (+rr === r && PM.st.cr.get(k).g >= 10) cand.add(+id); }
   pl.champs.forEach((c) => cand.add(c.id));
   declaredIn(pi, role).forEach((id) => cand.add(id)); // lo que el jugador ha declarado en esta posición
+  ogLaneList(role).forEach((e) => cand.add(e.id)); // y lo que se juega ahora en la línea en solo queue, aunque no salga en pro
   const baseEval = teamEval(a, b, plan); // mismo evaluador que el duelo: qué mejora cada campeón al equipo
   const taken = takenFor(draft, pi);
   if (draft.ours[pi]) taken.delete(draft.ours[pi]); // tu propio pick se sigue valorando

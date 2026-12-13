@@ -1,7 +1,7 @@
 // ¿Le queda sitio a un equipo para un campeón? Sirve para no banear (ni proponer banear) lo que el rival ya no puede jugar.
 import { S, ROLES } from './core.js';
 import { roleFits } from './analytics.js';
-import { ogShares } from './opggdata.js';
+import { ogShares, ogLaneList } from './opggdata.js';
 
 // Dónde se juega cada campeón: manda la solo queue (OP.GG, lo que se ve en vuestros drafts); sin esos datos, las partidas pro.
 export function roleCounts(id) {
@@ -13,7 +13,10 @@ export function roleCounts(id) {
 // ¿juega este campeón esta posición de verdad? (parte apreciable de sus partidas ahí; sin datos, por sus etiquetas)
 export function canPlay(id, r) {
   const c = roleCounts(id), og = c.src === 'og';
-  return c.tot >= (og ? 200 : 8) ? c.g[r] >= Math.max(og ? 100 : 5, 0.12 * c.tot) : roleFits(id, ROLES[r]);
+  if (c.tot < (og ? 200 : 8)) return roleFits(id, ROLES[r]);
+  if (c.g[r] >= Math.max(og ? 100 : 5, 0.12 * c.tot)) return true;
+  // un campeón de otra línea que en esta ya es una elección habitual (Xerath, Taliyah o Syndra de ADC): es poco para él, pero mucho para la línea
+  return og && ogLaneList(ROLES[r]).some((e) => e.id === id && e.pick >= 0.01 && e.play >= 100);
 }
 export const playsRole = (id, role) => canPlay(id, ROLES.indexOf(role));
 // coloca «id» en un equipo (picks por línea) usando solo líneas que juega; si las suyas están ocupadas, mueve a quien pueda irse a otra

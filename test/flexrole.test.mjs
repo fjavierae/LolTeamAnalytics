@@ -72,3 +72,15 @@ test('quién es quién sale del cliente sin que viajen nombres ni PUUID', async 
   assert.deepEqual(t.myTeam.map((m) => m.who), [1, 0, -1]);
   assert.doesNotMatch(JSON.stringify(t), /puuid|Uno|turuta/i);
 });
+
+test('un mago que en bot es elección habitual cuenta como jugable aunque sea poco para él', async () => {
+  const { S } = await import('../renderer/js/core.js');
+  const { canPlay } = await import('../renderer/js/roomfit.js');
+  const before = S.og;
+  const e = (play, pick_rate) => ({ id: 9001, play, pick_rate, win_rate: 0.55 });
+  S.og = { data: { champs: { x: {} }, meta: { TOP: [], JUNGLE: [], MIDDLE: [e(1191, 0.04)], BOTTOM: [e(219, 0.01)], UTILITY: [e(1108, 0.03)] } } };
+  assert.ok(canPlay(9001, 3));
+  S.og.data.meta.BOTTOM = [e(40, 0.002)];
+  assert.ok(!canPlay(9001, 3));
+  S.og = before;
+});
