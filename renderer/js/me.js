@@ -89,6 +89,26 @@ export function suggestRoleSwaps(draft = S.draft, { max = 2, minGames = 5, minGa
   return { ok: true, list: out.slice(0, max), note: out.length ? '' : 'No hay ningún cambio de posición que mejore el draft con evidencia suficiente (se exigen 5+ partidas del jugador en la nueva posición).' };
 }
 
+// ---------- alineación: qué suplente ocupa cada puesto hoy ----------
+const keyOf = (p) => `${p.gameName}#${p.tagLine}`.toLowerCase();
+// cambia un puesto, lo guarda y recarga: toda la app (historial, draft, coach) pasa a la nueva alineación
+export async function setLineup(seat, key) {
+  const lineup = S.profiles.map((p, i) => (i === seat ? key : p.sub ? keyOf(p) : '')).map((k, i) => (i !== seat && k && k === key ? '' : k));
+  // «quién eres» va por puesto: si tú cambias de sitio o sales, se recoloca
+  const mine = S.me != null && S.profiles[S.me] ? keyOf(S.profiles[S.me]) : null;
+  const next = lineup.map((k, i) => k || keyOf(S.roster.filter((p) => !p.bench)[i]));
+  const at = mine ? next.indexOf(mine) : -1;
+  try { localStorage.setItem(KM, at < 0 ? '' : String(at)); localStorage.removeItem(KP); } catch { /* ignore */ }
+  await window.api.setConfig({ lineup });
+  window.location.reload();
+}
+function lineupHtml() {
+  const all = S.roster || [], bench = all.filter((p) => p.bench), starters = all.filter((p) => !p.bench);
+  if (!bench.length || S.demo) return '';
+  const rows = S.profiles.map((p, i) => `<div class="me-line">${roleGlyph(p.role, 'sm')}<span>${ROLE_NAME[p.role]}</span><select class="sel" data-lineup="${i}"><option value="">${esc(starters[i].gameName)}</option>${bench.map((b) => `<option value="${esc(keyOf(b))}" ${p.sub && keyOf(p) === keyOf(b) ? 'selected' : ''}>${esc(b.gameName)} (suplente)</option>`).join('')}</select></div>`).join('');
+  return `<h4 class="sub-h" style="margin-top:14px">Alineación de hoy</h4>${rows}<p class="hint">Al cambiar un puesto la app se recarga con esa alineación.</p>`;
+}
+
 // ---------- ventana «quién eres» ----------
 export function sessionModal() {
   const cards = S.profiles.map((p, i) => {
@@ -98,7 +118,7 @@ export function sessionModal() {
   const others = S.profiles.map((p, i) => (i === S.me ? '' : `<label class="bd-ck"><input type="checkbox" data-act="party:${i}" ${S.party.includes(i) ? 'checked' : ''}> ${roleGlyph(p.role, 'sm')} ${esc(p.gameName)} <small>(${ROLE_NAME[p.role]})</small></label>`)).join('');
   const who = S.me != null ? `<h4 class="sub-h" style="margin-top:14px">¿Con quién juegas hoy?</h4>${others}<p class="hint">Quienes no marques cuentan como jugadores aleatorios. Si juegas solo, el coach se centra en entrenarte a ti en solo.</p>` : '<p class="hint">Elige quién eres para que la app se centre en ti: tus picks, tus hábitos y tu plan.</p>';
   return `<div class="modal-card"><header><h3>${S.me == null ? '¿Quién eres?' : 'Tu sesión'}</h3><button class="x" data-act="close-modal">×</button></header>
-    <div class="me-g">${cards}</div>${who}
+    <div class="me-g">${cards}</div>${who}${lineupHtml()}
     <div class="btns" style="margin-top:14px"><button class="btn primary" data-act="session-ok" ${S.me == null ? 'disabled' : ''}>Listo</button>${S.me == null ? '<button class="btn" data-act="close-modal">Ahora no</button>' : ''}</div></div>`;
 }
 export function meChip() {

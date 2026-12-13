@@ -3000,3 +3000,8 @@ body.syncing::before{content:'';position:fixed;top:0;left:0;right:0;height:2px;z
 .gp-pace{display:flex;gap:30px;align-items:center;margin-top:8px;flex-wrap:wrap}
 .gp-pace b{font-size:20px}
 .gp-eta{flex:1;min-width:220px;font-size:13.5px;line-height:1.5}
+/* ---------- banquillo ---------- */
+.me-line{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.me-line>span{width:70px;color:var(--mut);font-size:12px}
+.me-line .sel{flex:1}
+.bench-row{margin-bottom:6px}

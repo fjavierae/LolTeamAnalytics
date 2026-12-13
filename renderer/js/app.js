@@ -37,7 +37,7 @@ import { notesView, addNote, delNote, setGoalNote } from './notesview.js';
 import { encycView } from './champview.js';
 import { ensureBuilds } from './probuilds.js';
 import { recView, recAction, recCfg, enterRec, initRecView, startRecorder, refresh as refreshRec } from './recview.js';
-import { loadMe, setMe, toggleParty, setSlotRole, suggestRoleSwaps, sessionModal, meChip } from './me.js';
+import { loadMe, setMe, setLineup, toggleParty, setSlotRole, suggestRoleSwaps, sessionModal, meChip } from './me.js';
 import { saveCurrentDraft, loadSavedDraft, deleteSavedDraft } from './draft.js';
 import { say } from './voice.js';
 import { matchModal } from './matchview.js';
@@ -241,7 +241,8 @@ async function boot(force) {
     notice = { kind: 'warn', text: `<b>Modo DEMO.</b> ${why}` };
   }
   S.sync = { running: !S.demo && !!(data.sync && data.sync.total), done: 0, total: (data.sync && data.sync.total) || 0 };
-  S.profiles = data.profiles; S.matches = data.matches; S.platform = data.platform || cfg.platform; S.fetchedAt = data.fetchedAt;
+  S.profiles = data.profiles; S.roster = data.roster || data.profiles; S.bench = cfg.bench || []; S.lineup = cfg.lineup || []; S.matches = data.matches;
+  if (data.errors && data.errors.length) notice = { kind: 'warn', text: data.errors.map(esc).join(' · ') }; S.platform = data.platform || cfg.platform; S.fetchedAt = data.fetchedAt;
   prepare();
   loadMe();
   compute();
@@ -457,6 +458,10 @@ document.addEventListener('click', async (e) => {
   else if (d.act === 'coach-team') { S.coachTeam = !S.coachTeam; render(true); }
   else if (d.act && d.act.startsWith('me:')) { setMe(+d.act.slice(3)); refreshSession(); }
   else if (d.act && d.act.startsWith('party:')) { toggleParty(+d.act.slice(6)); refreshSession(); }
+  else if (d.act === 'save-bench') {
+    const bench = [...document.querySelectorAll('.bench-row')].map((r) => ({ gameName: r.querySelector('.pe-n').value.trim(), tagLine: r.querySelector('.pe-t').value.trim().replace(/^#/, '') })).filter((p) => p.gameName && p.tagLine);
+    await window.api.setConfig({ bench }); window.location.reload();
+  }
   else if (d.act === 'session-ok') { closeModal(); render(true); if (!S.demo && !(S.sync && S.sync.running)) startExtras(); }
   else if (d.act && d.act.startsWith('swaprole:')) { ensureDraft(); const R = suggestRoleSwaps(S.draft), s = R.ok && R.list[+d.act.slice(9)]; if (s) { s.moves.forEach((m) => { S.draft.role[m.i] = m.to; }); saveDraft(); } render(true); }
   else if (d.act && d.act.startsWith('adv:')) { S.adv = { pi: +d.act.slice(4) }; render(true); }
@@ -614,6 +619,7 @@ document.addEventListener('input', (e) => {
 });
 document.addEventListener('change', (e) => {
   const t = e.target;
+  if (t.dataset && t.dataset.lineup !== undefined) { setLineup(+t.dataset.lineup, t.value); return; }
   if (t.dataset && t.dataset.music === 'vol') { const v = +t.value; cfg.musicVol = v; window.api.setConfig({ musicVol: v }); musicVolume(v); return; }
   if (t.dataset && t.dataset.gnote) { setGoalNote(t.dataset.gnote, t.value); return; }
   if (t.dataset && t.dataset.rcfg) { recCfg(t.dataset.rcfg, t.value); return; }

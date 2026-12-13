@@ -94,6 +94,10 @@ Menú lateral, todo a la vista:
 ### Wrapped (Inicio → Wrapped)
 Tu año en la Grieta en láminas de 1080 × 1920 para subir a historias: horas, campeones, mejor partida, dúo, némesis, rachas, estilo de juego y un resumen del grupo. «Descargar mi año completo» baja las partidas que faltan (con tu API key; puede tardar unos minutos). Se guardan en Imágenes → Premade Analytics o se copian al portapapeles.
 
+### Banquillo
+
+- En Ajustes → «Banquillo» se apuntan los suplentes (nombre y tag). Cuando falta alguien, pulsa tu nombre (arriba a la derecha) → «Alineación de hoy» y elige quién ocupa cada puesto: la app se recarga con esos cinco (historial, draft y coach) y el suplente toma la posición del puesto.
+
 ### Música del champ select
 
 - **Música del champ select (opcional)**: copia un audio tuyo (mp3, ogg, m4a, wav, flac u opus) en la carpeta `musica` (junto al código o en `%APPDATA%\Premade Analytics`, también desde Ajustes → «Abrir la carpeta de música») y suena en bucle, con fundido, mientras dura el champ select. Se activa y se ajusta el volumen en Ajustes. La app no incluye ni descarga música, y la carpeta no va en el repositorio ni en el instalador.

@@ -2,6 +2,7 @@
 const { app, BrowserWindow, ipcMain, shell, Menu, desktopCapturer, protocol, dialog, clipboard, nativeImage } = require('electron');
 const RECMAIN = require('./src/recmain');
 const { nextSnapshots } = require('./src/lphist');
+const { seat } = require('./src/lineup');
 if (process.env.LTA_FAKEMIC) { app.commandLine.appendSwitch('use-fake-device-for-media-stream'); app.commandLine.appendSwitch('use-fake-ui-for-media-stream'); } // pruebas: micrófono falso que emite pitidos
 RECMAIN.registerScheme(protocol); // debe hacerse antes de que la app esté lista
 const path = require('path');
@@ -15,6 +16,8 @@ const DEFAULT_CONFIG = {
   maxShared: 1000,      // partidas compartidas máximas a descargar
   maxHistory: 1000,     // partidas del historial de Riot a revisar por jugador (máx. 1000)
   individual: 100,      // partidas ranked solo recientes por jugador (máx. 100)
+  bench: [],            // suplentes: { gameName, tagLine }
+  lineup: [],           // por puesto, «nombre#tag» del suplente que juega hoy (vacío = titular)
   players: [
     { role: 'TOP', gameName: 'AhogandoPenas', tagLine: 'TOP' },
     { role: 'JUNGLE', gameName: 'ReportaMiVida', tagLine: 'Solo' },
@@ -117,8 +120,11 @@ async function loadTeam({ force } = {}) {
 
   progress('Localizando invocadores…', 2);
   const profiles = [];
-  for (const p of cfg.players) {
+  // titulares y suplentes: se descargan todos; un suplente mal escrito no impide cargar el equipo
+  const errors = [], everyone = [...cfg.players, ...(cfg.bench || []).map((p) => ({ ...p, bench: true }))];
+  for (const p of everyone) {
     const acc = await client.account(p.gameName, p.tagLine);
+    if (!acc && p.bench) { errors.push(`No existe el suplente ${p.gameName}#${p.tagLine}`); continue; }
     if (!acc) throw new RiotError('NOTFOUND', `No existe ${p.gameName}#${p.tagLine}`, 404);
     profiles.push({ ...p, puuid: acc.puuid, gameName: acc.gameName || p.gameName, tagLine: acc.tagLine || p.tagLine });
   }
@@ -225,7 +231,9 @@ async function loadTeam({ force } = {}) {
       } catch (e) { send('sync-done', { ok: false, error: e.code || 'ERR' }); }
     }, 600);
   }
-  return { profiles, matches, fetchedAt: Date.now(), errors: [], platform: cfg.platform, sync: { total: rest.length, history: MAXH } };
+  // los cinco que juegan hoy (la alineación se elige en la app); «roster» son todos, con su banquillo
+  const starters = profiles.filter((p) => !p.bench), bench = profiles.filter((p) => p.bench);
+  return { profiles: seat(starters, bench, cfg.lineup), roster: profiles, matches, fetchedAt: Date.now(), errors, platform: cfg.platform, sync: { total: rest.length, history: MAXH } };
 }
 
 ipcMain.handle('config:get', () => { const c = loadConfig(); return { ...c, apiKey: c.embeddedKey ? '' : c.apiKey, apiKeyMasked: c.apiKey ? c.apiKey.slice(0, 8) + '…' + c.apiKey.slice(-4) : '' }; });
@@ -568,7 +576,7 @@ ipcMain.handle('patch:get', async (_e, version) => {
   } catch (e) { return { ok: false, message: String(e.message || e) }; }
 });
 // champ select en vivo: solo si el usuario lo activó en Ajustes (desactivado por defecto)
-ipcMain.handle('lcu:session', async () => { const c = loadConfig(); if (!c.lcuEnabled) return { state: 'off' }; return require('./src/lcu').session(c.lolPath, c.players); });
+ipcMain.handle('lcu:session', async () => { const c = loadConfig(); if (!c.lcuEnabled) return { state: 'off' }; return require('./src/lcu').session(c.lolPath, seat(c.players, c.bench, c.lineup)); });
 // escribir en el cliente (preselección, hechizos, runas, objetos): siempre a partir de una acción del usuario
 ipcMain.handle('lcu:action', async (_e, req) => { const c = loadConfig(); if (!c.lcuEnabled) return { ok: false, message: 'Activa «Champ select en vivo» en Ajustes.' }; return require('./src/lcu').act(c.lolPath, req); });
 
