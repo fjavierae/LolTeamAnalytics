@@ -89,7 +89,7 @@ Al pasar el ratón por una sección del menú se despliegan todas sus pantallas:
 - **Pizarra**: encima de las grabaciones, de «¿Qué harías aquí?», del mapa de «¿Qué harías?» y del minimapa de una partida se puede pintar (lápiz, flecha, círculo, colores) para explicar jugadas, y copiar la imagen para pegarla en Discord. En un vídeo, lo pintado se borra al seguir reproduciendo.
 - Coach con hábitos a corregir y plan de entrenamiento medible, entrenamiento individual para jugar en solo.
   - Las metas de cada partida van por puesto (la mediana de vuestras victorias, con topes). Un patrón o un hábito solo se señala si aparece al menos 15 puntos más en las derrotas que en las victorias, y los errores cometidos con la partida ya perdida no cuentan. «Partidas para revisar» sale de las tres últimas semanas.
-- **Tier list**: tier list personal de comodidad por jugador (S/A/B/C/«quiero probar»), flex declarado y consejos para ampliar la champion pool.
+- **Tier list**: una tier list de comodidad por jugador **y por posición** (S/A/B/C/«quiero probar»), rellenable con las partidas; **repartos recomendados** de posiciones (con sus mejores campeones, para llevar al draft) y consejos para ampliar la champion pool. Las composiciones y el draft tienen en cuenta esas listas.
 
 - El coach puede ponerse en silencio con **No molestar** en su globo (queda el dibujo y solo habla si lo pulsas). Al abrir la app sin haber elegido quién eres sale una franja arriba, no un diálogo que tape la pantalla.
 

@@ -90,7 +90,7 @@ const TITLES = {
   today: ['Hoy', 'Una cosa que aprender o practicar ahora'],
   overview: ['Resumen del equipo', 'Visión global de vuestro premade'], players: ['Jugadores', 'Estadísticas individuales y pool de campeones'],
   synergy: ['Sinergias', 'Qué combinaciones os hacen ganar'], champions: ['Campeones', 'Qué jugar, qué evitar y qué banear'], draft: ['Draft', 'Simula una composición y mide cómo la sabéis jugar'], plan: ['Plan de entrenamiento', 'Objetivos medibles y revisión con tus nuevas partidas'], coach: ['Coach', 'Dónde se pierden las partidas, dónde flojeáis y qué mejorar'], meta: ['Meta profesional', 'Composiciones que dominan en competición y cómo contestarlas'],
-  team: ['Equipo', 'Tier list de comodidad de cada jugador, flex y cómo ampliar la champion pool'],
+  team: ['Equipo', 'Tier list de cada jugador por posición, cómo repartiros y cómo ampliar la champion pool'],
   comps: ['Composiciones', 'Drafts y posiciones recomendados según la champion pool de los cinco'],
   notes: ['Cuaderno', 'Tus notas de entrenamiento, partidas y grabaciones en un solo sitio'], encyc: ['Enciclopedia', 'Aprende cada campeón: habilidades, build, matchups, composición y parches'], rec: ['Grabaciones', 'Graba tus partidas automáticamente y revísalas con los momentos importantes'], patches: ['Parches', 'Notas oficiales de Riot y cómo afectan a vuestros campeones'], learn: ['Aprender', 'Composiciones: cómo se juegan, contra qué pierden y cómo se contrarrestan'],
   group: ['Noches y LP', 'Cuándo jugáis, cuándo parar y cómo va el rango'],

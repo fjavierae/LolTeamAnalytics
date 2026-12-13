@@ -67,7 +67,7 @@ export function classifyFor(i) {
     const sorted = R.all.map((x) => x.vsFoe).sort((a, b) => a - b), at = (p) => sorted[Math.floor(p * (sorted.length - 1))] || 0;
     const hi = at(0.75), lo = at(0.2), foes = S.draft.theirs.some(Boolean);
     for (const x of R.all) {
-      const tr = tierOf(i, x.id);
+      const tr = tierOf(i, x.id, R.role);
       let comfort = null;
       if (tr === 'S' || tr === 'A') comfort = 'high'; else if (tr === 'B') comfort = 'mid'; else if (tr === 'C') comfort = 'low'; else if (tr === 'T') comfort = 'try';
       else if (x.P.g >= 5 && x.P.sm >= 0.54) comfort = 'high'; else if (x.P.g >= 3) comfort = 'mid'; else if (x.P.g >= 1) comfort = 'low';
@@ -316,7 +316,7 @@ export function duiAction(a, ctl) {
   else if (k === 'phase') { U.phaseSel = r[0]; U.sg = null; U.coach = false; ctl.closeCk(); }
   else if (k === 'ban') { const id = +r[0]; S.draft.bans = S.draft.bans || []; if (!S.draft.bans.includes(id)) S.draft.bans.push(id); U.q = ''; ctl.save(); }
   else if (k === 'unban') { S.draft.bans = (S.draft.bans || []).filter((x) => x !== +r[0]); ctl.save(); }
-  else if (k === 'tier') setTier(+r[0], +r[1], r[2]);
+  else if (k === 'tier') setTier(+r[0], +r[1], r[2], roleOf(+r[0]));
   else if (k === 'plan0') { S.dplan = r[0] === 'auto' ? 'auto' : r[0]; S.draft.planChosen = true; ctl.save(); }
   else if (k === 'plan') { S.dplan = r[0]; S.draft.planChosen = true; ctl.save(); }
   else if (k === 'dismiss') { U.dismiss.push(r.join(':')); }

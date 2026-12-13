@@ -133,7 +133,7 @@ function levelBlock(plan, pi) {
       const why = [];
       if (x.combo && x.combo.gain >= 0.4) why.push(x.combo.text);
       if (aport.length) why.push('aporta: ' + aport.join(', '));
-      const tr = tierOf(i, x.id); if (tr && tr !== 'T') why.push(`tú lo pones en el tier ${tr}`); else if (tr === 'T') why.push('querías probarlo');
+      const tr = tierOf(i, x.id, R.role); if (tr && tr !== 'T') why.push(`tú lo pones en el tier ${tr}`); else if (tr === 'T') why.push('querías probarlo');
       if (x.P.g) why.push(`${pc(x.P.wr)} en ${x.P.g} partidas`); else if (x.P.mas) why.push(`maestría ${Math.round(x.P.mas.points / 1000)}k`);
       if (x.lane && x.lane.g >= 3) why.push(`${x.lane.duo ? 'dúo contra ' + x.lane.duo.foes.map((i) => champ(i).name).join(' + ') : 'contra ' + champ(x.lane.foe).name}: ${pc(x.lane.wr)} en pro`);
       why.push(...x.comp.notes);

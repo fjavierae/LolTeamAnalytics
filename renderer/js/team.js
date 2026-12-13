@@ -5,6 +5,7 @@ import { roleData } from './analytics.js';
 import { traits } from './plans.js';
 import { profOf } from './comp.js';
 import { flexRoles } from './draftplan.js';
+import { ensureDraft, saveDraft } from './draft.js';
 
 const KEY = 'lta_team_v1';
 export const TIERS = [['S', 'Los que mejor juego', 'var(--gold)'], ['A', 'Cómodo', '#6fe7dc'], ['B', 'Aceptable', '#8fb4ff'], ['C', 'Solo si hace falta', '#8f9bb3'], ['T', 'Quiero probar', '#e8963a']];
@@ -14,6 +15,7 @@ S.tm = S.tm || { pi: 0, q: '', add: 'S', loaded: false, data: {} };
 S.tm.cls = S.tm.cls || 'all';
 const CLS = [['all', 'Todos'], ['Tank', 'Tanque'], ['Fighter', 'Luchador'], ['Mage', 'Mago'], ['Assassin', 'Asesino'], ['Marksman', 'Tirador'], ['Support', 'Soporte']];
 const pkey = (pi) => (S.profiles[pi] ? (S.profiles[pi].gameName + '#' + S.profiles[pi].tagLine).toLowerCase() : String(pi));
+export const mainRole = (pi) => (S.profiles[pi] && S.profiles[pi].role) || ROLES[0];
 
 export function loadTeam() {
   if (S.tm.loaded) return;
@@ -21,44 +23,101 @@ export function loadTeam() {
   try { S.tm.data = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { S.tm.data = {}; }
 }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S.tm.data)); } catch { /* sin almacenamiento */ } }
-const P = (pi) => { loadTeam(); const k = pkey(pi); return S.tm.data[k] || (S.tm.data[k] = { tier: {}, flex: {} }); };
+// cada jugador tiene una tier list por posición: { roles: { TOP: { idCampeón: tier } } }
+const P = (pi) => {
+  loadTeam();
+  const k = pkey(pi), p = S.tm.data[k] || (S.tm.data[k] = { roles: {} });
+  if (!p.roles) { // antes había una sola lista: pasa a la posición habitual, y los «también lo juego en…» a las otras
+    const main = mainRole(pi), old = p.tier || {};
+    p.roles = Object.keys(old).length ? { [main]: { ...old } } : {};
+    for (const [id, roles] of Object.entries(p.flex || {})) for (const r of roles) if (r !== main) (p.roles[r] ||= {})[id] = old[id] || 'B';
+    delete p.tier; delete p.flex;
+  }
+  return p;
+};
+const listOf = (pi, role) => P(pi).roles[role] || {};
+const rank = (t) => TIERS.findIndex((x) => x[0] === t);
 
 // al arrastrar: el campeón pasa a ese tier (si ya estaba, no cambia); tier 'X' = quitarlo de la lista
-export function moveTier(pi, id, tier) {
-  const p = P(pi);
-  if (tier === 'X') delete p.tier[id]; else if (TIERS.some((t) => t[0] === tier)) p.tier[id] = tier;
+export function moveTier(pi, id, tier, role = mainRole(pi)) {
+  const list = (P(pi).roles[role] ||= {});
+  if (tier === 'X') delete list[id]; else if (rank(tier) >= 0) list[id] = tier;
   save();
 }
-export const tierOf = (pi, id) => { const t = P(pi).tier[id]; return t || null; };
-export function setTier(pi, id, tier) {
-  const p = P(pi);
-  if (!tier || p.tier[id] === tier) delete p.tier[id]; else p.tier[id] = tier;
+// sin posición: el mejor tier que tenga en cualquiera
+export function tierOf(pi, id, role) {
+  if (role) return listOf(pi, role)[id] || null;
+  return ROLES.map((r) => listOf(pi, r)[id]).filter(Boolean).sort((a, b) => rank(a) - rank(b))[0] || null;
+}
+export function setTier(pi, id, tier, role = mainRole(pi)) {
+  const list = (P(pi).roles[role] ||= {});
+  if (!tier || list[id] === tier) delete list[id]; else list[id] = tier;
   save();
 }
-// punto de partida: rellena la tier list con lo que ya has jugado (solo lo que aún no tiene tier); luego tú lo corriges a mano
+// punto de partida: rellena la tier list de cada posición con lo que ya has jugado en ella (solo lo que aún no tiene tier); luego tú lo corriges a mano
 export function autoFillTiers(pi) {
-  const champs = (S.T && S.T.players[pi] ? S.T.players[pi].champs : []).filter((c) => c.g >= 3).sort((a, b) => b.g - a.g);
-  let s = 0, n = 0;
-  for (const c of champs) {
-    if (tierOf(pi, c.id)) continue;
-    const t = c.g >= 8 && c.wr >= 0.56 && s < 3 ? 'S' : c.g >= 5 && c.wr >= 0.5 ? 'A' : 'B';
-    if (t === 'S') s++;
-    setTier(pi, c.id, t); n++;
+  let n = 0;
+  for (const role of ROLES) {
+    const champs = roleData(pi, role).champs.filter((c) => c.g >= 3).sort((a, b) => b.g - a.g);
+    let s = 0;
+    for (const c of champs) {
+      if (tierOf(pi, c.id, role)) continue;
+      const t = c.g >= 8 && c.wr >= 0.56 && s < 3 ? 'S' : c.g >= 5 && c.wr >= 0.5 ? 'A' : 'B';
+      if (t === 'S') s++;
+      setTier(pi, c.id, t, role); n++;
+    }
   }
   return n;
 }
-export const flexDeclared = (pi, id) => P(pi).flex[id] || [];
-export function toggleFlexRole(pi, id, role) {
-  const p = P(pi), cur = new Set(p.flex[id] || []);
-  if (cur.has(role)) cur.delete(role); else cur.add(role);
-  if (cur.size) p.flex[id] = [...cur]; else delete p.flex[id];
+// otras posiciones (además de la habitual) en cuyas listas está el campeón
+export const flexDeclared = (pi, id) => ROLES.filter((r) => r !== mainRole(pi) && listOf(pi, r)[id]);
+export function toggleFlexRole(pi, id, role, from = mainRole(pi)) {
+  const tier = listOf(pi, from)[id] || 'B', list = (P(pi).roles[role] ||= {});
+  if (list[id]) delete list[id]; else list[id] = tier;
   save();
 }
 // lo que el draft necesita: nivel de comodidad (0-1) declarado, o null; ¿lo quiere probar?
-export const comfortOf = (pi, id) => { const t = tierOf(pi, id); return t && TIER_W[t] != null ? TIER_W[t] : null; };
-export const wantsToTry = (pi, id) => tierOf(pi, id) === 'T';
-export const listIn = (pi, tier) => Object.entries(P(pi).tier).filter(([, t]) => t === tier).map(([id]) => +id);
-export const flexList = (pi) => Object.entries(P(pi).flex).map(([id, roles]) => ({ id: +id, roles }));
+export const comfortOf = (pi, id, role) => { const t = tierOf(pi, id, role); return t && TIER_W[t] != null ? TIER_W[t] : null; };
+export const wantsToTry = (pi, id, role) => tierOf(pi, id, role) === 'T';
+export const listIn = (pi, tier, role = mainRole(pi)) => Object.entries(listOf(pi, role)).filter(([, t]) => t === tier).map(([id]) => +id);
+export const declaredIn = (pi, role) => Object.keys(listOf(pi, role)).map(Number);
+// ¿puede ir a esa posición? la suya, o una en la que ha apuntado al menos 2 campeones que domina o tiene 5+ partidas
+export const canFill = (pi, role) => role === mainRole(pi) || declaredIn(pi, role).filter((id) => comfortOf(pi, id, role) != null).length >= 2 || roleData(pi, role).g >= 5;
+
+// ---------- cómo repartiros las posiciones ----------
+// nivel de un jugador en una posición: sus tres mejores campeones (lo que dice la tier list o lo que demuestran las partidas)
+// más un poco por la experiencia en el puesto. Que el tercero cuente premia tener recambio si banean.
+export function roleStrength(pi, role) {
+  const rdata = roleData(pi, role), lv = new Map();
+  for (const id of declaredIn(pi, role)) { const w = comfortOf(pi, id, role); if (w != null) lv.set(id, w); }
+  for (const c of rdata.champs) if (c.g >= 3) lv.set(c.id, Math.max(lv.get(c.id) || 0, 0.9 * Math.max(0, Math.min(1, (c.sm - 0.42) / 0.16))));
+  const best = [...lv.entries()].filter(([id]) => S.champs[id]).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  const champs = best.map(([id]) => ({ id, tier: tierOf(pi, id, role) }));
+  const xp = 0.2 * Math.min(rdata.g, 30) / 30 + (role === mainRole(pi) ? 0.1 : 0);
+  return { score: 0.7 * (best.reduce((x, [, v]) => x + v, 0) / 3) + xp, champs, games: rdata.g };
+}
+export function lineups(party, max = 4) {
+  const members = party.slice(0, ROLES.length), cell = new Map(), out = [];
+  const at = (pi, r) => { const k = pi + r; if (!cell.has(k)) cell.set(k, canFill(pi, r) ? roleStrength(pi, r) : null); return cell.get(k); };
+  const rec = (k, used, acc) => {
+    if (k === members.length) {
+      const sc = acc.map((x) => x.score);
+      // cuenta la media, pero también el puesto más flojo: una línea hundida pierde partidas
+      out.push({ slots: acc, score: 0.75 * (sc.reduce((x, v) => x + v, 0) / sc.length) + 0.25 * Math.min(...sc), moved: acc.filter((x) => x.role !== mainRole(x.pi)).length });
+      return;
+    }
+    for (const role of ROLES) {
+      const c = used.has(role) ? null : at(members[k], role);
+      if (!c) continue;
+      used.add(role); rec(k + 1, used, [...acc, { pi: members[k], role, ...c }]); used.delete(role);
+    }
+  };
+  if (members.length) rec(0, new Set(), []);
+  out.sort((a, b) => b.score - a.score || a.moved - b.moved);
+  const usual = out.find((x) => !x.moved), top = out.slice(0, max);
+  if (usual && !top.includes(usual)) top[top.length - 1] = usual;
+  return top;
+}
 
 // ---------- consejos para ampliar la champion pool ----------
 // Rasgos que conviene tener cubiertos en cada posición (reglas generales del juego, no estadísticas)
@@ -71,12 +130,12 @@ const NEEDS = {
 };
 const smooth = (o) => (o ? (o.w + 20 * 0.5) / (o.g + 20) : 0.5);
 
-export function poolAdvice(pi) {
-  const role = S.profiles[pi].role, r = ROLES.indexOf(role), PM = S.PM;
-  const mine = (S.T && S.T.players[pi] ? S.T.players[pi].champs : []).filter((c) => c.g >= 1);
+export function poolAdvice(pi, role = mainRole(pi)) {
+  const r = ROLES.indexOf(role), PM = S.PM;
+  const mine = roleData(pi, role).champs.filter((c) => c.g >= 1);
   const solid = mine.filter((c) => c.g >= 5 && c.wr >= 0.47);
-  const declared = new Set([...Object.keys(P(pi).tier).map(Number)]);
-  const poolIds = new Set([...solid.map((c) => c.id), ...listIn(pi, 'S'), ...listIn(pi, 'A')]);
+  const declared = new Set(declaredIn(pi, role));
+  const poolIds = new Set([...solid.map((c) => c.id), ...listIn(pi, 'S', role), ...listIn(pi, 'A', role)]);
   const out = { role, size: poolIds.size, solid: solid.length, gaps: [], picks: [], flex: [], notes: [] };
   if (poolIds.size < 3) out.notes.push(`Tu pool de ${ROLE_NAME[role]} es corta (${poolIds.size}). Lo normal es tener 3 o 4 campeones en los que confías para no depender de un solo pick ni de si te lo banean.`);
   if (poolIds.size >= 6) out.notes.push('Tienes pool de sobra: ahora conviene profundizar en menos picks que ampliar más.');
@@ -94,7 +153,7 @@ export function poolAdvice(pi) {
       // se parece a lo que ya domina: mismas etiquetas que sus mejores campeones
       const tagsMine = new Set(solid.slice(0, 4).flatMap((c) => (champ(c.id).tags || []).slice(0, 1)));
       const alike = (champ(id).tags || []).some((tg) => tagsMine.has(tg));
-      const score = 40 * (smooth(o) - 0.5) + 1.2 * Math.log(1 + o.g) + (fills.length ? 3 : 0) + (alike ? 1.5 : 0) + (mas ? Math.min(2, mas.points / 60000) : 0) + (declared.has(id) && tierOf(pi, id) === 'T' ? 2 : 0);
+      const score = 40 * (smooth(o) - 0.5) + 1.2 * Math.log(1 + o.g) + (fills.length ? 3 : 0) + (alike ? 1.5 : 0) + (mas ? Math.min(2, mas.points / 60000) : 0) + (declared.has(id) && tierOf(pi, id, role) === 'T' ? 2 : 0);
       const why = [];
       if (fills.length) why.push(`cubre: ${fills[0]}`);
       why.push(`${Math.round(smooth(o) * 100)}% en pro como ${ROLE_NAME[role]} (${o.g} partidas)`);
@@ -130,29 +189,38 @@ function searchBox() {
   return `<div class="tm-hits">${hits.map((c) => `<button class="tm-hit" draggable="true" data-tmdrag="${c.key}" data-tm="add:${c.key}" title="Arrástralo a un tier o púlsalo para añadirlo al tier ${S.tm.add}">${cimg(c.key, 'md')}<small>${esc(c.name)}</small></button>`).join('') || '<small>Sin resultados</small>'}</div>`;
 }
 // Todos los campeones a la vista (filtrables por clase y por el buscador): arrástralos a un tier o púlsalos para añadirlos al tier elegido
-function poolGrid(pi) {
+function poolGrid(pi, role) {
   const q = norm(S.tm.q), cls = S.tm.cls || 'all';
   const list = Object.values(S.champs).filter((c) => (cls === 'all' || (c.tags || []).includes(cls)) && (!q || norm(c.name).includes(q) || norm(c.nameEn).includes(q))).sort((a, b) => a.name.localeCompare(b.name, 'es'));
   const col = Object.fromEntries(TIERS.map(([t, , c]) => [t, c]));
   const tabs = CLS.map(([k, l]) => `<button class="${cls === k ? 'on' : ''}" data-tm="cls:${k}">${l}</button>`).join('');
   const cells = list.map((c) => {
-    const tr = tierOf(pi, c.key);
+    const tr = tierOf(pi, c.key, role);
     return `<button class="tm-pc ${tr ? 'has' : ''}" draggable="true" data-tmdrag="${c.key}" data-tm="put:${c.key}" title="${esc(c.name)}${tr ? ' · tier ' + tr : ''} · arrástralo a un tier o púlsalo para añadirlo al tier ${S.tm.add}">${cimg(c.key, 'md')}<small>${esc(c.name)}</small>${tr ? `<i style="--c:${col[tr]}">${tr}</i>` : ''}</button>`;
   }).join('') || '<div class="empty sm">Sin resultados</div>';
   return `<div class="seg wrap tm-cls">${tabs}</div><div class="tm-pool">${cells}</div><p class="hint">${list.length} campeones. Los que ya están en tu lista llevan su letra de tier.</p>`;
 }
-function tierRow(pi, tier, label, color) {
-  const ids = listIn(pi, tier);
+function tierRow(pi, role, tier, label, color) {
+  const ids = listIn(pi, tier, role);
   const chips = ids.map((id) => {
-    const fr = flexDeclared(pi, id);
     return `<div class="tm-c" draggable="true" data-tmdrag="${id}" title="${esc(champ(id).name)} · arrástralo a otro tier">${cimg(id, 'md')}<small>${esc(champ(id).name)}</small>
-      <div class="tm-fx">${ROLES.map((ro) => `<button class="${fr.includes(ro) ? 'on' : ''}" data-tm="fx:${id}:${ro}" title="Puedo jugarlo en ${ROLE_NAME[ro]}">${ROLE_NAME[ro].slice(0, 3)}</button>`).join('')}</div>
+      <div class="tm-fx">${ROLES.filter((ro) => ro !== role).map((ro) => `<button class="${tierOf(pi, id, ro) ? 'on' : ''}" data-tm="fx:${id}:${ro}" title="También lo juego en ${ROLE_NAME[ro]}: ponerlo en esa lista">${ROLE_NAME[ro].slice(0, 3)}</button>`).join('')}</div>
       <button class="x sm" data-tm="del:${id}" title="Quitar">×</button></div>`;
   }).join('') || '<span class="tm-empty">Vacío</span>';
   return `<div class="tm-tier" data-tmdrop="${tier}"><div class="tm-t" style="--c:${color}"><b>${tier}</b><small>${esc(label)}</small></div><div class="tm-cs">${chips}</div><button class="btn tm-add ${S.tm.add === tier ? 'primary' : ''}" data-tm="addto:${tier}" title="Los campeones que busques se añadirán aquí">+ ${tier}</button></div>`;
 }
-function adviceHtml(pi) {
-  const A = poolAdvice(pi);
+function lineupsHtml() {
+  const party = S.party && S.party.length ? S.party : S.profiles.map((_, i) => i);
+  const list = lineups(party);
+  if (!list.length) return '<div class="empty sm">No sale ningún reparto sin repetir posición. Apuntad al menos 2 campeones en otra posición para que alguien pueda cambiar.</div>';
+  const col = Object.fromEntries(TIERS.map(([t, , c]) => [t, c]));
+  return `<div class="tm-lus">${list.map((l, k) => `<div class="tm-lu"><header><b>${l.moved ? `${k === 0 ? 'La que mejor sale' : 'Alternativa'} · ${l.moved} ${l.moved === 1 ? 'cambia' : 'cambian'} de puesto` : `Vuestras posiciones habituales${k === 0 ? ' · la que mejor sale' : ''}`}</b><span>${Math.round(l.score * 100)}/100</span></header>
+    ${[...l.slots].sort((a, b) => ROLES.indexOf(a.role) - ROLES.indexOf(b.role)).map((x) => `<div class="tm-lur">${roleGlyph(x.role)}<div><b>${esc(S.profiles[x.pi].gameName)}</b><small>${ROLE_NAME[x.role]}${x.role !== mainRole(x.pi) ? ' <em>cambia</em>' : ''}${x.games ? ` · ${x.games} partidas` : ''}</small></div><span class="tm-luc">${x.champs.map((c) => `<span title="${esc(champ(c.id).name)}">${cimg(c.id, 'sm')}${c.tier ? `<i style="--c:${col[c.tier]}">${c.tier}</i>` : ''}</span>`).join('') || '<small>sin campeones</small>'}</span></div>`).join('')}
+    <button class="btn" data-tm="lineup:${l.slots.map((x) => `${x.pi}=${x.role}`).join(',')}">Usar en el draft</button></div>`).join('')}</div>
+    <p class="hint">La nota sale de los tres mejores campeones de cada uno en ese puesto y de su experiencia en él; pesa más si nadie queda flojo. No mira al rival. Las tier lists se guardan en este ordenador: apuntad aquí las de todos.</p>`;
+}
+function adviceHtml(pi, role) {
+  const A = poolAdvice(pi, role);
   const picks = A.picks.map((x) => `<div class="nw-r">${cimg(x.id, 'md')}<div><b>${esc(champ(x.id).name)}</b><small>${esc(x.why.join(' · '))}</small></div><button class="btn" data-tm="addT:${x.id}" title="Añadir a «Quiero probar»">Quiero probarlo</button></div>`).join('') || '<div class="empty sm">Sin propuestas todavía.</div>';
   const flex = A.flex.map((x) => `<div class="nw-r">${cimg(x.id, 'sm')}<div><b>${esc(champ(x.id).name)}</b> <span class="chip2 ok">flex ${x.roles.map((ro) => ROLE_NAME[ro]).join('/')}</span><small>Aprenderlo te da otra posición para cambiar de línea en el draft (${x.g} partidas pro)</small></div><button class="btn" data-tm="addT:${x.id}">Probar</button></div>`).join('');
   return `${A.notes.map((n) => `<p class="hint">${esc(n)}</p>`).join('')}${A.gaps.length ? `<p class="tm-gap"><b>Te falta cubrir:</b> ${A.gaps.map(esc).join(' · ')}.</p>` : '<p class="tm-gap ok">Tu pool cubre lo básico de la posición.</p>'}
@@ -163,26 +231,35 @@ function adviceHtml(pi) {
 export function teamView() {
   loadTeam();
   const pi = Math.min(S.tm.pi, S.profiles.length - 1), pr = S.profiles[pi];
-  const tabs = `<div class="seg">${S.profiles.map((p, i) => `<button class="${i === pi ? 'on' : ''}" data-tm="who:${i}">${roleGlyph(p.role)} ${esc(p.gameName)}</button>`).join('')}</div>`;
-  const tl = TIERS.map(([t, l, c]) => tierRow(pi, t, l, c)).join('');
+  const role = S.tm.role || pr.role;
+  const tabs = `<div class="seg wrap">${S.profiles.map((p, i) => `<button class="${i === pi ? 'on' : ''}" data-tm="who:${i}">${roleGlyph(p.role)} ${esc(p.gameName)}</button>`).join('')}</div>`;
+  const roleTabs = `<div class="seg wrap tm-roles">${ROLES.map((ro) => { const n = declaredIn(pi, ro).length, g = roleData(pi, ro).g; return `<button class="${ro === role ? 'on' : ''}" data-tm="role:${ro}">${roleGlyph(ro)} ${ROLE_NAME[ro]}${ro === pr.role ? ' ★' : ''}<small>${n} en lista · ${g} partidas</small></button>`; }).join('')}</div>`;
+  const tl = TIERS.map(([t, l, c]) => tierRow(pi, role, t, l, c)).join('');
   const search = `<div class="tm-search"><input id="tmq" type="search" placeholder="Busca un campeón y se añade al tier ${S.tm.add}…" value="${esc(S.tm.q)}" autocomplete="off"><span class="hint">Pulsar un campeón lo añade a: <b>${S.tm.add}</b> (${esc((TIERS.find((x) => x[0] === S.tm.add) || [])[1] || '')}) · o arrástralo a otro tier</span></div>`;
-  return `${panel('Tu equipo', 'Cuéntale al coach con qué os sentís cómodos', `${tabs}<div class="btns"><button class="btn" data-tm="autofill" title="Pone en S/A/B lo que más has jugado y mejor te ha ido, solo en lo que aún no tiene tier">Rellenar con mis partidas</button></div><p class="hint"><b>Arrastra</b> campeones desde «Todos los campeones» (a la derecha) o entre tiers; suéltalos en la papelera para quitarlos.</p><div class="tm-trash" data-tmdrop="X">🗑 Papelera: suelta aquí para quitar de la lista</div>`)}
-    <div class="tm-split">${panel(`${esc(pr.gameName)} · ${ROLE_NAME[pr.role]}`, 'Tier list personal de comodidad', `<div class="tm-tiers">${tl}</div>`)}
-    <div class="tm-side">${panel('Todos los campeones', 'Arrástralos a la tier list', `${search}${poolGrid(pi)}`)}</div></div>
-    ${panel('Cómo ampliar la champion pool', `${ROLE_NAME[pr.role]} · el coach te recomienda`, adviceHtml(pi))}`;
+  return `${panel('Tu equipo', 'Una tier list por jugador y posición', `${tabs}${roleTabs}<div class="btns"><button class="btn" data-tm="autofill" title="En cada posición que ha jugado, pone en S/A/B lo que más ha usado y mejor le ha ido, solo en lo que aún no tiene tier">Rellenar con sus partidas (todas las posiciones)</button></div><p class="hint"><b>Arrastra</b> campeones desde «Todos los campeones» (a la derecha) o entre tiers; suéltalos en la papelera para quitarlos.</p><div class="tm-trash" data-tmdrop="X">🗑 Papelera: suelta aquí para quitar de la lista</div>`)}
+    <div class="tm-split">${panel(`${esc(pr.gameName)} · ${ROLE_NAME[role]}`, 'Tier list personal de comodidad', `<div class="tm-tiers">${tl}</div>`)}
+    <div class="tm-side">${panel('Todos los campeones', 'Arrástralos a la tier list', `${search}${poolGrid(pi, role)}`)}</div></div>
+    ${panel('Cómo repartiros las posiciones', 'Según las tier lists y las partidas de cada uno', lineupsHtml())}
+    ${panel('Cómo ampliar la champion pool', `${ROLE_NAME[role]} · el coach te recomienda`, adviceHtml(pi, role))}`;
 }
 export function teamInput(v) { S.tm.q = v; }
 export function teamAction(a) {
   const [k, ...r] = a.split(':'), v = r.join(':');
-  const pi = S.tm.pi;
-  if (k === 'who') { S.tm.pi = +v; S.tm.q = ''; }
+  const pi = S.tm.pi, role = S.tm.role || mainRole(pi);
+  if (k === 'who') { S.tm.pi = +v; S.tm.q = ''; S.tm.role = null; }
+  else if (k === 'role') S.tm.role = v;
+  else if (k === 'lineup') {
+    ensureDraft();
+    for (const pair of v.split(',')) { const [i, ro] = pair.split('='); S.draft.role[+i] = ro; }
+    saveDraft(); S.view = 'draft';
+  }
   else if (k === 'addto') S.tm.add = v;
-  else if (k === 'add') { setTier(pi, +v, S.tm.add); S.tm.q = ''; }
-  else if (k === 'addT') setTier(pi, +v, 'T');
+  else if (k === 'add') { setTier(pi, +v, S.tm.add, role); S.tm.q = ''; }
+  else if (k === 'addT') setTier(pi, +v, 'T', role);
   else if (k === 'cls') S.tm.cls = v;
-  else if (k === 'put') moveTier(pi, +v, S.tm.add);
+  else if (k === 'put') moveTier(pi, +v, S.tm.add, role);
   else if (k === 'autofill') autoFillTiers(pi);
-  else if (k === 'drop') { const [tier, id] = v.split(':'); moveTier(pi, +id, tier); }
-  else if (k === 'del') setTier(pi, +v, null);
-  else if (k === 'fx') { const [id, role] = v.split(':'); toggleFlexRole(pi, +id, role); }
+  else if (k === 'drop') { const [tier, id] = v.split(':'); moveTier(pi, +id, tier, role); }
+  else if (k === 'del') setTier(pi, +v, null, role);
+  else if (k === 'fx') { const [id, r] = v.split(':'); toggleFlexRole(pi, +id, r, role); }
 }

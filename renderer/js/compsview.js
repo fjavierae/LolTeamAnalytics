@@ -11,7 +11,7 @@ const ORDER = { JUNGLE: 1, BOTTOM: 1, UTILITY: 1, TOP: 2, MIDDLE: 3 }; // los qu
 function compute() {
   const all = S.profiles.map((_, i) => i);
   const empty = () => ({ ours: [null, null, null, null, null], theirs: [null, null, null, null, null], bans: [], role: S.profiles.map((p) => p.role) });
-  const key = JSON.stringify([S.matches.length, S.profiles.map((p) => p.role), S.PM ? 1 : 0, !!S.T]);
+  const key = JSON.stringify([S.matches.length, S.profiles.map((p) => p.role), S.PM ? 1 : 0, !!S.T, S.tm && S.tm.data]);
   if (S.cp.key !== key) {
     S.cp.key = key;
     S.cp.fixed = suggestPlan(empty(), { max: 3, allowRoles: false, party: all });
@@ -51,7 +51,7 @@ export function compsView() {
   const pools = S.profiles.map((_, i) => poolRow(i)).join('');
   return `${panel('Champion pool de los cinco', 'Lo que cada uno juega de verdad: partidas y winrate', `<div class="cp-pls">${pools}</div>`)}
     ${panel('Drafts recomendados con vuestras posiciones', 'Cada uno en su posición habitual, sin conocer al rival', show(C.fixed, 'fixed', 'No hay datos suficientes de algún jugador para proponer una composición.'))}
-    ${panel('Alternativas con cambios de posición o campeones flex', 'Solo se propone cambiar a quien tiene 5+ partidas en la otra posición', show(C.moves, 'moves', 'Ninguna alternativa mejora lo anterior: con vuestras pools, cada uno rinde mejor donde ya juega.'))}
+    ${panel('Alternativas con cambios de posición o campeones flex', 'Solo se propone cambiar a quien tiene 5+ partidas en la otra posición o 2+ campeones en su tier list de ella', show(C.moves, 'moves', 'Ninguna alternativa mejora lo anterior: con vuestras pools, cada uno rinde mejor donde ya juega.'))}
     <p class="hint">Se calcula con vuestro historial, la maestría y las partidas pro; no conoce al rival ni los bans. Cuando empiece el draft real, el Draft recalcula con esa información.</p>`;
 }
 export function compsAction(a) {

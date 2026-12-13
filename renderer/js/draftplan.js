@@ -7,6 +7,7 @@ import { compProfile, fitAgainst } from './comp.js';
 import { evaluatePlans, activePlan, planBonus } from './plans.js';
 import { roleCounts, canPlay } from './roomfit.js';
 import { teamEval, byRole, synergiesOf, threatsOf } from './drafteval.js';
+import { comfortOf, declaredIn, canFill } from './team.js';
 
 const K_PRO = 20, K_LANE = 12, K_SYN = 12;
 const sm = (o, K) => (o ? (o.w + K * 0.5) / (o.g + K) : 0.5);
@@ -49,11 +50,14 @@ export function suggestPlan(draft = S.draft, { max = 3, allowRoles = false, part
     const mine = role === S.profiles[i].role ? S.T.players[i].champs : roleData(i, role).champs;
     mine.filter((c) => c.g >= 1).forEach((c) => set.add(c.id));
     (S.profiles[i].mastery || []).slice(0, 10).forEach((m) => { set.add(m.championId); });
+    declaredIn(i, role).forEach((id) => set.add(id)); // su tier list de esa posición
     for (const k of PM.st.cr.keys()) { const [rr, id] = k.split(':'); if (+rr === ri && PM.st.cr.get(k).g >= 25) set.add(+id); } // lo que se juega en pro en esa posición
     const rows = [...set].filter((id) => S.champs[id] && canPlay(id, ri) && !enemy.has(id) && !taken.has(id)).map((id) => {
       const P = champProfile(i, id, role), pr = proIn(ri, id);
       let pers = P.g ? 100 * (P.sm - P.base) + Math.min(P.g, 10) / 10 * 2 : (P.mas ? Math.min(P.mas.points, 200000) / 200000 * 2 - 3 : -4);
-      if (P.offRole && P.roleG < 5) pers -= 6;
+      const cf = comfortOf(i, id, role);
+      if (cf != null) pers = Math.max(pers, -4) + 6 * cf;
+      else if (P.offRole && P.roleG < 5) pers -= 6;
       return { id, P, pr, pers, rank: pers + 0.4 * 100 * (pr.wr - 0.5) };
     }).sort((x, y) => y.rank - x.rank).slice(0, n);
     cache.set(key, rows);
@@ -67,7 +71,7 @@ export function suggestPlan(draft = S.draft, { max = 3, allowRoles = false, part
   for (const rp of rolePerms) {
     const assign = members.map((i, k) => ROLES.indexOf(rp[k]));
     const changed = members.filter((i, k) => rp[k] !== roleCur(i));
-    if (changed.some((i) => roleData(i, rp[members.indexOf(i)]).g < 5)) continue; // nadie cambia a una posición que no ha jugado
+    if (changed.some((i) => !canFill(i, rp[members.indexOf(i)]))) continue; // nadie cambia a una posición que no ha jugado ni tiene en su tier list
     const lists = members.map((i, k) => cands(i, assign[k], nCand));
     if (lists.some((l) => !l.length)) continue;
     const pick = new Array(members.length);

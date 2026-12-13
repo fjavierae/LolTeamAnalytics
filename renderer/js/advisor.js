@@ -10,7 +10,7 @@ import { planFit, planContribution } from './plans.js';
 import { roleOf } from './analytics.js';
 import { ogLane, ogSyn, ogMeta } from './opggdata.js';
 import { comboGain } from './wombo.js';
-import { comfortOf, wantsToTry, tierOf } from './team.js';
+import { comfortOf, wantsToTry, declaredIn } from './team.js';
 import { flexRoles } from './draftplan.js';
 import { teamEval, pickValue, teamDelta, explain } from './drafteval.js';
 
@@ -37,7 +37,7 @@ export function advise(pi, draft, { n = 4, plan = null } = {}) {
   const cand = new Set();
   for (const k of PM.st.cr.keys()) { const [rr, id] = k.split(':'); if (+rr === r && PM.st.cr.get(k).g >= 10) cand.add(+id); }
   pl.champs.forEach((c) => cand.add(c.id));
-  ['S', 'A', 'B', 'T'].forEach((t) => Object.keys((S.tm && S.tm.data && S.tm.data[(S.profiles[pi].gameName + '#' + S.profiles[pi].tagLine).toLowerCase()] || { tier: {} }).tier).forEach((id) => { if (tierOf(pi, +id) === t) cand.add(+id); })); // lo que el jugador ha declarado
+  declaredIn(pi, role).forEach((id) => cand.add(id)); // lo que el jugador ha declarado en esta posición
   const baseEval = teamEval(a, b, plan); // mismo evaluador que el duelo: qué mejora cada campeón al equipo
   const taken = takenFor(draft, pi);
   if (draft.ours[pi]) taken.delete(draft.ours[pi]); // tu propio pick se sigue valorando
@@ -78,7 +78,7 @@ export function advise(pi, draft, { n = 4, plan = null } = {}) {
   // contra los rivales ya elegidos; la comodidad del jugador solo desempata entre opciones parecidas
   for (const x of rows) {
     const stats = x.P.g ? Math.max(0, Math.min(1, (x.P.sm - 0.42) / 0.2)) * (0.6 + 0.4 * Math.min(x.P.g, 10) / 10) : (x.P.mas ? Math.min(0.35, x.P.mas.points / 400000) : 0);
-    const cf = comfortOf(pi, x.id);
+    const cf = comfortOf(pi, x.id, role);
     x.hand = cf != null ? Math.max(stats, 0.9 * cf) : stats;
     x.fit = x.value + 0.6 * x.vsFoe + 0.9 * x.hand;
   }
@@ -92,16 +92,16 @@ export function advise(pi, draft, { n = 4, plan = null } = {}) {
       const laneWr = x.lane && x.lane.g >= 3 ? x.lane.wr : null, own = x.mu && x.mu.g >= 2 ? (x.mu.w + 1) / (x.mu.g + 2) : null;
       const lw = laneWr != null && own != null ? 0.6 * laneWr + 0.4 * own : laneWr != null ? laneWr : own;
       x.laneS = lw != null ? clamp01((lw - 0.44) / 0.12) : clamp01((x.proWr - 0.44) / 0.12) * 0.7;
-      const cf = comfortOf(pi, x.id); // lo que el propio jugador dice dominar cuenta aunque aún no tenga partidas
+      const cf = comfortOf(pi, x.id, role); // lo que el propio jugador dice dominar cuenta aunque aún no tenga partidas
       if (cf != null) { x.lvl = Math.max(x.lvl, 0.9 * cf); x.declared = true; }
       // la misma nota que usa la bombilla del draft: composición y plan, lo que hace contra ellos y, al final, vuestra comodidad
       x.score3 = x.fit + (!foe && flexRoles(x.id).length >= 2 ? 0.2 : 0); // un flex esconde la línea mientras el rival no ha elegido la suya
     }
   }
-  const knows = (x) => x.P.g >= 3 || (x.P.mas && x.P.mas.points >= 30000) || comfortOf(pi, x.id) != null && !wantsToTry(pi, x.id);
+  const knows = (x) => x.P.g >= 3 || (x.P.mas && x.P.mas.points >= 30000) || comfortOf(pi, x.id, role) != null && !wantsToTry(pi, x.id, role);
   const best = rows.filter((x) => knows(x) && x.P.verdict !== 'risk' && x.proN >= 5).map((x) => ({ ...x, score: x.fit })).sort((p, q) => q.score - p.score).slice(0, n);
   const bestIds = new Set(best.map((x) => x.id));
-  const practice = rows.filter((x) => ((x.P.g <= 2 && x.proN >= 20 && x.pro >= 0.5) || wantsToTry(pi, x.id)) && !bestIds.has(x.id))
+  const practice = rows.filter((x) => ((x.P.g <= 2 && x.proN >= 20 && x.pro >= 0.5) || wantsToTry(pi, x.id, role)) && !bestIds.has(x.id))
     .map((x) => ({ ...x, aff: tagShare[(champ(x.id).tags || [])[0]] || 0 })).map((x) => ({ ...x, score: x.fit + 1.5 * x.aff })).sort((p, q) => q.score - p.score).slice(0, n);
   const ranked = plan ? rows.filter((x) => knows(x) && x.P.verdict !== 'risk').sort((p, q) => q.score3 - p.score3).slice(0, 5) : [];
   return { ok: true, all: rows, ranked, plan, role, offRole: !fixed, roleG: pl.g ?? pl.a.g, r, foe, allies: a.filter(Boolean).length, enemies: b.filter(Boolean).length, best, practice, EC, rep: PM.report };

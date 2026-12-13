@@ -82,7 +82,7 @@ export function tipsFor(view) {
       add('Los dos os vais adaptando a lo que sale. Al terminar ves qué estilo montó cada equipo y cuál tenía ventaja según la matriz del juego.', 'think');
       break;
     case 'team':
-      add('Aquí dices <b>con qué campeones te sientes cómodo</b>: tu tier list (S, A, B, C y «quiero probar»). Si no sabes por dónde empezar, <b>Rellenar con mis partidas</b>.', 'talk');
+      add('Aquí dices <b>con qué campeones te sientes cómodo</b>: tu tier list (S, A, B, C y «quiero probar»). Si no sabes por dónde empezar, <b>Rellenar con sus partidas</b>.', 'talk');
       add('Marca también en qué otras líneas puedes <b>flexear</b> cada campeón: abre más opciones de cambio de línea en el draft.', 'think');
       add('Abajo te recomiendo <b>cómo ampliar tu champion pool</b> en tu posición: lo que te falta cubrir y qué probar.', 'smug');
       break;
