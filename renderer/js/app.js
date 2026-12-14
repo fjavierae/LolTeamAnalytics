@@ -12,6 +12,7 @@ import { coachImg, COACH_MOODS } from './core.js';
 import { mgAction } from './matchgoals.js';
 import { todayView, todayAction } from './today.js';
 import { fundView, fundAction, playerHtml } from './fundview.js';
+import { ytPlayerHtml } from './videos.js';
 import { decideView, decideAction } from './decisions.js';
 import { watchDraw } from './draw.js';
 import { mmAction } from './minimapview.js';
@@ -328,6 +329,7 @@ async function applySync() {
   render(true);
 }
 initTilt();
+document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-yt]'); if (b) { const m = $('#modal'); m.innerHTML = ytPlayerHtml(b.dataset.yt, b.dataset.ytt); m.classList.add('on'); pickCtx = {}; } });
 document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-mainrole-set]'); if (b) { const [i, role] = b.dataset.mainroleSet.split(':'); setMainRole(+i, role); } });
 window.api.onSync((p) => {
   S.sync = { running: true, done: p.done, total: p.total };

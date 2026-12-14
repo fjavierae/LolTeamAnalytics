@@ -1,6 +1,7 @@
 // El cruce de un vistazo: build y habilidades, ventanas de enfriamiento, línea al minuto 15 y duelos por tramo de partida.
 // Iconos y enfriamientos de Data Dragon (todos los campeones); cifras de lolmatchups.gg (Master+).
 import { S, esc, champ, cimg } from './core.js';
+import { matchupVideosPanel } from './videos.js';
 import { lmGet, lmRow, lmRole, lmVs } from './lmdata.js';
 import { cdList, champData } from './cooldowns.js';
 import { abilityIcon } from './abilicon.js';
@@ -83,7 +84,7 @@ export function matchupHtml(a, b, rerender) {
   const missing = v && !B;
   const first = B ? buildBox(a, d, rerender, { B, title }) : missing ? buildBox(a, d, rerender) : box(title, 'lolmatchups.gg', `<div class="empty sm">${d && d.error ? esc(d.error) : 'Cargando…'}</div>`);
   return `${missing ? `<div class="mx-vsw">${vsBuildBox(a, b, rerender)}</div>` : ''}<div class="mx-grid">${first}${cdBox(a, b, rerender)}<div class="mx-col">${laneBox(ok ? lmRow(ok, b) : null)}${duelBox(a, b, ok)}</div></div>
-    <p class="hint">${B ? `Runas, hechizos, objetos y habilidades son los de ${esc(champ(a).name)} contra ${esc(champ(b).name)}.` : missing ? 'lolmatchups.gg no tiene build propia de este cruce: arriba la de OP.GG contra este rival; «Build y habilidades» es la general del campeón.' : ''} Iconos y enfriamientos base de Data Dragon; cifras de lolmatchups.gg.</p>`;
+    <p class="hint">${B ? `Runas, hechizos, objetos y habilidades son los de ${esc(champ(a).name)} contra ${esc(champ(b).name)}.` : missing ? 'lolmatchups.gg no tiene build propia de este cruce: arriba la de OP.GG contra este rival; «Build y habilidades» es la general del campeón.' : ''} Iconos y enfriamientos base de Data Dragon; cifras de lolmatchups.gg.</p>${matchupVideosPanel(a, b, rerender)}`;
 }
 // la build para la ficha del campeón
 export function buildPanelHtml(key, rerender) {

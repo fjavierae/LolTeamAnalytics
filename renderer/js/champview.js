@@ -8,6 +8,7 @@ import { champTacticHtml } from './champtactic.js';
 import { lmPanelHtml, lmDetailHtml } from './lmdata.js';
 import { abilityIcon } from './abilicon.js';
 import { buildPanelHtml } from './matchup.js';
+import { champVideoPanel } from './videos.js';
 
 const panel = (t, s, b, c = '') => `<section class="panel ${c}"><header><h3>${t}</h3>${s ? `<span>${s}</span>` : ''}</header>${b}</section>`;
 S.ce = S.ce || { q: '', role: 'all', sel: null, data: {}, loading: false, error: '' };
@@ -114,7 +115,7 @@ function detail(key, rerender) {
   const body = tab === 'build' ? `${buildPanelHtml(key, rerender)}${(loadOg(rerender), ogPanelHtml(key))}${buildsPanel(key, rerender)}`
     : tab === 'match' ? `${lmPanelHtml(key, rerender)}${panel('Meta profesional', 'Dónde se juega y contra quién rinde', pro)}`
       : tab === 'patch' ? panel('Cambios de parche recientes', 'Notas oficiales', `<div class="ce-hist">${hist}</div>`)
-        : `${panel('En una composición', 'Funciones, peleas y combos', champTacticHtml(key))}${panel('Perfil', 'Cómo se juega', prof)}<div class="grid g2">${panel('Habilidades', 'Pasiva y Q W E R', abil)}<div class="stack">${panel('Consejos', 'Oficiales', tips)}${panel('Estadísticas base', '', stats)}</div></div>`;
+        : `${champVideoPanel(key)}${panel('En una composición', 'Funciones, peleas y combos', champTacticHtml(key))}${panel('Perfil', 'Cómo se juega', prof)}<div class="grid g2">${panel('Habilidades', 'Pasiva y Q W E R', abil)}<div class="stack">${panel('Consejos', 'Oficiales', tips)}${panel('Estadísticas base', '', stats)}</div></div>`;
   return `${back}${head}${tabs}${body}`;
 }
 

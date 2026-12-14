@@ -21,6 +21,7 @@ contextBridge.exposeInMainWorld('api', {
   lmChampion: (id) => ipcRenderer.invoke('lm:champion', id),
   lmVersus: (id, foe) => ipcRenderer.invoke('lm:versus', id, foe),
   lmTips: (id) => ipcRenderer.invoke('lm:tips', id),
+  ytMatchup: (a, b) => ipcRenderer.invoke('yt:matchup', a, b),
   onOpggProgress: (cb) => ipcRenderer.on('opgg-progress', (_e, p) => cb(p)),
   otpStatus: () => ipcRenderer.invoke('otp:status'),
   otpData: () => ipcRenderer.invoke('otp:data'),

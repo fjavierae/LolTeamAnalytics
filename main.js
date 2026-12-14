@@ -283,6 +283,21 @@ async function loadPos(id) {
   } catch (e) { return { ok: false, message: e.message || 'No se pudo descargar la partida.' }; }
 }
 
+// ---- Vídeos de un matchup (src/ytsearch.js): se guardan dos semanas para no repetir la búsqueda ----
+const { searchMatchup } = require('./src/ytsearch');
+ipcMain.handle('yt:matchup', async (_e, a, b) => {
+  const names = [a, b].map((x) => String(x || '').slice(0, 30).replace(/[^\p{L}\p{N} '.&]/gu, ''));
+  if (names.some((x) => !x)) return { ok: false };
+  const f = path.join(udata(), 'ytmatchups.json'), cache = readJSON(f, {}), k = names.join(' vs ');
+  if (cache[k] && Date.now() - cache[k].at < 14 * 86400e3) return { ok: true, data: cache[k].list };
+  try {
+    const list = await searchMatchup(...names);
+    const now = readJSON(f, {}); now[k] = { at: Date.now(), list };
+    fs.mkdirSync(udata(), { recursive: true }); fs.writeFileSync(f, JSON.stringify(now));
+    return { ok: true, data: list };
+  } catch (e) { return cache[k] ? { ok: true, data: cache[k].list } : { ok: false, message: e.message }; }
+});
+
 // ---- Wrapped: el año completo de un jugador y las láminas para subir a historias ----
 require('./src/wrappedmain').init({
   app, ipcMain, shell, clipboard, nativeImage, send: (ch, p) => send(ch, p), loadConfig, RiotClient, slimMatch,
