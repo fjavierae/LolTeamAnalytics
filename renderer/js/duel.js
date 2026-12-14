@@ -1,6 +1,6 @@
 // Duelo de draft contra una IA: bans y picks por turnos, asignación final de posiciones y veredicto justificado
 // con un modelo calibrado en partidas profesionales (se muestra su fiabilidad real).
-import { S, ROLES, ROLE_NAME, esc, pct, f1, champ, cimg, pname, roleGlyph, coachImg } from './core.js';
+import { S, ROLES, ROLE_NAME, esc, pct, f1, champ, cimg, pname, roleGlyph, coachImg, playerAt } from './core.js';
 import { champProfile } from './analytics.js';
 import { planNameOf, SEQ, other, rngFrom, newState, apply, aiBanDetail, aiPick, pickReport, pickOptions, explainPick, banHints, scorePick, bestRoleFor, evalDraft, review, fits, bestAssignment, swapRoles, modelReady, canPlay, seatPick } from './duelai.js';
 import { PAIR_NAME } from './promodel.js';
@@ -200,7 +200,7 @@ function teamColumn(side) {
   const rows = ROLES.map((r, i) => {
     const id = picks[i], pre = target === i, show = id || (pre ? D.hover : null), c = show ? champ(show) : null;
     const can = !id && mine && picking, sel = can && D.slot === i;
-    const who = mine ? (S.profiles[i] ? S.profiles[i].gameName : ROLE_NAME[r]) : `IA · ${i + 1}`;
+    const who = mine ? (S.profiles[playerAt(i)] ? pname(playerAt(i)) : ROLE_NAME[r]) : `IA · ${i + 1}`;
     const state = id ? ROLE_NAME[r] : pre ? 'Marcado' : sel ? 'Línea elegida' : picking && !mine ? 'Eligiendo…' : can ? 'Pulsa para elegir línea' : 'Esperando';
     return `<li class="cx-p ${id ? 'done' : ''} ${pre ? 'pre' : ''} ${can ? 'can' : ''} ${sel ? 'sel' : ''}" ${can ? `data-duel="slot:${i}"` : ''}>
       ${c ? `<span class="cx-art" style="background-image:url(${centered(c)})"></span>` : ''}
@@ -233,7 +233,7 @@ function fitsMine(id) {
   return D.slot != null && !mine[D.slot] ? canPlay(id, D.slot) : !!seatPick(mine, id);
 }
 function gridHtml() {
-  const a = actor(), un = unavailable(), q = D.q.toLowerCase(), human = humanTurn(), player = a && a[0] === 'pick' && human ? D.slot : null;
+  const a = actor(), un = unavailable(), q = D.q.toLowerCase(), human = humanTurn(), player = a && a[0] === 'pick' && human && D.slot != null ? playerAt(D.slot) : null;
   const list = Object.values(S.champs).filter((c) => (!q || c.name.toLowerCase().includes(q)) && (D.role === 'ALL' || fits(c.key, D.role))).sort((x, y) => x.name.localeCompare(y.name, 'es'));
   return list.map((c) => {
     const noRoom = !un.has(c.key) && !fitsMine(c.key), dead = un.has(c.key) || noRoom;
@@ -280,7 +280,7 @@ function assignView() {
   const rows = D.asg.me.map((id, i) => {
     const c = M.cr.get(`${i}:${id}`), g = c ? c.g : 0;
     const info = g >= 3 ? `${Math.round((100 * c.w) / g)}% de victorias como ${ROLE_NAME[ROLES[i]]} en ${g} partidas pro` : 'Pocas o ninguna partida pro en esta línea (efecto neutro)';
-    return `<div class="dl-slot can ${D.sel === i ? 'sel' : ''}" data-duel="swap:${i}">${roleGlyph(ROLES[i])}<div class="dl-sc">${cimg(id, 'md')}</div><div class="dl-sn"><b>${esc(champ(id).name)}</b><small>${ROLE_NAME[ROLES[i]]} · ${esc(pname(i))}</small><small class="${g >= 3 && c.w / g >= 0.5 ? 'up' : g >= 3 ? 'dn' : ''}">${info}</small></div></div>`;
+    return `<div class="dl-slot can ${D.sel === i ? 'sel' : ''}" data-duel="swap:${i}">${roleGlyph(ROLES[i])}<div class="dl-sc">${cimg(id, 'md')}</div><div class="dl-sn"><b>${esc(champ(id).name)}</b><small>${ROLE_NAME[ROLES[i]]} · ${esc(pname(playerAt(i)))}</small><small class="${g >= 3 && c.w / g >= 0.5 ? 'up' : g >= 3 ? 'dn' : ''}">${info}</small></div></div>`;
   }).join('');
   const own = S.PM.predict(me === 'blue' ? D.asg.me : [null, null, null, null, null], me === 'blue' ? [null, null, null, null, null] : D.asg.me);
   const ownS = own.steps.reduce((a, s) => a + (me === 'blue' ? s.pp : -s.pp), 0);
@@ -374,7 +374,7 @@ function resultView() {
   const rv = review(st);
   const bad = rv.bad.length ? rv.bad.map((h) => `<div class="rvd-i bad"><b>Pick ${esc(champ(h.id).name)}</b><p>${h.bestId ? `Con los datos de ese turno, <b>${esc(champ(h.bestId).name)}</b> como ${esc(ROLE_NAME[ROLES[h.bestRole]])} se valoraba <b>${f1(h.regret, 1)} puntos</b> por encima${h.bestWhy ? `: ${esc(h.bestWhy)}` : ''}.` : ''}</p></div>`).join('') : '<div class="empty sm">No he encontrado errores claros: tus picks estuvieron cerca de lo mejor de cada turno.</div>';
   const good = rv.good.length ? rv.good.map((h) => `<div class="rvd-i good"><b>Pick ${esc(champ(h.id).name)}</b><p>Una de las mejores opciones disponibles en ese turno.</p></div>`).join('') : '';
-  const team = (side) => `<div class="rs-team"><h4>${side === me ? 'Tu draft' : 'Draft de la IA'}</h4>${ROLES.map((r, i) => `<div class="rs-p">${roleGlyph(r)}${st.picks[side][i] ? cimg(st.picks[side][i], 'sm') : ''}<span>${esc(champ(st.picks[side][i]).name)}</span>${side === me ? `<small>${esc(pname(i))}</small>` : ''}</div>`).join('')}<div class="rs-bans">${st.banLog[side].map((id) => cimg(id, 'xs')).join('')}</div></div>`;
+  const team = (side) => `<div class="rs-team"><h4>${side === me ? 'Tu draft' : 'Draft de la IA'}</h4>${ROLES.map((r, i) => `<div class="rs-p">${roleGlyph(r)}${st.picks[side][i] ? cimg(st.picks[side][i], 'sm') : ''}<span>${esc(champ(st.picks[side][i]).name)}</span>${side === me ? `<small>${esc(pname(playerAt(i)))}</small>` : ''}</div>`).join('')}<div class="rs-bans">${st.banLog[side].map((id) => cimg(id, 'xs')).join('')}</div></div>`;
 
   // el porqué de cada pick y ban, tal como se veía en ese turno
   const list = (t, a) => (a && a.length ? `<p><b>${t}:</b> ${a.map(esc).join(' · ')}</p>` : '');

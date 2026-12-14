@@ -33,3 +33,13 @@ test('repartos: sin posiciones repetidas, incluyen el habitual y aprovechan las 
   const h = T.teamView();
   assert.ok(h.includes('Cómo repartiros las posiciones') && !/undefined|NaN/.test(h));
 });
+
+test('cambiar la posición habitual intercambia con quien la tenía, sin reordenar a nadie', async () => {
+  const { swapMainRole } = await import('../renderer/js/me.js');
+  const players = ['TOP', 'JUNGLE', 'MIDDLE', 'BOTTOM', 'UTILITY'].map((role, i) => ({ role, gameName: 'p' + i }));
+  const out = swapMainRole(players, 4, 'BOTTOM');
+  assert.deepEqual(out.map((p) => p.gameName), ['p0', 'p1', 'p2', 'p3', 'p4']);
+  assert.deepEqual(out.map((p) => p.role), ['TOP', 'JUNGLE', 'MIDDLE', 'UTILITY', 'BOTTOM']);
+  assert.equal(swapMainRole(players, 4, 'UTILITY'), null);
+  assert.equal(swapMainRole(players, 4, 'NOPE'), null);
+});

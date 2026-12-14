@@ -2,7 +2,7 @@
 // Todo lo demás (sugerencias, por qué, detalles, análisis del coach) está en botones junto a cada jugador y en paneles laterales.
 // Los campeones se colorean por comodidad (tu tier list y tus partidas) y por cómo van contra la composición rival.
 import { playsRole } from './roomfit.js';
-import { S, ROLES, ROLE_NAME, esc, champ, cimg, roleGlyph } from './core.js';
+import { S, ROLES, ROLE_NAME, esc, champ, cimg, roleGlyph, roleOrder } from './core.js';
 import { roleOf, inParty, analyzeDraft } from './analytics.js';
 import { banSuggest } from './comp.js';
 import { advise } from './advisor.js';
@@ -232,7 +232,7 @@ function analysisCenter(bodies) {
 
 export function lolBoard(extraBanner, bodies, rerender = () => {}) {
   const act = activeSlot(), ph = draftPhase();
-  const left = S.profiles.map((_, i) => card('ours', i, act)).join('');
+  const left = roleOrder().map((i) => card('ours', i, act)).join('');
   const right = ROLES.map((_, i) => card('theirs', i, act)).join('');
   const center = ph === 'ban' ? banCenter() : ph === 'analysis' ? analysisCenter(bodies) : pickCenter(act);
   // en vivo se sabe cuántos bans son vuestros (si alguien no banea, su hueco queda vacío); a mano, los 5 primeros

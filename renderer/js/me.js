@@ -89,6 +89,20 @@ export function suggestRoleSwaps(draft = S.draft, { max = 2, minGames = 5, minGa
   return { ok: true, list: out.slice(0, max), note: out.length ? '' : 'No hay ningún cambio de posición que mejore el draft con evidencia suficiente (se exigen 5+ partidas del jugador en la nueva posición).' };
 }
 
+// ---------- posición habitual ----------
+// Cambia la de un titular; quien tuviera la nueva se queda con la que deja. El orden de los jugadores no cambia.
+export function swapMainRole(players, i, role) {
+  const old = players[i] && players[i].role;
+  if (!ROLES.includes(role) || !old || old === role) return null;
+  return players.map((p, k) => (k === i ? { ...p, role } : p.role === role ? { ...p, role: old } : p));
+}
+export async function setMainRole(i, role) {
+  const players = swapMainRole((await window.api.getConfig()).players, i, role);
+  if (!players) return;
+  await window.api.setConfig({ players });
+  window.location.reload();
+}
+
 // ---------- alineación: qué suplente ocupa cada puesto hoy ----------
 const keyOf = (p) => `${p.gameName}#${p.tagLine}`.toLowerCase();
 // cambia un puesto, lo guarda y recarga: toda la app (historial, draft, coach) pasa a la nueva alineación

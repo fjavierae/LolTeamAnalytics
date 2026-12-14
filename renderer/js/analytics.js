@@ -147,7 +147,7 @@ export function compute() {
 
   T.comboMap = new Map(T.combos.map((c) => [`${c.a.pi}:${c.a.id}|${c.b.pi}:${c.b.id}`, c]));
   const mu = new Map();
-  for (const m of multi) for (const x of m.members) if (x.opp && x.pi < 3) { const k = `${x.pi}:${x.p.championId}|${x.opp.championId}`; const c = mu.get(k) || { g: 0, w: 0 }; c.g++; if (m.win) c.w++; mu.set(k, c); }
+  for (const m of multi) for (const x of m.members) if (x.opp && ['TOP', 'JUNGLE', 'MIDDLE'].includes(S.profiles[x.pi].role)) { const k = `${x.pi}:${x.p.championId}|${x.opp.championId}`; const c = mu.get(k) || { g: 0, w: 0 }; c.g++; if (m.win) c.w++; mu.set(k, c); }
   T.matchups = mu;
 
   // --- tamaño del premade

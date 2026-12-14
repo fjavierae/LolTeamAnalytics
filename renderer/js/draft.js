@@ -1,6 +1,6 @@
 // Draft personalizado: elegís campeones y la app analiza cómo los sabéis jugar
 import { playsRole } from './roomfit.js';
-import { S, ROLES, ROLE_NAME, esc, pct, f1, champ, cimg, pimg, roleGlyph, pname, clamp, sampleBadge, takenFor } from './core.js';
+import { S, ROLES, ROLE_NAME, esc, pct, f1, champ, cimg, pimg, roleGlyph, pname, clamp, sampleBadge, takenFor, roleOrder } from './core.js';
 import { analyzeDraft, champProfile, champSplit, counterPicks, backtest, roleData, roleOf, inParty } from './analytics.js';
 import { ensureRoles, suggestRoleSwaps, isSolo } from './me.js';
 import { ring, bar, wrColor } from './charts.js';
@@ -160,7 +160,7 @@ export function draft() {
   const swapMap = new Map((A.swaps || []).map((s) => [s.slot, s]));
   const has = A.filled > 0;
 
-  const slots = S.profiles.map((_, i) => slotRow(i, A, swapMap)).join('');
+  const slots = roleOrder().map((i) => slotRow(i, A, swapMap)).join('');
   const enemy = ROLES.map((r, i) => {
     const id = theirs[i], e = A.enemy?.find((x) => x.slot === i);
     return `<div class="eslot"><div class="es-r">${roleGlyph(r)}<small>${ROLE_NAME[r]}</small></div>

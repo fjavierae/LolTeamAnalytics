@@ -22,8 +22,8 @@ const DEFAULT_CONFIG = {
     { role: 'TOP', gameName: 'AhogandoPenas', tagLine: 'TOP' },
     { role: 'JUNGLE', gameName: 'ReportaMiVida', tagLine: 'Solo' },
     { role: 'MIDDLE', gameName: 'Thairy', tagLine: 'EUW' },
-    { role: 'BOTTOM', gameName: 'Ondoo89', tagLine: 'EUW' },
-    { role: 'UTILITY', gameName: 'TURUTA GALÁCTICA', tagLine: 'EUW' },
+    { role: 'UTILITY', gameName: 'Ondoo89', tagLine: 'EUW' },
+    { role: 'BOTTOM', gameName: 'TURUTA GALÁCTICA', tagLine: 'EUW' },
   ],
 };
 

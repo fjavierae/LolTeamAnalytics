@@ -41,7 +41,7 @@ import { notesView, addNote, delNote, setGoalNote } from './notesview.js';
 import { encycView } from './champview.js';
 import { ensureBuilds } from './probuilds.js';
 import { recView, recAction, recCfg, enterRec, initRecView, startRecorder, refresh as refreshRec } from './recview.js';
-import { loadMe, setMe, setLineup, toggleParty, setSlotRole, suggestRoleSwaps, sessionModal, meChip } from './me.js';
+import { loadMe, setMe, setLineup, setMainRole, toggleParty, setSlotRole, suggestRoleSwaps, sessionModal, meChip } from './me.js';
 import { saveCurrentDraft, loadSavedDraft, deleteSavedDraft } from './draft.js';
 import { say } from './voice.js';
 import { matchModal } from './matchview.js';
@@ -328,6 +328,7 @@ async function applySync() {
   render(true);
 }
 initTilt();
+document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-mainrole-set]'); if (b) { const [i, role] = b.dataset.mainroleSet.split(':'); setMainRole(+i, role); } });
 window.api.onSync((p) => {
   S.sync = { running: true, done: p.done, total: p.total };
   document.body.classList.add('syncing');
@@ -655,6 +656,7 @@ document.addEventListener('input', (e) => {
 });
 document.addEventListener('change', (e) => {
   const t = e.target;
+  if (t.dataset && t.dataset.mainrole !== undefined) { setMainRole(+t.dataset.mainrole, t.value); return; }
   if (t.dataset && t.dataset.lineup !== undefined) { setLineup(+t.dataset.lineup, t.value); return; }
   if (t.dataset && t.dataset.music === 'vol') { const v = +t.value; cfg.musicVol = v; window.api.setConfig({ musicVol: v }); musicVolume(v); return; }
   if (t.dataset && t.dataset.gnote) { setGoalNote(t.dataset.gnote, t.value); return; }

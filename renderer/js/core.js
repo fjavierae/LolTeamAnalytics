@@ -75,6 +75,9 @@ export const cimg = (id, cls = '') => `<img class="cimg ${cls}" src="${champIcon
 export const pimg = (pi, cls = '') => `<img class="pimg ${cls}" src="${profileIcon(S.profiles[pi].iconId)}" alt="">`;
 
 export const pname = (pi) => S.profiles[pi].gameName;
+// El orden de los jugadores es fijo (lo usan los datos guardados) y su posición habitual puede cambiar: para ir de línea a jugador, o pintarlos de Top a Support
+export const playerAt = (r) => { const i = S.profiles.findIndex((p) => p.role === ROLES[r]); return i < 0 ? r : i; };
+export const roleOrder = () => S.profiles.map((_, i) => i).sort((a, b) => ROLES.indexOf(S.profiles[a].role) - ROLES.indexOf(S.profiles[b].role));
 export const rankOf = (p) => (p.ranks || []).find((r) => r.queue === 'RANKED_SOLO_5x5') || (p.ranks || []).find((r) => r.queue === 'RANKED_FLEX_SR') || null;
 export const rankLabel = (r) => (r ? `${TIER_ES[r.tier] || r.tier}${['MASTER', 'GRANDMASTER', 'CHALLENGER'].includes(r.tier) ? '' : ' ' + r.rank}` : 'Sin clasificar');
 
