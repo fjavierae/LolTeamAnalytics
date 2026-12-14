@@ -21,14 +21,21 @@ function parse(html) {
   if (a < 0 || b < 0) return null;
   const head = decode(html.slice(0, a).replace(/<(script|style)[\s\S]*?<\/\1>/g, ''));
   const m = head.match(/Matchups\s*\S?\s*(Top|Jungle|Mid|Middle|Bot|ADC|Support)\s+Patch\s+([\d.]+)/i);
+  // las columnas se buscan por su título: la web las ha cambiado de sitio y ha añadido otras
+  const table = html.slice(a, b);
+  const cols = [...table.matchAll(/<th(?:\s[^>]*)?>([\s\S]*?)<\/th>/g)].map((c) => decode(c[1]).toLowerCase());
+  const at = (name) => cols.findIndex((c) => c.startsWith(name));
+  const C = { foe: at('opponent'), diff: at('difficulty'), wr: at('win rate'), games: at('games'), tips: at('tips'), gold: at('gold'), take: at('take') };
+  if (C.foe < 0 || C.wr < 0 || C.games < 0) return null;
   const rows = [];
-  for (const tr of html.slice(a, b).match(/<tr[\s\S]*?<\/tr>/g) || []) {
-    const cells = [...tr.matchAll(/<td([^>]*)>([\s\S]*?)<\/td>/g)];
-    if (cells.length < 8) continue;
-    const raw = cells.map((c) => c[2]);
-    const rating = raw[1].match(/rating:\s*([A-Za-z ]+?)\s*\((\d)\/(\d)/);
-    const take = decode(raw[7]);
-    const row = { foe: decode(raw[0]), diff: rating ? rating[1] : decode(raw[1]), ease: rating ? +rating[2] / +rating[3] : null, wr: num(decode(raw[2])), gold15: num(decode(raw[3])), games: num(decode(raw[4])), tips: num(decode(raw[6]).match(/\d+/)?.[0] || 0), take: /^Click to view/i.test(take) ? '' : clip(take, 220) };
+  for (const tr of table.match(/<tr[\s\S]*?<\/tr>/g) || []) {
+    const raw = [...tr.matchAll(/<td(?:\s[^>]*)?>([\s\S]*?)<\/td>/g)].map((c) => c[1]);
+    if (raw.length < cols.length) continue;
+    const cell = (k) => raw[C[k]] || '';
+    const rating = cell('diff').match(/rating:\s*([A-Za-z ]+?)\s*\((\d)\/(\d)/);
+    const take = decode(cell('take'));
+    const tips = cell('tips').match(/(\d+)\s*tips/) || decode(cell('tips')).match(/(\d+)/);
+    const row = { foe: decode(cell('foe')), diff: rating ? rating[1] : decode(cell('diff')), ease: rating ? +rating[2] / +rating[3] : null, wr: num(decode(cell('wr'))), gold15: C.gold < 0 ? null : num(decode(cell('gold'))), games: num(decode(cell('games'))), tips: tips ? +tips[1] : 0, take: /^Click to view/i.test(take) ? '' : clip(take, 220) };
     if (row.foe && row.wr != null && row.games != null) rows.push(row);
   }
   if (!rows.length) return null;
@@ -38,7 +45,7 @@ function parse(html) {
   if (Array.isArray(list)) {
     const key = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, ''), by = new Map();
     for (const e of list) { by.set(key(e.translatedName), e); by.set(key(e.SK), e); }
-    for (const r of rows) { const e = by.get(key(r.foe)); if (e) { r.sk = String(e.SK || ''); r.cs15 = round1(e.average_csdiff_at_15); r.xp15 = Math.round(e.average_xpdiff_at_15 || 0); } }
+    for (const r of rows) { const e = by.get(key(r.foe)); if (e) { r.sk = String(e.SK || ''); r.cs15 = round1(e.average_csdiff_at_15); if (e.average_golddiff_at_15 != null) r.gold15 = Math.round(e.average_golddiff_at_15); r.xp15 = Math.round(e.average_xpdiff_at_15 || 0); } }
   }
   const base = embedded(html, '__BASE_BUILD_DATA__');
   if (base && base.roles) out.builds = Object.fromEntries(Object.entries(base.roles).map(([k, v]) => [k, slimBuild(v)]));

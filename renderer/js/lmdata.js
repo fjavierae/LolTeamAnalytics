@@ -93,8 +93,9 @@ export function lmPanelHtml(key, rerender) {
   if (!d) return wrap('lolmatchups.gg', '<div class="empty sm">Cargando la tabla…</div>');
   if (d.error) return wrap('lolmatchups.gg', `<div class="empty sm">No se ha podido leer la tabla: ${esc(d.error)}</div>`);
   const m = byName(), rows = [...d.rows].sort((a, b) => b.games - a.games);
-  const tr = (r) => { const k = m.get(norm(r.foe)); return `<tr><td><div class="pg-t">${k ? cimg(k, 'sm') : ''}<b>${esc(k ? champ(k).name : r.foe)}</b></div></td><td>${chip(r)}</td><td>${wrb(r.wr)}</td><td>${gold(r.gold15)}</td><td>${r.games.toLocaleString('es-ES')}</td><td class="lm-take">${r.take ? esc(r.take) : '<span class="dim">—</span>'}</td><td>${k ? openBtn(key, k, r.tips ? 'Consejos ›' : 'Comparar ›') : ''}</td></tr>`; };
-  const table = (list) => `<table class="tbl dense"><thead><tr><th>Rival</th><th>Dificultad</th><th>Win rate</th><th>Oro al 15</th><th>Partidas</th><th>Consejo destacado (en inglés)</th><th></th></tr></thead><tbody>${list.map(tr).join('')}</tbody></table>`;
+  const takes = d.rows.some((r) => r.take);
+  const tr = (r) => { const k = m.get(norm(r.foe)); return `<tr><td><div class="pg-t">${k ? cimg(k, 'sm') : ''}<b>${esc(k ? champ(k).name : r.foe)}</b></div></td><td>${chip(r)}</td><td>${wrb(r.wr)}</td><td>${gold(r.gold15)}</td><td>${r.games.toLocaleString('es-ES')}</td>${takes ? `<td class="lm-take">${r.take ? esc(r.take) : '<span class="dim">—</span>'}</td>` : ''}<td>${k ? openBtn(key, k, r.tips ? 'Consejos ›' : 'Comparar ›') : ''}</td></tr>`; };
+  const table = (list) => `<table class="tbl dense"><thead><tr><th>Rival</th><th>Dificultad</th><th>Win rate</th><th>Oro al 15</th><th>Partidas</th>${takes ? '<th>Consejo destacado (en inglés)</th>' : ''}<th></th></tr></thead><tbody>${list.map(tr).join('')}</tbody></table>`;
   return wrap(`Master+ · 30 días${d.role ? ` · ${esc(d.role)}` : ''}${d.patch ? ` · parche ${esc(d.patch)}` : ''}`, `${table(rows.slice(0, 12))}${rows.length > 12 ? `<details class="dmore"><summary>Ver los otros ${rows.length - 12} rivales</summary>${table(rows.slice(12))}</details>` : ''}<p class="hint">Datos y consejos de lolmatchups.gg; la dificultad es la valoración del autor. Los textos completos y los vídeos están en su web.</p>`);
 }
 

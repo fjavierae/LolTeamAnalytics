@@ -75,7 +75,7 @@ export function buildBlock(pi, R, mine) {
   const head = `<h4><i class="nw-n">3</i> Fase de líneas y build <small>${esc(champ(target).name)}${mine ? '' : ' (el primero sugerido)'}</small></h4>`;
   if (!B) {
     const loading = S.pb.state === 'loading' || S.pb.state === 'idle';
-    return `<div class="nw-b">${head}<div class="empty sm">${loading ? 'Descargando partidas profesionales…' : 'Todavía no hay muestra de este campeón en esta posición.'} Para tener datos de OTP de Master+, pulsa «Recoger datos de OTP» en su ficha de la Enciclopedia.</div></div>`;
+    return `<div class="nw-b">${head}<div class="empty sm">${loading ? 'Descargando partidas profesionales…' : 'Todavía no hay muestra de este campeón en esta posición.'}</div></div>`;
   }
   const vs = B.vs ? `<p class="nw-vs">Contra ${esc(champ(foe).name)}: ${B.vs.keystone ? `<b>${esc(B.vs.keystone)}</b>` : ''}${B.vs.spells ? ` · ${esc(B.vs.spells)}` : ''} <small>(${pc(B.vs.wr)} de victorias en ${B.vs.n} partidas)</small></p>` : (foe ? `<p class="nw-vs dim">Sin muestra contra ${esc(champ(foe).name)}.</p>` : '');
   return `<div class="nw-b">${head}

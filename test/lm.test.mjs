@@ -7,7 +7,7 @@ import { createRequire } from 'node:module';
 
 const LM = createRequire(import.meta.url)('../src/lolmatchups.js');
 const row = (n, d, wr, g, games, take) => `<tr><td><span><img src="x" alt=""/><span>${n}</span></span></td><td><span title="Author&#x27;s rating: ${d} (6/6, more filled = easier)"><span>${d}</span></span></td><td>${wr}<!-- -->%</td><td>${g}</td><td>${games}</td><td><span>�</span></td><td><span><span>1</span></span></td><td>${take}</td></tr>`;
-const HTML = `<h1>Renekton Matchups</h1><span>Top</span> <span>Patch 16.23</span><table><thead><tr><th>Opponent</th></tr></thead><tbody>${row('Ambessa', 'Easy', '54.4', '+586', '2,807', 'Avoid her &amp; punish')}${row('Xin Zhao', 'Hard', '40', '-1,032', '52', 'Click to view cooldowns, build &amp; add the first tip')}</tbody></table>`;
+const HTML = `<h1>Renekton Matchups</h1><span>Top</span> <span>Patch 16.23</span><table><thead><tr>${['Opponent', 'Difficulty', 'Win Rate', 'Gold', 'Games', 'Setup', 'Tips', 'Take'].map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${row('Ambessa', 'Easy', '54.4', '+586', '2,807', 'Avoid her &amp; punish')}${row('Xin Zhao', 'Hard', '40', '-1,032', '52', 'Click to view cooldowns, build &amp; add the first tip')}</tbody></table>`;
 
 test('lolmatchups: se lee la tabla de la página', () => {
   const d = LM.parse(HTML);
@@ -15,6 +15,15 @@ test('lolmatchups: se lee la tabla de la página', () => {
   assert.deepEqual([d.rows[0].foe, d.rows[0].wr, d.rows[0].gold15, d.rows[0].games, d.rows[0].diff, d.rows[0].take], ['Ambessa', 54.4, 586, 2807, 'Easy', 'Avoid her & punish']);
   assert.equal(d.rows[1].gold15, -1032); assert.equal(d.rows[1].take, '');
   assert.equal(LM.parse('<p>nada</p>'), null);
+});
+
+test('lolmatchups: tabla nueva, con las columnas buscadas por su título', () => {
+  const head = ['Opponent', 'Difficulty<!-- --> ', 'Setup', 'Win Rate<!-- --> ', 'Games<!-- --> ', 'Laning<!-- --> <span>0–15</span>', 'Mid Game', 'VODs', 'Tips'].map((h) => `<th title="x">${h}</th>`).join('');
+  const cells = ['<span><span>Jax</span></span>', '<span title="Author&#x27;s rating: Favored (5/6, more filled = easier)"><span>Favored</span></span>', '—', '<span>54.6<!-- -->%</span>', '1,678', '<svg></svg>', '<svg></svg>', '…', '<span title="2 tips · x"><img alt="2 tips"/><span>2</span></span>'].map((c) => `<td class="c">${c}</td>`).join('');
+  const data = [{ SK: 'Jax', translatedName: 'Jax', average_golddiff_at_15: 192.9, average_csdiff_at_15: 5.34, average_xpdiff_at_15: 324.3 }];
+  const d = LM.parse(`<h1>Garen Matchups</h1> Top Patch 16.24<table><thead><tr>${head}</tr></thead><tbody><tr>${cells}</tr></tbody></table><script>window.__INITIAL_MATCHUPS__ = ${JSON.stringify(data)};</script>`);
+  const r = d.rows[0];
+  assert.deepEqual([r.foe, r.diff, r.wr, r.games, r.tips, r.gold15, r.cs15, r.take], ['Jax', 'Favored', 54.6, 1678, 2, 193, 5.3, '']);
 });
 
 test('lolmatchups: se guarda unos días, no se vuelve a pedir y un fallo usa lo guardado', async () => {
