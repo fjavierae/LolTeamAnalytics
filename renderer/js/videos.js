@@ -30,8 +30,9 @@ export function matchupVideosPanel(a, b, rerender) {
     window.api.ytMatchup(an, bn).then((r) => { S.ytm[k] = r.ok ? { list: r.data } : { error: true }; rerender(); }).catch(() => { S.ytm[k] = { error: true }; rerender(); });
   }
   const d = S.ytm[k];
+  if (d.error) delete S.ytm[k]; // al volver a abrir el cruce se reintenta
   const body = d.loading ? '<div class="empty sm">Buscando vídeos…</div>'
     : d.error ? '<div class="empty sm">No se ha podido buscar en YouTube. Comprueba la conexión.</div>'
-      : d.list.length ? `<div class="fu-vids">${d.list.map((v) => card(v.id, v.title, v.by)).join('')}</div>` : '<div class="empty sm">No he encontrado vídeos de este cruce.</div>';
-  return panel('Vídeos del matchup', `${esc(an)} contra ${esc(bn)} · buscados en YouTube por el título`, `${body}<div class="btns">${searchLink(`${an} vs ${bn} league of legends`)}</div>`);
+      : d.list.length ? `<div class="fu-vids">${d.list.map((v) => card(v.id, v.title, v.by)).join('')}</div>` : '<div class="empty sm">No he encontrado ninguna explicación en español de este cruce.</div>';
+  return panel('Vídeos del matchup', `${esc(an)} contra ${esc(bn)} · explicaciones buscadas en YouTube por el título`, `${body}<div class="btns">${searchLink(`${an} vs ${bn} league of legends`)}</div>`);
 }

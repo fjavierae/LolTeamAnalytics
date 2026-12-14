@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, ipcMain, shell, Menu, desktopCapturer, protocol, dialog, clipboard, nativeImage } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, Menu, desktopCapturer, protocol, dialog, clipboard, nativeImage, net } = require('electron');
 const RECMAIN = require('./src/recmain');
 const { nextSnapshots } = require('./src/lphist');
 const { seat } = require('./src/lineup');
@@ -288,10 +288,10 @@ const { searchMatchup } = require('./src/ytsearch');
 ipcMain.handle('yt:matchup', async (_e, a, b) => {
   const names = [a, b].map((x) => String(x || '').slice(0, 30).replace(/[^\p{L}\p{N} '.&]/gu, ''));
   if (names.some((x) => !x)) return { ok: false };
-  const f = path.join(udata(), 'ytmatchups.json'), cache = readJSON(f, {}), k = names.join(' vs ');
+  const f = path.join(udata(), 'ytmatchups2.json'), cache = readJSON(f, {}), k = names.join(' vs ');
   if (cache[k] && Date.now() - cache[k].at < 14 * 86400e3) return { ok: true, data: cache[k].list };
   try {
-    const list = await searchMatchup(...names);
+    const list = await searchMatchup(...names, (url, o) => net.fetch(url, o));
     const now = readJSON(f, {}); now[k] = { at: Date.now(), list };
     fs.mkdirSync(udata(), { recursive: true }); fs.writeFileSync(f, JSON.stringify(now));
     return { ok: true, data: list };

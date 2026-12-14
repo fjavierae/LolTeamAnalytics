@@ -7,7 +7,7 @@ const v = (title, secs = 600, by = 'canal') => ({ id: 'abcdefghijk', title, by, 
 
 test('solo valen los vídeos que enfrentan a los dos campeones', () => {
   const ok = [v('Darius vs Garen TOP'), v('GAREN contra DARIUS | guía'), v('Challenger Darius (TOP) vs Garen')];
-  const no = [v('Guía de Darius 2026'), v('Darius y Garen: lore'), v('Darius vs Garen', 30), v('Wild Rift Darius vs Garen'), v('Dariuss vs Garenn')];
+  const no = [v('Guía de Darius 2026'), v('Darius y Garen: lore'), v('Darius vs Garen', 30), v('Wild Rift Darius vs Garen'), v('Dariuss vs Garenn'), v('Darius Top vs Garen - EUW Challenger Patch 26.16'), v('Darius vs Garen', 600, 'Darius Challenger Replays'), v('How to beat Darius vs Garen'), { ...v('Darius contra Garen'), years: 7 }];
   // primero los que están en español
   assert.deepEqual(matchupOnly([...no, ...ok], 'Darius', 'Garen'), [ok[1], ok[0], ok[2]]);
   assert.equal(matchupOnly([v("Kai'Sa vs Nunu"), v('Lee Sin vs KaiSa')], "Kai'Sa", 'Nunu y Willump').length, 1);
@@ -15,7 +15,7 @@ test('solo valen los vídeos que enfrentan a los dos campeones', () => {
 
 test('lee los resultados de la página de búsqueda', () => {
   const data = { a: [{ videoRenderer: { videoId: 'abcdefghijk', title: { runs: [{ text: 'A vs B' }] }, ownerText: { runs: [{ text: 'canal' }] }, lengthText: { simpleText: '1:02:03' } } }] };
-  assert.deepEqual(parseResults('<script>var ytInitialData = ' + JSON.stringify(data) + ';</script>'), [{ id: 'abcdefghijk', title: 'A vs B', by: 'canal', secs: 3723 }]);
+  assert.deepEqual(parseResults('<script>var ytInitialData = ' + JSON.stringify(data) + ';</script>'), [{ id: 'abcdefghijk', title: 'A vs B', by: 'canal', secs: 3723, years: 0 }]);
   assert.equal(parseResults('<html></html>'), null);
 });
 
@@ -23,4 +23,12 @@ test('cada vídeo de campeón tiene un id de YouTube, canal y título', async ()
   const { CHAMP_VIDEOS } = await import('../renderer/js/champvideos.js');
   assert.ok(Object.keys(CHAMP_VIDEOS).length >= 170);
   for (const [k, [id, by, title]] of Object.entries(CHAMP_VIDEOS)) assert.ok(/^[\w-]{11}$/.test(id) && by && title, k);
+});
+
+test('si falla una de las dos búsquedas, se usa la otra', async () => {
+  const { searchMatchup } = createRequire(import.meta.url)('../src/ytsearch.js');
+  const page = 'var ytInitialData = ' + JSON.stringify({ a: { videoRenderer: { videoId: 'abcdefghijk', title: { runs: [{ text: 'Darius contra Garen' }] }, lengthText: { simpleText: '5:00' } } } }) + ';</script>';
+  const fetcher = async (url) => { if (url.includes('ganar')) throw new Error('bucle'); return { ok: true, text: async () => page }; };
+  assert.equal((await searchMatchup('Darius', 'Garen', fetcher)).length, 1);
+  await assert.rejects(searchMatchup('Darius', 'Garen', async () => { throw new Error('sin red'); }));
 });

@@ -14,27 +14,44 @@ function parseResults(html) {
   (function walk(o) {
     if (!o || typeof o !== 'object') return;
     const v = o.videoRenderer;
-    if (v && /^[\w-]{11}$/.test(v.videoId)) out.push({ id: v.videoId, title: (v.title?.runs || []).map((x) => x.text).join(''), by: v.ownerText?.runs?.[0]?.text || '', secs: seconds(v.lengthText?.simpleText) });
+    if (v && /^[\w-]{11}$/.test(v.videoId)) out.push({ id: v.videoId, title: (v.title?.runs || []).map((x) => x.text).join(''), by: v.ownerText?.runs?.[0]?.text || '', secs: seconds(v.lengthText?.simpleText), years: +(/(\d+) años?/.exec(v.publishedTimeText?.simpleText || '')?.[1] || 0) });
     for (const k in o) walk(o[k]);
   })(JSON.parse(m[1]));
   return out;
 }
 
-// «A vs B» (o al revés), con como mucho dos palabras entre cada nombre y el «vs»; fuera Wild Rift y los cortos
+// Repeticiones de partidas y vídeos en inglés: no explican el cruce a quien los va a ver
+const REPLAY = /replays?|vods?|one ?trick|(challenger|grandmaster|master|diamond) .*patch|patch \d|\d+ \d+ \d+|full (game|gameplay)/;
+const ENGLISH = /(^| )(how|guide|the|vs the|beat|beats|against|with|win|wins|best|season|gameplay|matchup guide|tips|lane)( |$)/;
+const SPANISH = /(^| )(como|contra|guia|ganar|ganarle|ganas|jugar|jugando|juega|mi|por que|porque|linea|el|la|con|no|para|asi|counter de)( |$)/;
+
+// «A vs B» (o al revés), con como mucho dos palabras entre cada nombre y el «vs»; fuera Wild Rift, cortos, antiguos, repeticiones e inglés
 function matchupOnly(list, a, b, max = 4) {
-  const A = `(?:${aliases(a).join('|')})`, B = `(?:${aliases(b).join('|')})`, gap = '(?: [a-z0-9]+){0,2}';
-  const re = new RegExp(`(^| )(?:${A}${gap} (?:vs|versus|contra|v) (?:[a-z0-9]+ ){0,2}${B}|${B}${gap} (?:vs|versus|contra|v) (?:[a-z0-9]+ ){0,2}${A})( |$)`);
-  const es = (v) => (/(^| )(como|contra|guia|ganar|ganarle|jugar|jugando|mi|por que|linea)( |$)/.test(norm(v.title)) ? 0 : 1);
-  // primero los que parecen en español; dentro de cada grupo, el orden de YouTube
-  return list.filter((v) => re.test(norm(v.title)) && !/wild ?rift/i.test(v.title + ' ' + v.by) && v.secs >= 60).sort((x, y) => es(x) - es(y)).slice(0, max);
+  const A = `(?:${aliases(a).join('|')})`, B = `(?:${aliases(b).join('|')})`, gap = '(?: [a-z0-9]+){0,2}', vs = '(?:vs|versus|contra|v|con)';
+  const re = new RegExp(`(^| )(?:${A}${gap} ${vs} (?:[a-z0-9]+ ){0,2}${B}|${B}${gap} ${vs} (?:[a-z0-9]+ ){0,2}${A})( |$)`);
+  const es = (v) => (SPANISH.test(norm(v.title)) ? 0 : 1);
+  const ok = (v) => {
+    const t = norm(v.title), all = norm(v.title + ' ' + v.by);
+    return re.test(t) && !/wild ?rift/.test(all) && !REPLAY.test(all) && !(ENGLISH.test(t) && !SPANISH.test(t)) && v.secs >= 60 && !(v.years >= 5); // lo muy antiguo ya no vale
+  };
+  // primero los que están claramente en español; dentro de cada grupo, el orden de YouTube
+  return list.filter(ok).sort((x, y) => es(x) - es(y)).slice(0, max);
 }
 
+// dos búsquedas en español, porque una sola devuelve casi todo repeticiones
+// en la app se pasa net.fetch (Chromium), que guarda las cookies: sin ellas YouTube a veces redirige en bucle
 async function searchMatchup(a, b, fetcher = fetch) {
-  const url = 'https://www.youtube.com/results?hl=es&search_query=' + encodeURIComponent(`${a} vs ${b} league of legends`);
-  const res = await fetcher(url, { headers: { 'User-Agent': 'Mozilla/5.0', 'Accept-Language': 'es-ES,es', Cookie: 'SOCS=CAI' } });
-  const list = res.ok ? parseResults(await res.text()) : null;
-  if (!list) throw new Error('YouTube no ha respondido como se esperaba.');
-  return matchupOnly(list, a, b).map(({ id, title, by }) => ({ id, title, by }));
+  const get = async (q) => {
+    const res = await fetcher('https://www.youtube.com/results?hl=es&gl=ES&search_query=' + encodeURIComponent(q), { headers: { 'User-Agent': 'Mozilla/5.0', 'Accept-Language': 'es-ES,es', Cookie: 'SOCS=CAI' } });
+    const list = res.ok ? parseResults(await res.text()) : null;
+    if (!list) throw new Error('YouTube no ha respondido como se esperaba.');
+    return list;
+  };
+  const page = (q) => get(q).catch(() => get(q)); // un reintento
+  const found = await Promise.allSettled([page(`como ganar con ${a} contra ${b} lol`), page(`${a} vs ${b} guía español lol`)]);
+  if (found.every((x) => x.status === 'rejected')) throw found[0].reason; // con que responda una, vale
+  const seen = new Map(found.flatMap((x) => x.value || []).map((v) => [v.id, v]));
+  return matchupOnly([...seen.values()], a, b).map(({ id, title, by }) => ({ id, title, by }));
 }
 
 module.exports = { parseResults, matchupOnly, searchMatchup };
