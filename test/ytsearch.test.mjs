@@ -32,3 +32,11 @@ test('si falla una de las dos búsquedas, se usa la otra', async () => {
   assert.equal((await searchMatchup('Darius', 'Garen', fetcher)).length, 1);
   await assert.rejects(searchMatchup('Darius', 'Garen', async () => { throw new Error('sin red'); }));
 });
+
+test('las partidas de domisumReplay valen aunque sean repeticiones, y van primero', () => {
+  const dom = (t) => v(t, 1500, 'domisumReplay: Jinx');
+  const l = [v('Jinx vs Caitlyn guía como ganar'), dom('JINX & Lulu vs CAITLYN & Thresh (ADC) | KR Master | 26.13'), dom('JINX vs ASHE (ADC) | EUW Master | 26.2'), dom('JINX & Nami vs CAITLYN & Neeko (ADC) | EUW Master | 26.9')];
+  const r = matchupOnly(l, 'Jinx', 'Caitlyn');
+  assert.deepEqual(r.map((x) => x.title), [l[1].title, l[3].title, l[0].title]);
+  assert.equal(matchupOnly([v('JINX vs CAITLYN (ADC) | EUW Master | 26.9', 1500, 'otro canal')], 'Jinx', 'Caitlyn').length, 0); // una repetición de otro canal sigue fuera
+});
