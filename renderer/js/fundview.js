@@ -1,9 +1,10 @@
-// Pantalla «Fundamentos»: ruta en tres niveles, cada lección con su explicación corta y vídeos.
-import { S, esc, pct } from './core.js';
+// Pantalla «Fundamentos»: la ruta (con tu avance), las lecciones por línea y etapa, y cada lección con su explicación corta y vídeos.
+import { S, esc, pct, roleIconUrl } from './core.js';
 import { LEVELS, LESSONS, LINES, PHASES, lessonById } from './fundamentals.js';
 import { VIDEOS } from './fundvideos.js';
 import { gameResults, appliesTo, checkOf, goalText } from './matchgoals.js';
 import { lessonForCheck } from './lessons.js';
+import { riftMap } from './fundmap.js';
 
 const KEY = 'fund_v1';
 const loadAll = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { return {}; } };
@@ -55,13 +56,17 @@ export function fundAction(a) {
   }
 }
 
-function videosView(l, st) {
-  const cards = (VIDEOS[l.id] || []).map(([id, by, title, note]) => {
-    const v = st.videos[id];
-    return `<div class="fu-vid ${v || ''}"><button class="fu-play" data-fu="play:${id}" title="Ver aquí"><span><img src="https://i.ytimg.com/vi/${id}/mqdefault.jpg" alt="" loading="lazy"></span><b>${esc(title)}</b><small>${esc(by)}</small></button>
-      ${note ? `<p class="dim">${note}.</p>` : ''}<div class="btns"><button class="btn ${v === 'ok' ? 'primary' : ''}" data-fu="v:ok:${id}">Me sirve</button><button class="btn ${v === 'bad' ? 'primary' : ''}" data-fu="v:bad:${id}">No me sirve</button></div></div>`;
-  }).join('');
-  return cards ? `<h4>Míralo explicado</h4><div class="fu-vids">${cards}</div>` : '';
+const lineName = (id) => (LINES.find((x) => x.id === id) || {}).name || id;
+const phaseName = (id) => (PHASES.find((x) => x.id === id) || {}).name || id;
+const ICON = { ok: '✔', run: '▶' };
+// arte de campeón (Data Dragon) para las cabeceras: uno por bloque y uno por línea
+const ART = { base: 'Garen', mid: 'Orianna', line: 'Jinx', adv: 'Zed', TOP: 'Ornn', JUNGLE: 'LeeSin', MIDDLE: 'Ahri', BOTTOM: 'Jinx', UTILITY: 'Thresh' };
+const splash = (k) => `https://ddragon.leagueoflegends.com/cdn/img/champion/splash/${ART[k] || 'Garen'}_0.jpg`;
+
+// anillo de avance
+function ring(done, total) {
+  const r = 38, c = 2 * Math.PI * r, f = total ? done / total : 0;
+  return `<svg class="fu-ring" viewBox="0 0 96 96" role="img" aria-label="${done} de ${total} lecciones"><circle cx="48" cy="48" r="${r}" class="bg"/><circle cx="48" cy="48" r="${r}" class="fg" stroke-dasharray="${(c * f).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 48 48)"/><text x="48" y="46" class="n">${done}</text><text x="48" y="62" class="t">de ${total}</text></svg>`;
 }
 
 // esquema de la línea: tu torre a la izquierda, la suya a la derecha y la oleada donde toca
@@ -71,6 +76,16 @@ function laneSvg(pos) {
   return `<svg class="fu-lane" viewBox="0 0 500 90" role="img" aria-label="Esquema de la línea con la oleada"><line x1="40" y1="45" x2="460" y2="45"/>
     <rect x="22" y="30" width="18" height="30" class="ours"/><rect x="460" y="30" width="18" height="30" class="theirs"/>${dots(-9, 'ours')}${dots(9, 'theirs')}
     <text x="31" y="80">Tu torre</text><text x="469" y="80">Su torre</text></svg>`;
+}
+
+// ---------- una lección ----------
+function videosView(l, st) {
+  const cards = (VIDEOS[l.id] || []).map(([id, by, title, note]) => {
+    const v = st.videos[id];
+    return `<div class="fu-vid ${v || ''}"><button class="fu-play" data-fu="play:${id}" title="Ver aquí"><span><img src="https://i.ytimg.com/vi/${id}/mqdefault.jpg" alt="" loading="lazy"></span><b>${esc(title)}</b><small>${esc(by)}</small></button>
+      ${note ? `<p class="dim">${note}.</p>` : ''}<div class="btns"><button class="btn ${v === 'ok' ? 'primary' : ''}" data-fu="v:ok:${id}">Me sirve</button><button class="btn ${v === 'bad' ? 'primary' : ''}" data-fu="v:bad:${id}">No me sirve</button></div></div>`;
+  }).join('');
+  return cards ? `<h4 class="fu-h">Míralo explicado</h4><div class="fu-vids">${cards}</div>` : '';
 }
 
 // tu dato real, cuando la idea se puede medir
@@ -87,52 +102,75 @@ function yourData(l, pi) {
   return `<div class="fu-you"><small>En tus partidas</small><p>Lo has cumplido el <b>${pct(list.filter(Boolean).length / list.length)}</b> de las últimas ${list.length}.${meta ? ` Meta: ${esc(meta)}.` : ''}</p>${h ? `<button class="btn" data-today="open:${h.id}">Practicarlo en partidas</button>` : ''}</div>`;
 }
 
-const lineName = (id) => (LINES.find((x) => x.id === id) || {}).name || id;
-const phaseName = (id) => (PHASES.find((x) => x.id === id) || {}).name || id;
-// las otras etapas de la misma línea, para pasar de una a otra
-function sameLine(l, st) {
-  const btn = (x) => `<button class="td-les ${x.id === l.id ? 'run' : st.passed[x.id] ? 'ok' : ''}" data-fu="open:${x.id}"><b>${esc(phaseName(x.phase))}</b><small>${x.id === l.id ? 'Estás aquí' : st.passed[x.id] ? '✔ Aprendida' : 'Pendiente'}</small></button>`;
-  return `<h4>Las etapas de ${esc(lineName(l.role))}</h4><div class="td-list">${LESSONS.filter((x) => x.role === l.role).map(btn).join('')}</div>`;
+// las tres etapas de la línea como pasos: la actual resaltada, las otras con su estado
+function stepper(l, st) {
+  const steps = LESSONS.filter((x) => x.role === l.role).map((x, i) => `<button class="fu-stp ${x.id === l.id ? 'on' : ''} ${st.passed[x.id] ? 'ok' : ''}" data-fu="open:${x.id}"><i>${st.passed[x.id] ? '✔' : i + 1}</i><b>${esc(phaseName(x.phase))}</b><small>${x.id === l.id ? 'Estás aquí' : st.passed[x.id] ? 'Aprendida' : 'Pendiente'}</small></button>`);
+  return `<h4 class="fu-h">Las etapas de ${esc(lineName(l.role))}</h4><div class="fu-steps">${steps.join('<span class="fu-arr">›</span>')}</div>`;
 }
 
 function lessonView(l) {
-  const st = fundState(), level = LEVELS.find((x) => x.id === l.level), peers = LESSONS.filter((x) => x.level === l.level && x.role === l.role);
-  const done = st.passed[l.id], next = nextLesson(st);
-  const foot = `<div class="btns"><button class="btn ${done ? '' : 'primary'}" data-fu="done:${l.id}">${done ? '✔ Aprendida (quitar la marca)' : 'Marcar como aprendida'}</button>${done && next ? `<button class="btn primary" data-fu="open:${next.id}">Siguiente: ${esc(next.title)}</button>` : ''}<button class="btn" data-fu="back">Ver la ruta</button></div>`;
-  return `<section class="panel td-main"><small class="td-kick">${l.role ? `${esc(lineName(l.role))} · ${esc(phaseName(l.phase))}` : `${level.name} · ${peers.indexOf(l) + 1} de ${peers.length}`}</small><h2>${esc(l.title)}</h2><p class="fu-idea">${esc(l.idea)}</p>
-    ${l.lane != null ? laneSvg(l.lane) : ''}<ul>${l.points.map((p) => `<li>${esc(p)}</li>`).join('')}</ul><p class="td-bad"><b>El error típico:</b> ${esc(l.mistake)}</p>
-    ${l.role ? sameLine(l, st) : ''}${videosView(l, st)}${yourData(l, S.me)}${['wave', 'push', 'freeze', 'objprep', 'cross'].includes(l.id) ? '<div class="btns"><button class="btn" data-view="decide">Practicarlo con momentos de tus partidas</button></div>' : ''}${foot}</section>`;
+  const st = fundState(), level = LEVELS.find((x) => x.id === l.level), next = nextLesson(st);
+  const order = routeLessons().some((x) => x.id === l.id) ? routeLessons() : LESSONS.filter((x) => x.role === l.role);
+  const at = order.findIndex((x) => x.id === l.id), prev = order[at - 1], after = order[at + 1], done = st.passed[l.id];
+  const kick = esc(level.name);
+  const nav = `<div class="fu-nav"><button class="btn" data-fu="back">‹ La ruta</button><span>Lección ${at + 1} de ${order.length}</span><div>${prev ? `<button class="btn" data-fu="open:${prev.id}" title="${esc(prev.title)}">‹ Anterior</button>` : ''}${after ? `<button class="btn" data-fu="open:${after.id}" title="${esc(after.title)}">Siguiente ›</button>` : ''}</div></div>`;
+  const foot = `<div class="fu-foot"><button class="btn ${done ? '' : 'primary'}" data-fu="done:${l.id}">${done ? '✔ Aprendida (quitar la marca)' : 'Marcar como aprendida'}</button>${done && next ? `<button class="btn primary" data-fu="open:${next.id}">Siguiente en tu ruta: ${esc(next.title)}</button>` : ''}</div>`;
+  const practice = ['wave', 'push', 'freeze', 'objprep', 'cross'].includes(l.id) ? '<div class="btns"><button class="btn" data-view="decide">Practicarlo con momentos de tus partidas</button></div>' : '';
+  return `<section class="panel td-main fu-les">${nav}<div class="fu-hd" style="--art:url('${splash(l.role || l.level)}')"><div><small class="td-kick">${kick}${done ? ' · ✔ aprendida' : ''}</small><h2>${esc(l.title)}</h2>
+    <blockquote class="fu-idea">${esc(l.idea)}</blockquote></div>${l.role ? `<figure class="fu-mapf">${riftMap(l.role, l.phase, 190)}<figcaption>${esc(phaseName(l.phase))}</figcaption></figure>` : ''}</div>
+    ${l.lane != null ? `<figure class="fu-fig">${laneSvg(l.lane)}<figcaption>Tu torre a la izquierda, la suya a la derecha: así se ve la oleada.</figcaption></figure>` : ''}
+    <h4 class="fu-h">Lo que tienes que saber</h4><ol class="fu-pts">${l.points.map((p, i) => `<li><i>${i + 1}</i><span>${esc(p)}</span></li>`).join('')}</ol>
+    <div class="fu-bad"><b>El error típico</b><p>${esc(l.mistake)}</p></div>
+    ${l.role ? stepper(l, st) : ''}${videosView(l, st)}${yourData(l, S.me)}${practice}${foot}</section>`;
+}
+
+// ---------- la ruta ----------
+const tagsOf = (l) => {
+  const t = [];
+  if (l.check) t.push('<span class="fu-tag me" title="Se mide en tus partidas">Mide tus partidas</span>');
+  if (l.lane != null) t.push('<span class="fu-tag">Con esquema</span>');
+  const n = (VIDEOS[l.id] || []).length;
+  if (n) t.push(`<span class="fu-tag">▶ ${n}</span>`);
+  return t.join('');
+};
+
+function stepCard(x, st, next, n) {
+  const state = st.passed[x.id] ? 'ok' : next && next.id === x.id ? 'run' : '';
+  return `<button class="fu-card ${state}" data-fu="open:${x.id}"><i class="fu-dot">${ICON[state] || n}</i><span class="fu-ct"><b>${esc(x.title)}</b><small>${esc(x.idea)}</small><span class="fu-tags">${tagsOf(x)}</span></span></button>`;
 }
 
 // una línea cada vez, con sus tres etapas; empieza por la tuya
 function linesPanel(lv, st, next) {
-  const sel = S.fu.role || myRole() || 'TOP', line = LINES.find((x) => x.id === sel) || LINES[0];
-  const mine = myRole();
-  const tabs = LINES.map((x) => `<button class="btn ${x.id === line.id ? 'primary' : ''}" data-fu="role:${x.id}">${esc(x.name)}${x.id === mine ? ' · la tuya' : ''}</button>`).join('');
-  const phases = PHASES.map((p) => {
-    const ls = LESSONS.filter((x) => x.role === line.id && x.phase === p.id);
-    const items = ls.map((x) => `<button class="td-les ${st.passed[x.id] ? 'ok' : next && next.id === x.id ? 'run' : ''}" data-fu="open:${x.id}"><b>${esc(x.title)}</b><small>${st.passed[x.id] ? '✔ Aprendida' : next && next.id === x.id ? 'Siguiente' : 'Pendiente'}</small></button>`).join('');
-    return `<h4>${esc(p.name)}</h4><p class="hint" style="margin-top:0">${esc(p.about)}</p><div class="td-list">${items}</div>`;
+  const sel = S.fu.role || myRole() || 'TOP', line = LINES.find((x) => x.id === sel) || LINES[0], mine = myRole();
+  const tabs = LINES.map((x) => {
+    const n = LESSONS.filter((q) => q.role === x.id && st.passed[q.id]).length;
+    return `<button class="fu-rtab ${x.id === line.id ? 'on' : ''}" data-fu="role:${x.id}"><img src="${roleIconUrl(x.id)}" alt="" width="22" height="22"><b>${esc(x.name)}</b><small>${x.id === mine ? 'la tuya · ' : ''}${n} de ${PHASES.length}</small></button>`;
   }).join('');
-  const n = LESSONS.filter((x) => x.role === line.id && st.passed[x.id]).length;
-  return `<section class="panel"><header><h3>${lv.name}</h3><span>${n} de ${PHASES.length} en ${esc(line.name)}</span></header><p class="hint" style="margin-top:0">${lv.about}</p><div class="btns">${tabs}</div><p class="fu-idea">${esc(line.about)}</p>${phases}</section>`;
+  const cols = PHASES.map((p, i) => {
+    const l = LESSONS.find((x) => x.role === line.id && x.phase === p.id);
+    const state = !l ? '' : st.passed[l.id] ? 'ok' : next && next.id === l.id ? 'run' : '';
+    return `<button class="fu-ph p${i + 1} ${state}" data-fu="open:${l ? l.id : ''}"><small>Etapa ${i + 1}</small><b>${esc(p.name)}</b><em>${esc(p.about)}</em><span class="fu-ph-l"><i class="fu-dot">${ICON[state] || i + 1}</i>${l ? esc(l.title) : ''}</span><span class="fu-ph-s">${state === 'ok' ? 'Aprendida' : state === 'run' ? 'Siguiente en tu ruta' : 'Pendiente'}</span></button>`;
+  }).join('<span class="fu-arr">›</span>');
+  return `<section class="fu-level l-line fu-lines"><header style="--art:url('${splash('line')}')"><div><h3>${lv.name}</h3><p>${esc(lv.about)}</p></div></header><div class="fu-rtabs">${tabs}</div>
+    <div class="fu-linebox"><div class="fu-mapw">${riftMap(line.id, null, 300)}<small><b class="b">■</b> tu base abajo a la izquierda · <b class="r">■</b> la rival arriba a la derecha</small></div><div><p class="fu-line-about">${esc(line.about)}</p><div class="fu-phases">${cols}</div></div></div></section>`;
+}
+
+function levelPanel(lv, st, next) {
+  const ls = LESSONS.filter((x) => x.level === lv.id), n = ls.filter((x) => st.passed[x.id]).length;
+  return `<section class="fu-level l-${lv.id}"><header style="--art:url('${splash(lv.id)}')"><div><h3>${lv.name}</h3><p>${esc(lv.about)}</p></div><span class="fu-cnt"><b>${n}</b> de ${ls.length}</span></header><div class="fu-prog"><i style="width:${(n / ls.length) * 100}%"></i></div>
+    <div class="fu-cards">${ls.map((x, i) => stepCard(x, st, next, i + 1)).join('')}</div></section>`;
 }
 
 export function fundView() {
   S.fu ||= { open: null };
   const l = S.fu.open && lessonById(S.fu.open);
-  if (l) return `<div class="td">${lessonView(l)}</div>`;
+  if (l) return `<div class="td fu">${lessonView(l)}</div>`;
   const st = fundState(), next = nextLesson(st), route = routeLessons(), done = route.filter((x) => st.passed[x.id]).length;
   const bad = badVideos(st).split('\n').filter(Boolean).length;
-  const top = `<section class="panel td-main"><small class="td-kick">Tu ruta · ${done} de ${route.length} lecciones</small>
-    <div class="fu-bar"><i style="width:${(done / route.length) * 100}%"></i></div>
-    ${next ? `<h2>${esc(next.title)}</h2><p>${esc(next.idea)}</p>` : '<h2>Ruta completada</h2><p>Has marcado las tres etapas como aprendidas.</p>'}
-    <div class="btns">${next ? `<button class="btn primary" data-fu="open:${next.id}">${done ? 'Seguir' : 'Empezar'}</button>` : ''}${bad ? `<button class="btn" data-fu="copy">${S.fu.copied ? 'Copiados' : `Copiar los vídeos que no sirven (${bad})`}</button>` : ''}</div></section>`;
-  const levels = LEVELS.map((lv) => {
-    if (lv.id === 'line') return linesPanel(lv, st, next);
-    const ls = LESSONS.filter((x) => x.level === lv.id), n = ls.filter((x) => st.passed[x.id]).length;
-    const items = ls.map((x) => `<button class="td-les ${st.passed[x.id] ? 'ok' : next && next.id === x.id ? 'run' : ''}" data-fu="open:${x.id}"><b>${esc(x.title)}</b><small>${st.passed[x.id] ? '✔ Aprendida' : next && next.id === x.id ? 'Siguiente' : 'Pendiente'}</small></button>`).join('');
-    return `<section class="panel"><header><h3>${lv.name}</h3><span>${n} de ${ls.length}</span></header><p class="hint" style="margin-top:0">${lv.about}</p><div class="td-list">${items}</div></section>`;
-  }).join('');
-  return `<div class="td">${top}${levels}</div>`;
+  const lv = next && LEVELS.find((x) => x.id === next.level);
+  const hero = `<section class="panel td-main fu-hero">${ring(done, route.length)}<div class="fu-hero-t"><small class="td-kick">Tu ruta${next && next.role ? ` · ${esc(lineName(next.role))}` : lv ? ` · ${esc(lv.name)}` : ''}</small>
+    ${next ? `<h2>${esc(next.title)}</h2><p>${esc(next.idea)}</p>` : '<h2>Ruta completada</h2><p>Has marcado todas las lecciones de tu ruta como aprendidas.</p>'}
+    <div class="btns">${next ? `<button class="btn primary" data-fu="open:${next.id}">${done ? 'Seguir con esta lección' : 'Empezar'}</button>` : ''}${bad ? `<button class="btn" data-fu="copy">${S.fu.copied ? 'Copiados' : `Copiar los vídeos que no sirven (${bad})`}</button>` : ''}</div></div><img class="fu-coach" src="assets/coach/${next ? 'talk' : 'hype'}.png" alt=""></section>`;
+  const levels = LEVELS.map((lv2) => (lv2.id === 'line' ? linesPanel(lv2, st, next) : levelPanel(lv2, st, next))).join('');
+  return `<div class="td fu">${hero}${levels}</div>`;
 }
