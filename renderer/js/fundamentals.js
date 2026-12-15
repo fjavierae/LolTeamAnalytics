@@ -1,17 +1,29 @@
-// Contenido de la ruta de fundamentos: tres niveles, en orden. Es criterio de juego general, sin tiempos ni cifras de parche.
+import { LINE_LESSONS } from './fundlines.js';
+export { LINES, PHASES } from './fundlines.js';
+
+// Contenido de la ruta de fundamentos: tres niveles, en orden, más las lecciones por línea y etapa (fundlines.js). Es criterio de juego general, sin tiempos ni cifras de parche.
 export const LEVELS = [
   { id: 'base', name: 'Base', about: 'Lo que sostiene todo lo demás: cómo se gana, de dónde sale el oro y cómo no regalarlo.' },
   { id: 'mid', name: 'Intermedio', about: 'Oleadas, tiempos y objetivos: convertir lo que haces en ventaja para el equipo.' },
+  { id: 'line', name: 'Por línea y etapa', about: 'Cómo se juega cada posición en la fase de líneas, la mitad y el final de la partida.' },
   { id: 'adv', name: 'Avanzado', about: 'Decidir antes de que pase: presión en el mapa, plan de partida y adaptación.' },
 ];
 
 // check: comprobación de matchgoals que mide la idea en tus partidas. lane: esquema de oleada (posición 0 = tu torre, 100 = la suya)
-export const LESSONS = [
+const GENERAL = [
   // ---------- base ----------
   { id: 'win', level: 'base', title: 'Cómo se gana una partida',
     idea: 'Se gana destruyendo el nexo. Las kills no ganan nada por sí solas: valen por lo que te dejan coger después.',
     points: ['Las torres abren el mapa y dan oro a tu equipo.', 'Con un inhibidor caído salen súbditos reforzados en esa línea, que empujan solos.', 'Dragones, Heraldo y Barón son ventajas que se quedan; una kill se olvida en un minuto.', 'Después de cada pelea ganada, pregunta: ¿qué cogemos ahora?'],
     mistake: 'Perseguir a un rival medio mapa mientras hay una torre libre.', },
+  { id: 'phases', level: 'base', title: 'Las tres etapas de una partida',
+    idea: 'Una partida no se juega igual al minuto cinco que al treinta: cada etapa tiene un objetivo distinto.',
+    points: ['Fase de líneas: cada uno en su línea, ganando oro y nivel sin morir.', 'Mitad de partida: las líneas se abren, caen torres y se pelea por dragones y Heraldo.', 'Final de partida: una pelea perdida puede acabar la partida; el Barón y los inhibidores mandan.', 'Qué hacer cambia con la etapa: lo que es bueno en una puede ser un error en otra.', 'Más abajo tienes cómo se juega cada etapa en cada línea.'],
+    mistake: 'Jugar al minuto veinte como si siguieras en la fase de líneas.', },
+  { id: 'roles', level: 'base', title: 'Qué hace cada línea',
+    idea: 'Cinco puestos, cinco trabajos: saber qué se espera de ti y de los demás evita la mitad de las discusiones.',
+    points: ['Top: línea aislada; aguanta, empuja y a menudo abre o protege en las peleas.', 'Jungla: farmea los campamentos, ayuda a las líneas y es quien más manda en los objetivos.', 'Mid: línea central; rota rápido y suele ser un mago o un asesino.', 'Tirador: hace el daño sostenido; empieza débil y acaba siendo el que más pega.', 'Support: visión, protección y control; hace mejores a los demás.', 'No hay una línea más importante: gana la que mejor se coordina con las otras.'],
+    mistake: 'Pedirle a tu support que haga de jungla o al revés.', },
   { id: 'gold', level: 'base', title: 'El oro sale sobre todo de los súbditos', check: 'cs10',
     idea: 'Los súbditos y campamentos son el ingreso seguro. Solo cobras el oro si das tú el último golpe.',
     points: ['Ataca cuando al súbdito le queda la vida justa para tu golpe.', 'No ataques sin necesidad: pierdes el ritmo y empujas la oleada.', 'Los súbditos grandes (cañón) valen más: no los dejes escapar.', 'La experiencia la recibes por estar cerca, aunque no des el golpe.'],
@@ -32,6 +44,30 @@ export const LESSONS = [
     idea: 'El oro sin gastar no pelea. Volver en el momento bueno te da objetos sin perder casi nada.',
     points: ['Un buen momento es cuando la oleada llega entera a su torre. Si se va a quedar a medias, el rival puede congelarla: valora si compensa.', 'Vuelve también si no tienes vida o maná para hacer algo útil.', 'Ten en la cabeza qué vas a comprar antes de volver.', 'No vuelvas justo antes de un objetivo: hazlo con tiempo.'],
     mistake: 'Volver con la oleada viniendo hacia tu torre y perderla entera.', },
+  { id: 'dmg', level: 'base', title: 'Daño físico, mágico y resistencias',
+    idea: 'Hay dos tipos de daño y dos tipos de defensa: elegir mal te hace pegar a un muro o dejarte matar por algo que no veías.',
+    points: ['El daño físico lo frena la armadura; el mágico, la resistencia mágica; el daño verdadero no lo frena nada.', 'Un tanque suele ser blando contra el daño que no ha previsto: mira qué tipo de daño hace el rival.', 'Pegar con daño físico a quien acumula armadura es perder oro: cambia de objetivo o de objeto.', 'La vida sin defensa dura poco contra daño alto; la defensa sin vida, contra daño constante.', 'Mira el marcador y los objetos del rival: te dicen qué te va a matar.'],
+    mistake: 'Comprar solo armadura contra un equipo que hace daño mágico.', },
+  { id: 'classes', level: 'base', title: 'Tipos de campeón',
+    idea: 'Conocer el tipo de campeón que tienes delante te dice qué hará en la pelea y cómo atacarlo.',
+    points: ['Tanque: aguanta y abre; poco daño.', 'Luchador: cuerpo a cuerpo, equilibrado entre daño y aguante.', 'Asesino: mucho daño en poco tiempo sobre un solo objetivo, pero frágil.', 'Mago: daño con habilidades, a menudo a distancia o en área.', 'Tirador: daño sostenido con ataques básicos, el más frágil.', 'Apoyo: protege, cura o controla.'],
+    mistake: 'Atacar a un tanque con un asesino y no ver al mago que está detrás.', },
+  { id: 'level', level: 'base', title: 'Niveles y picos de poder',
+    idea: 'No eres igual de fuerte siempre: hay momentos concretos en los que tu campeón es mejor que el rival, y hay que aprovecharlos.',
+    points: ['Cada habilidad nueva y la definitiva cambian lo que puedes hacer: mira cuándo llega la tuya y la suya.', 'El primer objeto completo suele ser un salto de poder: atento a quién lo consigue antes.', 'Subir antes de nivel da una ventaja corta: úsala o la pierdes.', 'Los picos no coinciden con los del rival: ataca en los tuyos y juega seguro en los suyos.', 'Avisa a tu equipo si estás en uno de tus picos: puede aprovecharlo con vosotros.'],
+    mistake: 'Ir a pelear justo cuando el rival acaba de llegar a su pico y tú aún no.', },
+  { id: 'items', level: 'base', title: 'Cómo funciona la tienda',
+    idea: 'Cada vez que vuelves a base tomas una decisión importante: qué comprar con el oro que tienes.',
+    points: ['Los objetos grandes se construyen con piezas más pequeñas: cada pieza ya da algo útil.', 'Compra lo que cambie tu próxima pelea, no solo lo que más oro cueste.', 'Las botas se compran pronto: dan velocidad de movimiento y es un seguro contra casi todo.', 'Ten una pieza barata de reserva si no llegas al objeto grande: es mejor que volver sin gastar.', 'Mira la tienda a menudo: te recomienda y te enseña qué piezas llevan a cada objeto.'],
+    mistake: 'Guardar el oro «para el objeto grande» cuando una pieza ahora te salvaba la vida.', },
+  { id: 'summoners', level: 'base', title: 'Hechizos de invocador',
+    idea: 'Los dos hechizos que llevas sirven para una cosa: salir de una situación o ganarla. Úsalos con intención.',
+    points: ['Destello es el escape y el inicio: casi todo el mundo lo lleva.', 'El segundo depende de tu línea y de lo que necesites: Teletransporte, Curar, Ignición, Barrera, Extenuación.', 'No lo uses por impulso: el rival también cuenta cuándo lo tienes.', 'Cuando lo gastas, el rival lo sabe: aprovecha esa ventana, y evita peleas cuando no lo tengas.', 'Avisa si el rival lo gasta: es información para todo tu equipo.'],
+    mistake: 'Gastar Destello para esquivar una habilidad cuando ibas a vivir de todas formas.', },
+  { id: 'comm', level: 'base', title: 'Pings y comunicación',
+    idea: 'Un ping a tiempo vale más que diez mensajes: no hay tiempo para escribir mientras se pelea.',
+    points: ['Avisa de la desaparición de un rival con el ping de peligro, no con un insulto.', 'Pide ayuda con un ping solo cuando de verdad la necesitas.', 'Di en voz alta lo importante: «Destello gastado», «dragón en un minuto».', 'Los pings de «voy» y «mejor no» ordenan el equipo sin discutir.', 'No culpes: un compañero que se siente señalado juega peor.'],
+    mistake: 'Escribir un párrafo mientras el rival te mata.', },
   { id: 'pool', level: 'base', title: 'Pocos campeones, bien jugados',
     idea: 'Cuantos menos campeones juegues, menos piensas en botones y más en la partida.',
     points: ['Elige dos o tres de tu puesto y repítelos.', 'Que al menos uno sea sencillo y seguro para los días malos.', 'Aprende primero qué hace cada habilidad del rival de línea más frecuente.', 'Cambiar de campeón cada partida frena la mejora.'],
@@ -56,10 +92,18 @@ export const LESSONS = [
     idea: 'Un buen intercambio se elige: cuando tu rival no tiene con qué responder y tú sí.',
     points: ['Entra cuando gaste su habilidad principal.', 'Vigila quién sube antes de nivel: ese momento es suyo.', 'La habilidad definitiva cambia la línea; mira cuándo llega la suya.', 'Si sus súbditos son muchos, te van a pegar durante el intercambio.'],
     mistake: 'Entrar porque sí en medio de una oleada rival grande.', },
+  { id: 'objs', level: 'mid', title: 'Qué da cada objetivo',
+    idea: 'No todos los objetivos valen lo mismo ni cuestan lo mismo: saber qué ganas te dice cuánto arriesgar.',
+    points: ['Torres: abren el mapa y dan oro; las placas dan más oro al principio.', 'Dragones: ventajas permanentes que se acumulan; los primeros ayudan, pero el último puede decidir.', 'Heraldo: ayuda a abrir una torre rápido.', 'Barón: da fuerza a tus súbditos y a tu equipo; es lo que cierra partidas.', 'Inhibidores: tras el primero, tu equipo recibe súbditos más fuertes en esa línea.', 'Si no puedes coger uno, mira cuál puedes cambiar por otro.'],
+    mistake: 'Arriesgar al equipo entero por un objetivo que no compensaba.', },
   { id: 'objprep', level: 'mid', title: 'Preparar un objetivo', check: 'objDeath',
     idea: 'El objetivo se gana en el minuto anterior: llegar antes, vivos, con objetos y con visión.',
     points: ['Vuelve a base con tiempo.', 'Mira las líneas cercanas: empújalas si puedes meterlas en su torre sin peligro.', 'Pon visión en las entradas y quita la suya.', 'Si faltáis gente, cededlo y coged otra cosa.'],
     mistake: 'Llegar uno a uno cuando el rival ya está colocado.', },
+  { id: 'lead', level: 'mid', title: 'Convertir la ventaja en algo',
+    idea: 'Ir por delante no gana: lo que se gana es lo que haces con la ventaja antes de que se enfríe.',
+    points: ['Si has ganado una pelea, coge una torre o un objetivo ahora, no sigas persiguiendo.', 'Usa tu ventaja para presionar donde el rival no pueda responder.', 'Presiona más líneas a la vez: obliga al rival a elegir.', 'No te separes del equipo solo porque vayas bien: la ventaja se pierde en una pelea mal jugada.', 'Si tienes ventaja de oro pero no objetivos, el rival sigue vivo en la partida.'],
+    mistake: 'Ir a por una kill más cuando había una torre libre.', },
   { id: 'fight', level: 'mid', title: 'Jugar la pelea de equipo',
     idea: 'Cada uno tiene un trabajo: abrir, aguantar, proteger o hacer daño. Hacer el de otro suele perder la pelea.',
     points: ['Si haces el daño, pega a quien tengas a tiro sin exponerte.', 'Si proteges, quédate cerca de quien hace el daño.', 'Si abres, entra cuando tu equipo pueda seguirte.', 'Guarda el control para quien quiera saltar sobre tu daño.'],
@@ -89,6 +133,11 @@ export const LESSONS = [
     idea: 'La build habitual es un punto de partida: lo que compres debe responder a quien te está matando o a quien no consigues matar.',
     points: ['Contra curas o escudos grandes, hace falta anticuración en el equipo.', 'Mira quién va fuerte: la resistencia va contra su tipo de daño.', 'Si no llegáis a matar a su frontline, hace falta penetración o daño sostenido.', 'Decídelo al volver a base mirando el marcador.'],
     mistake: 'Comprar la misma lista en todas las partidas.', },
+  { id: 'behind', level: 'adv', title: 'Jugar yendo por detrás',
+    idea: 'Ir perdiendo no es perder: una partida se remonta cuando dejas de dar al rival lo que quiere.',
+    points: ['Evita las peleas abiertas: haz que el rival tenga que acercarse a vosotros.', 'Defiende bajo torre y limpia oleadas: cada súbdito que no entra es tiempo ganado.', 'Busca la pelea cuando uno de los suyos esté solo y tenga ventaja un solo carry.', 'No des un objetivo gratis: si lo van a coger, cambiadlo por otro.', 'Mantén la calma en el chat: el equipo que discute pierde más.'],
+    mistake: 'Pelear cinco contra cinco aún estando por detrás.', },
 ];
+export const LESSONS = [...GENERAL, ...LINE_LESSONS];
 export const lessonById = (id) => LESSONS.find((l) => l.id === id) || null;
 
