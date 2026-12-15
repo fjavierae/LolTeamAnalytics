@@ -1,6 +1,7 @@
 // Vídeos de YouTube de la enciclopedia y de los matchups: tarjetas y reproductor en una ventana de la app.
 import { S, esc, champ } from './core.js';
 import { CHAMP_VIDEOS } from './champvideos.js';
+import { CHAMP_COMBOS } from './champcombos.js';
 
 const card = (id, title, by) => `<div class="fu-vid"><button class="fu-play" data-yt="${esc(id)}" data-ytt="${esc(title)}" title="Ver aquí"><span><img src="https://i.ytimg.com/vi/${esc(id)}/mqdefault.jpg" alt="" loading="lazy"></span><b>${esc(title)}</b><small>${esc(by)}</small></button></div>`;
 const searchLink = (q) => `<a class="btn" href="https://www.youtube.com/results?search_query=${encodeURIComponent(q)}" target="_blank" rel="noreferrer">Buscar más en YouTube</a>`;
@@ -15,9 +16,11 @@ export function ytPlayerHtml(id, title) {
 
 // el vídeo que explica a un campeón
 export function champVideoPanel(key) {
-  const c = champ(key), v = CHAMP_VIDEOS[c.id];
-  const link = `<div class="btns">${searchLink(`${c.name} habilidades league of legends`)}</div>`;
-  return panel('En vídeo', 'Sus habilidades explicadas', v ? `<div class="fu-vids">${card(v[0], v[2], v[1])}</div>${link}` : `<div class="empty sm">Todavía no hay un vídeo elegido para este campeón.</div>${link}`);
+  const c = champ(key), v = CHAMP_VIDEOS[c.id], k = CHAMP_COMBOS[c.id];
+  const link = `<div class="btns">${searchLink(`${c.name} habilidades league of legends`)}${searchLink(`combos ${c.name} league of legends`).replace('Buscar más en YouTube', 'Buscar combos en YouTube')}</div>`;
+  const one = (t, x) => (x ? `<div><h4 class="sub-h">${t}</h4><div class="fu-vids">${card(x[0], x[2], x[1])}</div></div>` : '');
+  const body = v || k ? `<div class="grid g2">${one('Sus habilidades', v)}${one('Combos y mecánicas', k)}</div>${k ? '' : '<p class="hint">No hay un vídeo de combos claro para este campeón: usa el botón para buscarlo.</p>'}${link}` : `<div class="empty sm">Todavía no hay un vídeo elegido para este campeón.</div>${link}`;
+  return panel('En vídeo', 'Sus habilidades y sus combos', body);
 }
 
 // los vídeos del cruce a contra b, si los hay

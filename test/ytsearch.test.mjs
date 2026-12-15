@@ -40,3 +40,11 @@ test('las partidas de domisumReplay valen aunque sean repeticiones, y van primer
   assert.deepEqual(r.map((x) => x.title), [l[1].title, l[3].title, l[0].title]);
   assert.equal(matchupOnly([v('Jinx vs Caitlyn - EUW Master Patch 26.9', 1500, 'otro canal')], 'Jinx', 'Caitlyn').length, 0); // una repetición de otro canal sigue fuera
 });
+
+test('vídeos de combos: forma de la lista y todos son de campeones con vídeo de habilidades', async () => {
+  const { CHAMP_COMBOS } = await import('../renderer/js/champcombos.js');
+  const { CHAMP_VIDEOS } = await import('../renderer/js/champvideos.js');
+  const ids = Object.keys(CHAMP_COMBOS);
+  assert.ok(ids.length > 100);
+  for (const id of ids) { const [yt, by, title] = CHAMP_COMBOS[id]; assert.ok(/^[\w-]{11}$/.test(yt) && by && title, id); assert.ok(CHAMP_VIDEOS[id], id); }
+});
