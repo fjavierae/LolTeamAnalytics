@@ -12,6 +12,7 @@ import { coachImg, COACH_MOODS } from './core.js';
 import { mgAction } from './matchgoals.js';
 import { todayView, todayAction } from './today.js';
 import { fundView, fundAction, playerHtml } from './fundview.js';
+import { masteryView, msAction } from './mastery.js';
 import { ytPlayerHtml } from './videos.js';
 import { decideView, decideAction } from './decisions.js';
 import { watchDraw } from './draw.js';
@@ -63,7 +64,7 @@ let notice = null; // {kind, text}
 const SECTIONS = [
   { id: 'home', label: 'Inicio', icon: 'star', tabs: [['today', 'Hoy']] },
   { id: 'play', label: 'Draft', icon: 'swords', tabs: [['draft', 'Draft en vivo'], ['duel', 'Duelo contra IA'], ['comps', 'Composiciones']] },
-  { id: 'train', label: 'Entrenar', icon: 'target', tabs: [['coach', 'Coach'], ['plan', 'Mi plan'], ['basics', 'Fundamentos'], ['decide', '¿Qué harías?'], ['learn', 'Guía de comps'], ['loldle', 'LoLdle']] },
+  { id: 'train', label: 'Entrenar', icon: 'target', tabs: [['mastery', 'Maestría'], ['coach', 'Coach'], ['plan', 'Mi plan'], ['basics', 'Fundamentos'], ['decide', '¿Qué harías?'], ['learn', 'Guía de comps'], ['loldle', 'LoLdle']] },
   { id: 'games', label: 'Partidas', icon: 'clock', tabs: [['matches', 'Historial'], ['rec', 'Grabaciones'], ['notes', 'Cuaderno']] },
   { id: 'squad', label: 'Equipo', icon: 'users', tabs: [['overview', 'Resumen'], ['players', 'Jugadores'], ['progress', 'Progreso'], ['synergy', 'Sinergias'], ['group', 'Noches y LP'], ['macro', 'Macro'], ['wrapped', `Wrapped ${wrapYear()}`]] },
   { id: 'bible', label: 'Campeones', icon: 'skull', tabs: [['champions', 'Tus campeones'], ['team', 'Tier list'], ['encyc', 'Enciclopedia'], ['meta', 'Meta pro'], ['patches', 'Parches']] },
@@ -73,13 +74,13 @@ const SECTIONS = [
 // qué hay en cada pantalla, en pocas palabras (se lee en el desplegable del menú)
 const MENU_HINT = {
   today: 'Qué aprender o practicar ahora', draft: 'Qué coger y qué banear', duel: 'Practica el draft', comps: 'Alineaciones para vosotros cinco',
-  coach: 'En qué fallas y cómo mejorarlo', plan: 'Tus objetivos y si los cumples', basics: 'Lecciones desde cero', decide: 'Decide en momentos de tus partidas', learn: 'Cómo se juega cada composición', loldle: 'Adivina el campeón del día',
+  mastery: 'Aprende un campeón paso a paso', coach: 'En qué fallas y cómo mejorarlo', plan: 'Tus objetivos y si los cumples', basics: 'Lecciones desde cero', decide: 'Decide en momentos de tus partidas', learn: 'Cómo se juega cada composición', loldle: 'Adivina el campeón del día',
   matches: 'Todas vuestras partidas', rec: 'Vídeos de tus partidas', notes: 'Vuestras notas',
   overview: 'Cómo vais como equipo', players: 'Estadísticas de cada uno', progress: 'Cómo habéis cambiado', synergy: 'Con quién ganáis más', group: 'Rango, horarios y rachas', macro: 'Dragones, barones y torres', wrapped: 'Vuestro año en imágenes',
   champions: 'Cuáles jugar y cuáles evitar', team: 'Comodidad de cada jugador', encyc: 'Habilidades, builds y matchups', meta: 'Lo que juegan los profesionales', patches: 'Buffs y nerfs',
   board: 'Dibuja jugadas y mira wards',
 };
-const NAV_ICON = { loldle: 'star', team: 'users', draft: 'swords', duel: 'target', rec: 'eye', coach: 'user', plan: 'list', notes: 'calendar', decide: 'target', basics: 'star', today: 'star', overview: 'grid', matches: 'clock', players: 'users', progress: 'bars', board: 'map', synergy: 'link', group: 'users', macro: 'tower', meta: 'flame', patches: 'refresh', encyc: 'skull', champions: 'star', learn: 'target', settings: 'sliders' };
+const NAV_ICON = { mastery: 'star', loldle: 'star', team: 'users', draft: 'swords', duel: 'target', rec: 'eye', coach: 'user', plan: 'list', notes: 'calendar', decide: 'target', basics: 'star', today: 'star', overview: 'grid', matches: 'clock', players: 'users', progress: 'bars', board: 'map', synergy: 'link', group: 'users', macro: 'tower', meta: 'flame', patches: 'refresh', encyc: 'skull', champions: 'star', learn: 'target', settings: 'sliders' };
 const sectionOf = (v) => SECTIONS.find((x) => x.tabs.some((t) => t[0] === v)) || SECTIONS[0];
 S.sub = S.sub || {};
 const TITLES = {
@@ -87,6 +88,7 @@ const TITLES = {
   board: ['Mapa estratégico', 'Dibuja jugadas, simula visión y descubre dónde poner wards'], duel: ['Duelo de draft', 'Drafta contra una IA y mira quién saca la mejor composición'],
   progress: ['Progreso', 'Evolución, sesiones y visión'],
   decide: ['¿Qué harías?', 'Momentos de tus partidas: decide antes de ver cómo acabaron'],
+  mastery: ['Maestría', 'El campeón que quieres aprender, nivel a nivel'],
   basics: ['Fundamentos', 'El juego desde abajo, en orden y a tu ritmo'],
   today: ['Hoy', 'Una cosa que aprender o practicar ahora'],
   overview: ['Resumen del equipo', 'Visión global de vuestro premade'], players: ['Jugadores', 'Estadísticas individuales y pool de campeones'],
@@ -198,6 +200,7 @@ export async function render(keep) {
     else if (S.view === 'encyc') html = encycView(() => render(true));
     else if (S.view === 'today') html = S.T ? todayView() : '';
     else if (S.view === 'basics') html = fundView();
+    else if (S.view === 'mastery') html = masteryView(() => render(true));
     else if (S.view === 'decide') html = S.T ? decideView() : '';
     else if (!S.T.games.length) html = '<div class="empty big">No hay partidas con este filtro. Prueba con «Todas» o reduce el mínimo de premade.</div>';
     else html = S.view === 'draft' ? draft() : S.view === 'coach' ? coach() : S.view === 'plan' ? planView() : S.view === 'progress' ? progressView() : S.view === 'group' ? groupView() : S.view === 'matches' ? matchesView() : S.view === 'board' ? boardView() : S.view === 'duel' ? duelView() : S.view === 'meta' ? meta() : V[S.view]();
@@ -420,7 +423,7 @@ function showSearch(q) {
 
 // ---------- eventos ----------
 // todo lo que reacciona a un clic (lo usa también el teclado)
-const CLICKABLE = '[data-view],[data-go],[data-queue],[data-range],[data-min],[data-role],[data-act],[data-toggle],[data-pick],[data-set],[data-clear],[data-use],[data-dock],[data-ck],[data-dui],[data-stage],[data-plan],[data-prog],[data-dload],[data-ddel],[data-match],[data-ml],[data-duel],[data-section],[data-learn],[data-pt],[data-rc],[data-ce],[data-mcp],[data-lm],[data-lo],[data-ld],[data-mm],[data-mvt],[data-cp],[data-tm],[data-nt],[data-gs],[data-wi],[data-wr],[data-today],[data-fu],[data-dc]';
+const CLICKABLE = '[data-ms],[data-view],[data-go],[data-queue],[data-range],[data-min],[data-role],[data-act],[data-toggle],[data-pick],[data-set],[data-clear],[data-use],[data-dock],[data-ck],[data-dui],[data-stage],[data-plan],[data-prog],[data-dload],[data-ddel],[data-match],[data-ml],[data-duel],[data-section],[data-learn],[data-pt],[data-rc],[data-ce],[data-mcp],[data-lm],[data-lo],[data-ld],[data-mm],[data-mvt],[data-cp],[data-tm],[data-nt],[data-gs],[data-wi],[data-wr],[data-today],[data-fu],[data-dc]';
 keyboardSupport(CLICKABLE);
 watchDraw(); // pizarra sobre los vídeos y mapas de repaso
 // al elegir una pantalla en el desplegable, se cierra hasta que se mueve el ratón (si no, se quedaría tapando lo elegido)
@@ -454,6 +457,7 @@ document.addEventListener('click', async (e) => {
   else if (d.learn) { S.learn = { id: d.learn }; render(true); }
   else if (d.pt) { const [k, v] = d.pt.split(':'); if (k === 'retry') { S.pt.started = false; S.pt.error = ''; } else S.pt[k] = v; render(true); }
   else if (d.fu && d.fu.startsWith('play:')) { const m = $('#modal'); m.innerHTML = playerHtml(d.fu.slice(5)); m.classList.add('on'); pickCtx = {}; }
+  else if (d.ms) { msAction(d.ms); render(true); }
   else if (d.fu) { fundAction(d.fu); const here = S.view === 'basics' && /^(done|v|copy)/.test(d.fu); S.view = 'basics'; render(here); }
   else if (d.dc) { decideAction(d.dc); render(d.dc !== 'next'); }
   else if (d.today) { todayAction(d.today); const here = S.view === 'today' && !/^(open|back|start|again|rev|next)/.test(d.today); S.view = 'today'; render(here); }
@@ -643,6 +647,12 @@ function planAction(a) {
   else if (a === 'rend') { S.review = null; render(true); }
 }
 // Al cambiar tipo/jugador en el formulario se recalculan valores por defecto
+// buscador de Maestría: filtra sin repintar para no perder el cursor
+document.addEventListener('input', (e) => {
+  if (e.target.id !== 'msq') return;
+  const q = e.target.value.trim().toLowerCase();
+  document.querySelectorAll('.ms-pick button').forEach((b) => { b.hidden = !b.dataset.name.includes(q); });
+});
 document.addEventListener('input', (e) => {
   if (e.target.id === 'dl-q') { duelInput(e.target.value); return; }
   if (e.target.id === 'gs') { showSearch(e.target.value); return; }

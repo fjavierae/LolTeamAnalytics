@@ -59,7 +59,7 @@ Al pasar el ratón por una sección del menú se despliegan todas sus pantallas:
 |---|---|
 | **Inicio** | **Hoy** (lección, práctica, repaso y misión) |
 | **Draft** (botón grande) | **Draft en vivo** · **Duelo contra IA** · Composiciones |
-| **Entrenar** | Coach · Mi plan · **Fundamentos** · **¿Qué harías?** · Guía de comps · LoLdle |
+| **Entrenar** | Maestría · Coach · Mi plan · **Fundamentos** · **¿Qué harías?** · Guía de comps · LoLdle |
 | **Partidas** | Historial · **Grabaciones** · Cuaderno |
 | **Equipo** | Resumen · Jugadores · Progreso · Sinergias · Noches y LP · Macro · Wrapped |
 | **Campeones** | Tus campeones · Tier list · Enciclopedia · Meta pro · Parches |
@@ -84,6 +84,7 @@ Al pasar el ratón por una sección del menú se despliegan todas sus pantallas:
 - **Mi plan** con objetivos **por partida**: uno o dos pequeños para la próxima (sin morir antes del 10, farmeo a los 10, oro a los 15, pocas muertes en el mid game, no morir antes de un objetivo, estar cerca de dragón/Heraldo/Barón, control wards, visión, participación en kills). Se marcan solos con la línea de tiempo de cada partida, con las últimas marcas y la racha; el coach propone lo que más se falla (con más peso el mid game) y se pueden elegir a mano. La posición de cada jugador se guarda cada minuto solo en las partidas descargadas desde ahora: en las antiguas, las comprobaciones de posición no se miden. Las metas numéricas son referencias propias, no datos de Riot.
 - **Hoy**: una sola cosa cada vez. Seis lecciones cortas sobre fallos que la app sabe medir, con dos preguntas cada una; la práctica se comprueba sola en las 10 partidas siguientes y da un veredicto.
   - **Para volver:** 5 tarjetas al día con repaso espaciado (preguntas y momentos de tus propias partidas), una misión por semana y un nivel por competencia (estudiada, aplicada, consolidada). No puntúa ganar ni jugar mucho.
+- **Maestría**: eliges un campeón para aprenderlo y ves un camino de cinco niveles con misiones medidas en tus partidas, los cruces de línea en órbita (aprendidos, en proceso o sin jugar) y una estimación según las partidas por semana
 - **Fundamentos**: ruta en cuatro bloques (45 lecciones cortas: base, intermedio, avanzado y «Por línea y etapa», con la fase de líneas, la mitad y el final de cada posición; solo cuentan en tu ruta las de tu línea; con esquemas de oleada), cada una con vídeos de YouTube (se ven dentro de la app; con «No me sirve» se apartan y se copia la lista para cambiarlos), botón para marcarla como aprendida y, donde se puede medir, tu dato real.
 - **¿Qué harías?**: momentos de tus partidas (quedarte en línea o moverte; qué hacer con un objetivo en juego). Ves a tu equipo en el mapa, eliges y después aparecen los rivales, lo que hiciste y lo que pasó. No hay respuesta correcta. Usa las posiciones minuto a minuto: Riot no guarda dónde estaban los súbditos.
 - **Pizarra**: encima de las grabaciones, de «¿Qué harías aquí?», del mapa de «¿Qué harías?» y del minimapa de una partida se puede pintar (lápiz, flecha, círculo, colores) para explicar jugadas, y copiar la imagen para pegarla en Discord. En un vídeo, lo pintado se borra al seguir reproduciendo.
