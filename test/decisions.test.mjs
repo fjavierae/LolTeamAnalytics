@@ -56,3 +56,25 @@ test('se elige antes de ver a los rivales y el momento visto no se repite primer
     assert.ok(D.decideView().includes('Todavía no hay momentos'));
   } finally { S.matches = real; }
 });
+
+test('las opciones y el consejo dependen del puesto, la fase y la situación', async () => {
+  const A = await import('../renderer/js/decadvice.js');
+  const base = { role: 'TOP', min: 9, phase: 'early', base: false, kind: 'DRAGON', dist: 9000, mine: 5, theirs: 5, oppDead: false, lane: 0, team: 0, drakes: [0, 0], baronRecently: false };
+  const labels = (r) => r.options.map((o) => o.label).join(' | ');
+  assert.equal(A.advise('obj', base).rec, 'stay');
+  assert.match(labels(A.advise('obj', base)), /teletransporte/);
+  assert.equal(A.advise('obj', { ...base, role: 'JUNGLE' }).rec, 'go');
+  assert.equal(A.advise('obj', { ...base, role: 'JUNGLE', mine: 3 }).rec, 'trade');
+  assert.doesNotMatch(labels(A.advise('lane', { ...base, role: 'UTILITY' })), /oleada/);
+  assert.equal(A.advise('lane', { ...base, oppDead: true }).rec, 'roam');
+  assert.equal(A.advise('fight', { ...base, min: 27, phase: 'late', theirs: 2 }).rec, 'big');
+  assert.equal(A.advise('fight', { ...base, min: 27, phase: 'late', mine: 2 }).rec, 'defend');
+  for (const role of ['TOP', 'JUNGLE', 'MIDDLE', 'BOTTOM', 'UTILITY']) {
+    for (const type of ['lane', 'obj', 'fight']) {
+      for (const over of [{}, { base: true }, { mine: 2 }, { theirs: 2 }, { min: 30, phase: 'late', kind: 'BARON_NASHOR' }]) {
+        const r = A.advise(type, { ...base, role, ...over });
+        assert.ok(r.options.some((o) => o.id === r.rec) && r.why.length, `${role} ${type} ${JSON.stringify(over)}`);
+      }
+    }
+  }
+});

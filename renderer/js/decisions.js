@@ -1,21 +1,15 @@
 // «¿Qué harías?»: un momento de una partida tuya, visto antes de saber cómo acabó. Ves dónde estaba tu equipo, eliges y
-// entonces aparecen los rivales, lo que hiciste y lo que pasó. No hay respuesta «correcta»: son hechos para comparar.
+// entonces aparecen los rivales, qué haría el coach según tu puesto y la situación, lo que hiciste y lo que pasó.
 // Riot no guarda dónde estaban los súbditos ni qué se veía: se usa la posición de cada jugador minuto a minuto.
 import { S, esc, champ, champIcon, mmss, ago } from './core.js';
 import { waveInsights } from './waves.js';
 import { territory, TERR } from './diagnosis.js';
+import { PITS as PIT, OBJ_NAME, PHASE_NAME, phaseOf, context, advise, isDead } from './decadvice.js';
+import { ROLE_NAME } from './core.js';
 
 const MAP = 14820, KEY = 'dec_v1', MATCHES = 30;
-const PIT = { DRAGON: [9866, 4414], ELDER_DRAGON: [9866, 4414], BARON_NASHOR: [5007, 10471], RIFTHERALD: [5007, 10471] };
-const OBJ_NAME = { DRAGON: 'Dragón', ELDER_DRAGON: 'Dragón Anciano', BARON_NASHOR: 'Barón', RIFTHERALD: 'Heraldo' };
-export const OPTIONS = {
-  lane: ['Quedarme en línea y farmear', 'Empujar la oleada y moverme', 'Moverme ya, sin recoger la oleada', 'Volver a base'],
-  obj: ['Ir ya hacia el objetivo', 'Volver a base y luego ir', 'Empujar mi línea y luego ir', 'No ir y coger otra cosa'],
-};
-const PRINCIPLE = {
-  lane: { text: 'Antes de salir de la línea: ¿la oleada está empujada?, ¿hay algo concreto que ganar?, ¿llegas a tiempo? Si alguna respuesta es no, suele salir más a cuenta farmear.', lesson: 'push' },
-  obj: { text: 'Un objetivo se gana en el minuto anterior: llegar antes, con vida y objetos. Si sois menos o no llegas, mejor coger algo al otro lado.', lesson: 'objprep' },
-};
+const LESSON = { lane: 'push', obj: 'objprep', fight: 'objprep' };
+const KIND_NAME = { lane: 'Línea', obj: 'Objetivo', fight: 'Tras la pelea' };
 
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { return {}; } };
 const seenOf = (pi) => load()[pi] || [];
@@ -39,15 +33,27 @@ export function momentsOf(m, pi) {
   const lanes = waveInsights({ frames: tl.pos.map((p, k) => [k * 60, p]), cs: tl.c, roles: P.map((p) => p.pos), teams: P.map((p) => p.teamId), us: m.us, kills: tl.kills, mon: tl.mon || [], bld: tl.bld || [], name: () => '', zone: (x, y) => zone(m, [x, y]), only: i });
   // solo la fase de líneas: más tarde, salir de la línea es lo normal y la pregunta no enseña nada
   for (const w of lanes.filter((q) => q.a != null && q.a <= 20)) {
-    out.push({ id: `${m.id}|lane|${w.a}`, type: 'lane', m, i, at: w.a - 1, until: w.b, w });
+    if (!isDead(m, i, (w.a - 1) * 60)) out.push({ id: `${m.id}|lane|${w.a}`, type: 'lane', m, i, at: w.a - 1, until: w.b, w });
   }
   let last = -999;
   for (const e of tl.mon || []) {
     const [t, team, kind] = e;
     const at = Math.floor(t / 60) - 1;
-    if (!PIT[kind] || t < 360 || at < 1 || at >= tl.pos.length || t - last < 180) continue;
+    if (!PIT[kind] || t < 360 || at < 1 || at >= tl.pos.length || t - last < 180 || isDead(m, i, at * 60)) continue;
     last = t;
     out.push({ id: `${m.id}|obj|${t}`, type: 'obj', m, i, at, until: Math.ceil(t / 60), t, team, kind });
+  }
+  // mitad y final: una pelea acaba de dejar a un equipo con menos gente
+  let prev = -99;
+  for (let at = 14; at < tl.pos.length - 1; at++) {
+    if (at - prev < 4 || isDead(m, i, at * 60)) continue;
+    const recent = tl.kills.filter((k) => k[0] <= at * 60 && k[0] > at * 60 - 45);
+    const diff = recent.reduce((s, k) => s + (P[k[2] - 1] && P[k[2] - 1].teamId === m.us ? -1 : 1), 0);
+    if (Math.abs(diff) < 2) continue;
+    const c = context(m, i, at);
+    if (diff > 0 ? c.mine <= c.theirs : c.theirs <= c.mine) continue;
+    prev = at;
+    out.push({ id: `${m.id}|fight|${at}`, type: 'fight', m, i, at, until: Math.min(at + 2, tl.pos.length - 1) });
   }
   return out;
 }
@@ -57,10 +63,9 @@ export function queue(pi) {
   const ms = S.matches.filter((m) => m.tl && m.tl.pos && me(m, pi) >= 0).sort((a, b) => b.start - a.start).slice(0, MATCHES);
   const all = ms.flatMap((m) => momentsOf(m, pi)), seen = new Set(seenOf(pi));
   const fresh = all.filter((c) => !seen.has(c.id)), list = fresh.length ? fresh : all;
-  const lane = list.filter((c) => c.type === 'lane'), obj = list.filter((c) => c.type === 'obj'), out = [];
-  for (let k = 0; k < Math.max(lane.length, obj.length) && out.length < 20; k++) {
-    if (lane[k]) out.push(lane[k]);
-    if (obj[k]) out.push(obj[k]);
+  const groups = ['lane', 'obj', 'fight'].map((t) => list.filter((c) => c.type === t)), out = [];
+  for (let k = 0; k < Math.max(...groups.map((g) => g.length)) && out.length < 21; k++) {
+    for (const g of groups) if (g[k]) out.push(g[k]);
   }
   return out;
 }
@@ -93,13 +98,14 @@ function mapSvg(c, reveal) {
 }
 
 const sign = (v) => `${v >= 0 ? '+' : '−'}${Math.round(Math.abs(v)).toLocaleString('es-ES')}`;
-function situation(c) {
-  const { m, i, at } = c, tl = m.tl, P = m.participants, row = tl.g && tl.g[at];
-  const out = [`Llevas <b>${tl.c[at][i]}</b> súbditos.`];
-  const opp = P.findIndex((p) => p.teamId !== m.us && p.pos === P[i].pos);
-  if (row && opp >= 0) out.push(`Oro frente a tu rival de puesto: <b>${sign(row[i] - row[opp])}</b>.`);
-  if (row) out.push(`Oro de tu equipo frente al suyo: <b>${sign(row.reduce((s, v, k) => s + (P[k].teamId === m.us ? v : -v), 0))}</b>.`);
-  out.push(c.type === 'obj' ? `Hay un <b>${OBJ_NAME[c.kind]}</b> en juego (marcado en el mapa).` : `Estás en tu línea. Compara dónde está tu equipo.`);
+function situation(c, x) {
+  const { m, i, at } = c, tl = m.tl;
+  const out = [`Juegas de <b>${ROLE_NAME[x.role] || 'tu puesto'}</b> y estás en <b>${zone(m, x.pos)}</b>.`, `Vivos: <b>${x.mine}</b> de los tuyos contra <b>${x.theirs}</b>.`];
+  if (c.type === 'obj') out.push(`<b>${OBJ_NAME[c.kind]}</b> disponible o a punto (marcado en el mapa)${x.dist == null ? '' : `; estás a unos <b>${Math.round(x.dist / 380)} s</b> andando`}.`);
+  if (c.type === 'fight') out.push(x.theirs < x.mine ? 'Acabáis de <b>ganar</b> una pelea.' : 'Acabáis de <b>perder</b> una pelea.');
+  if (tl.g && tl.g[at]) out.push(`Oro frente a tu rival de puesto: <b>${sign(x.lane)}</b> · equipo: <b>${sign(x.team)}</b>.`);
+  if (x.drakes[0] || x.drakes[1]) out.push(`Dragones: <b>${x.drakes[0]}</b> vuestros, <b>${x.drakes[1]}</b> suyos.`);
+  if (x.role !== 'UTILITY' && c.type === 'lane') out.push(`Llevas <b>${tl.c[at][i]}</b> súbditos.`);
   return out;
 }
 
@@ -124,6 +130,7 @@ function whatYouDid(c) {
     const w = c.w;
     return `Saliste de tu línea del minuto ${w.a - 1} al ${w.b} (${esc(w.where === 'una línea' ? 'hacia otra línea' : `hacia ${w.where}`)}) y dejaste de farmear unos <b>${w.lost}</b> súbditos. ${w.got ? 'Hubo kill tuya u objetivo de tu equipo en ese rato.' : 'No hubo kill tuya ni objetivo de tu equipo en ese rato.'}`;
   }
+  if (c.type === 'fight') return `Dos minutos después estabas en ${esc(zone(m, (tl.pos[c.until] || [])[i]))}.`;
   const k = Math.min(Math.round(c.t / 60), tl.pos.length - 1), p = tl.pos[k][i], far = p ? Math.hypot(p[0] - PIT[c.kind][0], p[1] - PIT[c.kind][1]) : null;
   const where = far == null ? '' : far < 3500 ? 'estabas junto al foso' : `estabas en ${zone(m, p)}, lejos del foso`;
   return `${c.team === m.us ? 'Se lo llevó <b>tu equipo</b>' : 'Se lo llevó <b>el rival</b>'} a las ${mmss(c.t)}. Sobre ese momento ${esc(where)}.`;
@@ -139,12 +146,13 @@ export function decideView() {
   }
   if (!c) return '<div class="td"><section class="panel td-main"><h2>No quedan momentos</h2><button class="btn primary" data-dc="again">Volver a empezar</button></section></div>';
   const done = D.pick != null, champId = c.m.participants[c.i].championId;
-  const opts = OPTIONS[c.type].map((o, k) => `<button class="${done && k === D.pick ? 'ok' : ''}" data-dc="pick:${k}" ${done ? 'disabled' : ''}>${esc(o)}</button>`).join('');
-  const reveal = done ? `<p class="td-bad"><b>Lo que hiciste:</b> ${whatYouDid(c)}</p>${outcome(c).map((t) => `<p>${t}</p>`).join('')}
+  const x = context(c.m, c.i, c.at, c.kind), a = advise(c.type, x), mine = done ? a.options[D.pick] : null;
+  const opts = a.options.map((o, k) => `<button class="${done && o.id === a.rec ? 'ok' : done && k === D.pick ? 'no' : ''}" data-dc="pick:${k}" ${done ? 'disabled' : ''}>${esc(o.label)}</button>`).join('');
+  const reveal = done ? `<div class="fu-you"><small>${mine && mine.id === a.rec ? 'Coincidimos' : 'Yo habría hecho otra cosa'}</small><h4>${esc(a.options.find((o) => o.id === a.rec).label)}</h4>${a.why.map((t) => `<p>${esc(t)}</p>`).join('')}<p class="hint">Es un criterio general: no sé cómo estaban las oleadas, los hechizos ni la visión.</p><button class="btn" data-fu="open:${LESSON[c.type]}">Ver la lección</button></div>
+    <p class="td-bad"><b>Lo que hiciste:</b> ${whatYouDid(c)}</p>${outcome(c).map((t) => `<p>${t}</p>`).join('')}
     <p class="hint">La línea amarilla es por donde te moviste, y ahora se ven los rivales (en la partida no necesariamente los veías).</p>
-    <div class="fu-you"><small>Para decidir la próxima vez</small><p>${PRINCIPLE[c.type].text}</p><button class="btn" data-fu="open:${PRINCIPLE[c.type].lesson}">Ver la lección</button></div>
     <div class="btns"><button class="btn primary" data-dc="next">Siguiente momento</button><button class="btn" data-match="${c.m.id}">Analizar la partida</button></div>` : '';
-  return `<div class="td dc"><section class="panel td-main"><small class="td-kick">${c.type === 'lane' ? 'Línea' : 'Objetivo'} · momento ${D.i + 1} de ${D.queue.length}</small>
+  return `<div class="td dc"><section class="panel td-main"><small class="td-kick">${KIND_NAME[c.type]} · ${PHASE_NAME[phaseOf(c.at)]} · momento ${D.i + 1} de ${D.queue.length}</small>
     <h2>Minuto ${c.at} con ${esc(champ(champId).name)}</h2><p class="dim">${ago(c.m.start)} · todavía no sabes cómo acabó</p>
-    <div class="dc-grid"><div data-draw="dec:${esc(c.id)}">${mapSvg(c, done)}</div><div><ul>${situation(c).map((t) => `<li>${t}</li>`).join('')}</ul><h4>¿Qué harías?</h4><div class="td-opts">${opts}</div></div></div>${reveal}</section></div>`;
+    <div class="dc-grid"><div data-draw="dec:${esc(c.id)}">${mapSvg(c, done)}</div><div><ul>${situation(c, x).map((t) => `<li>${t}</li>`).join('')}</ul><h4>¿Qué harías?</h4><div class="td-opts">${opts}</div></div></div>${reveal}</section></div>`;
 }
