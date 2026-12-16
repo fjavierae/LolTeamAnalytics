@@ -3,13 +3,59 @@
 import { S, ROLES } from './core.js';
 
 export const TRAITS = [
-  { id: 'kp', label: 'Presencia', name: 'El que está en todas', up: 'Apareces en más peleas que tus compañeros: tu equipo juega mejor cuando tú inicias el movimiento.', down: 'llegar a las peleas', get: (p) => p.kp },
-  { id: 'dmg', label: 'Daño', name: 'El carry de daño', up: 'Eres quien más pesa en el daño: en las peleas tu trabajo es seguir vivo y seguir pegando.', down: 'hacer daño en las peleas', get: (p) => p.dsh },
-  { id: 'eco', label: 'Economía', name: 'El que se hace fuerte', up: 'Sacas más oro que nadie frente a tu rival: el equipo puede contar contigo para el medio juego.', down: 'sacar oro', get: (p) => p.gold },
-  { id: 'live', label: 'Aguante', name: 'El ancla', up: 'Regalas menos que nadie: eres quien sostiene la partida cuando las cosas se tuercen.', down: 'morir menos', get: (p) => p.d, inv: true },
-  { id: 'vis', label: 'Visión', name: 'Los ojos del equipo', up: 'Nadie mira el mapa como tú: eres quien debe mandar en los objetivos.', down: 'dar visión', get: (p) => p.vis },
-  { id: 'obj', label: 'Objetivos', name: 'El de los objetivos', up: 'Pegas a torres y monstruos más que nadie: convierte cada pelea ganada en algo del mapa.', down: 'pegar a torres y objetivos', get: (p) => p.obj },
+  { id: 'kp', label: 'Presencia', down: 'llegar a las peleas', get: (p) => p.kp },
+  { id: 'dmg', label: 'Daño', down: 'hacer daño en las peleas', get: (p) => p.dsh },
+  { id: 'eco', label: 'Economía', down: 'sacar oro', get: (p) => p.gold },
+  { id: 'live', label: 'Aguante', down: 'morir menos', get: (p) => p.d, inv: true },
+  { id: 'vis', label: 'Visión', down: 'dar visión', get: (p) => p.vis },
+  { id: 'obj', label: 'Objetivos', down: 'pegar a torres y objetivos', get: (p) => p.obj },
 ];
+// el título sale del puesto y de en qué destacas: [título, por qué]
+export const TITLES = {
+  TOP: {
+    kp: ['El Heraldo de guerra', 'Dejas tu línea para aparecer donde se pelea: tu equipo juega con uno más antes que el rival.'],
+    dmg: ['El Verdugo de la grieta', 'Desde arriba pegas como un carry: cuando entras de lado, alguien no sale vivo.'],
+    eco: ['El Señor feudal', 'Haces de tu línea tu reino y llegas al medio juego más rico que quien tienes enfrente.'],
+    live: ['La Muralla', 'Cuesta un mundo tirarte: aguantas tu lado solo y el equipo puede jugar en el otro.'],
+    vis: ['El Vigía del norte', 'Desde tu rincón del mapa lo ves venir todo: a tu equipo no le pillan por arriba.'],
+    obj: ['El Rompemurallas', 'Las torres se te caen: con la línea empujada obligas al rival a venir a por ti.'],
+  },
+  JUNGLE: {
+    kp: ['La Sombra omnipresente', 'Hay pelea y estás: ninguna línea de tu equipo juega sola.'],
+    dmg: ['El Depredador', 'No solo preparas la jugada, la terminas: tus entradas se llevan vidas.'],
+    eco: ['El Rey de los campamentos', 'Tu jungla queda limpia y llegas a los objetivos con más nivel y más oro.'],
+    live: ['El Fantasma', 'Entras, haces lo tuyo y sales: el rival casi nunca consigue cazarte.'],
+    vis: ['El Ojo que todo lo ve', 'Sabes dónde está el jungla rival antes que nadie y el equipo lo nota.'],
+    obj: ['El Cazadragones', 'Dragones, barón y torres: conviertes el mapa en ventaja.'],
+  },
+  MIDDLE: {
+    kp: ['El Corazón del equipo', 'Todo pasa por tu línea: sales de ella y la partida se mueve contigo.'],
+    dmg: ['El Archimago', 'El centro es tuyo y el daño también: tus combos deciden las peleas.'],
+    eco: ['El Acaparador', 'No se te escapa un súbdito: sales de la línea con los objetos antes que tu rival.'],
+    live: ['El Intocable', 'Juegas el centro sin regalarlo: te buscan y no te encuentran.'],
+    vis: ['El Estratega', 'Iluminas los dos lados del mapa y eliges dónde se pelea.'],
+    obj: ['El Asediador', 'Cada respiro de tu línea acaba en daño a torre o a monstruo.'],
+  },
+  BOTTOM: {
+    kp: ['El Pistolero inquieto', 'No esperas a que la pelea venga: vas a ella y eso un tirador no suele hacerlo.'],
+    dmg: ['La Máquina de matar', 'El daño de tu equipo eres tú: si sigues en pie, la pelea se gana.'],
+    eco: ['El Magnate', 'Oro, objetos y más oro: eres la inversión que más renta del equipo.'],
+    live: ['El Superviviente', 'Mueres menos que tu rival, y un tirador vivo vale por dos.'],
+    vis: ['El Francotirador paciente', 'Miras antes de avanzar: casi nunca entras a ciegas.'],
+    obj: ['El Demoledor', 'Con ventana libre, la torre desaparece: cierras las partidas.'],
+  },
+  UTILITY: {
+    kp: ['El Ángel de la guarda', 'Donde hay un compañero en apuros estás tú.'],
+    dmg: ['El Apoyo que muerde', 'Pegas más de lo que se le pide a un apoyo: tu línea se gana sola.'],
+    eco: ['El Apoyo de lujo', 'Sacas oro sin tener súbditos: llegas con objetos que el rival aún no tiene.'],
+    live: ['El Escudo eterno', 'Proteges sin caer: tu tirador te tiene siempre al lado.'],
+    vis: ['El Faro de la grieta', 'Donde tú pasas se enciende el mapa: los objetivos se juegan con luz.'],
+    obj: ['El Capitán de asedio', 'Empujas al equipo hacia las torres y los monstruos en cuanto se puede.'],
+  },
+};
+// apodo por tu segundo punto fuerte (solo si también estás por encima de la media del equipo)
+export const EPITHETS = { kp: 'siempre presente', dmg: 'de pegada brutal', eco: 'de bolsillos llenos', live: 'duro de matar', vis: 'con ojos en la nuca', obj: 'azote de torres' };
+
 // lo que el equipo pide a cada puesto
 export const DUTY = {
   TOP: 'Aguanta tu lado, gasta bien el teletransporte y entra en la pelea por donde molestes.',
@@ -46,7 +92,8 @@ export function teamProfiles() {
   for (const { pi, r } of list) {
     const score = r.map((v, i) => v - mean[i]);
     const order = score.map((_, i) => i).sort((a, b) => score[b] - score[a]);
-    out[pi] = { values: r, score, best: order[0], worst: order[order.length - 1] };
+    const [best, second] = order, role = S.profiles[pi].role, [title, why] = TITLES[role][TRAITS[best].id];
+    out[pi] = { values: r, score, best, worst: order[order.length - 1], title, why, epithet: score[second] > 0 ? EPITHETS[TRAITS[second].id] : '' };
   }
   return out;
 }

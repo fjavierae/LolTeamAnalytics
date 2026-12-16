@@ -11,8 +11,11 @@ test('perfil en el equipo: cada jugador tiene un rasgo fuerte y uno flojo, medid
   assert.equal(Object.keys(all).length, 5);
   for (const pr of Object.values(all)) {
     assert.notEqual(pr.best, pr.worst);
+    assert.ok(pr.title && pr.why);
     assert.ok(pr.score[pr.best] >= pr.score[pr.worst]);
   }
+  assert.equal(new Set(Object.values(all).map((p) => p.title)).size, 5);
+  for (const t of Object.values(P.TITLES)) assert.deepEqual(Object.keys(t), P.TRAITS.map((x) => x.id));
   P.TRAITS.forEach((_, i) => assert.ok(Math.abs(Object.values(all).reduce((s, p) => s + p.score[i], 0)) < 1e-9));
 });
 

@@ -3402,6 +3402,7 @@ body.v-today #top, body.v-today #top:not(:empty) { background: none; min-height:
 .lb-home { font-size: 12.5px; color: var(--gold2); }
 .lb-who h3 { margin: 4px 0 6px; font: 700 26px var(--disp); color: var(--gold2); }
 .lb-who p { margin: 0 0 8px; }
+.lb-who h3 small { display: block; font: italic 500 15px var(--body); color: var(--teal); }
 .lb-duty { font-size: 13px; color: var(--mut); } .lb-duty b { color: var(--text); }
 .lb-stats { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 30px; margin: 18px 0 12px; }
 .lb-stats b { display: block; font: 800 30px var(--disp); color: #fff; }

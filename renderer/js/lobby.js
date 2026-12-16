@@ -32,14 +32,14 @@ function me(pi, all, s, home) {
   const p = S.profiles[pi], r = rankOf(p), pr = all[pi];
   const art = s.top.map((c) => `<span style="--art:url('${splash(c.id, 'loading')}')"><em>${esc(champ(c.id).name)}<small>${c.g} ${c.g === 1 ? 'partida' : 'partidas'} · ${pct(c.w / c.g)}</small></em></span>`).join('');
   const stat = (v, l) => `<div><b>${v}</b><small>${l}</small></div>`;
-  const best = pr && TRAITS[pr.best], worst = pr && TRAITS[pr.worst];
+  const worst = pr && TRAITS[pr.worst];
   return `<section class="lb-me">
     <div class="lb-art">${art}</div>
     <div class="lb-who">
       <p class="lb-role">${p.role ? `<img src="${roleIconUrl(p.role)}" alt="">` : ''}${ROLE_NAME[p.role] || 'Sin puesto'} del equipo</p>
       <h2>${esc(pname(pi))}</h2>
       ${home ? `<p class="lb-home">De ${esc(home.name)} · ${home.g} de tus ${s.g} partidas son con campeones de allí</p>` : ''}
-      ${pr ? `<h3>${best.name}</h3><p>${best.up}</p>` : '<p>Faltan partidas con el equipo para definir tu perfil.</p>'}
+      ${pr ? `<h3>${pr.title}${pr.epithet ? `<small>${pr.epithet}</small>` : ''}</h3><p>${pr.why}</p>` : '<p>Faltan partidas con el equipo para definir tu perfil.</p>'}
       ${DUTY[p.role] ? `<p class="lb-duty"><b>Lo que te toca:</b> ${DUTY[p.role]}</p>` : ''}
       ${pr ? `<p class="lb-duty"><b>Tu hueco:</b> ${worst.down}.</p>` : ''}
       <div class="lb-stats">${r ? stat(`<img src="${rankEmblem(r.tier)}" alt="">`, esc(rankLabel(r))) : ''}${stat(pct(s.wr), 'victorias')}${stat(f1(s.kda), 'KDA')}${stat(pct(s.kp), 'participación')}${stat(s.g, 'partidas')}</div>
@@ -51,7 +51,7 @@ function me(pi, all, s, home) {
 
 // el reparto de papeles: cada uno con su puesto y su rasgo más marcado
 function squad(mePi, all) {
-  return `<div class="lb-squad">${roleOrder().map((i) => `<button data-go="player:${i}" class="${i === mePi ? 'me' : ''}">${pimg(i)}<b>${esc(pname(i))}</b><small>${ROLE_NAME[S.profiles[i].role] || ''}</small><em>${all[i] ? TRAITS[all[i].best].name : ''}</em></button>`).join('')}</div>`;
+  return `<div class="lb-squad">${roleOrder().map((i) => `<button data-go="player:${i}" class="${i === mePi ? 'me' : ''}">${pimg(i)}<b>${esc(pname(i))}</b><small>${ROLE_NAME[S.profiles[i].role] || ''}</small><em>${all[i] ? all[i].title : ''}</em></button>`).join('')}</div>`;
 }
 
 export function lobbyHtml(pi, { main, steps, rest }) {
