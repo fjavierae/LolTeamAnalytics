@@ -17,6 +17,23 @@ const SPOT = {
 };
 export const MAP_IMG = 'assets/map_real.jpg';
 
+// sitios para las situaciones (tu base abajo a la izquierda)
+export const PLACES = {
+  base: [14, 86], top: [10, 30], toplow: [28, 46], mid: [44, 56], midtower: [62, 38], bot: [62, 91],
+  drake: [67, 70], baron: [34, 30], herald: [34, 30],
+};
+const OBJ = { drake: 'Dragón', baron: 'Barón', herald: 'Heraldo', midtower: 'Torre' };
+
+// mapa de una situación: dónde estás tú y qué está en juego
+export function caseMap({ me, obj }, size = 150) {
+  const [x, y] = PLACES[me], o = PLACES[obj];
+  const pin = (px, py, cls, text) => `<circle cx="${px}" cy="${py}" r="5" class="${cls}"/><text x="${px}" y="${py - 8}" class="tag">${text}</text>`;
+  return `<svg class="fu-map fu-cmap" viewBox="0 0 100 100" width="${size}" height="${size}" role="img" aria-label="Mapa de la situación">
+    <image href="${MAP_IMG}" x="0" y="0" width="100" height="100"/><rect width="100" height="100" class="dim"/>
+    ${o ? pin(o[0], o[1], 'obj', OBJ[obj]) : ''}${pin(x, y, 'me', 'Tú')}
+  </svg>`;
+}
+
 export function riftMap(role, phase, size = 220) {
   const jg = role === 'JUNGLE', lane = LANES[role], spot = (SPOT[role] || {})[phase];
   return `<svg class="fu-map" viewBox="0 0 100 100" width="${size}" height="${size}" role="img" aria-label="Mapa de la Grieta con la línea resaltada">

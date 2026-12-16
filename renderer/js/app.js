@@ -459,7 +459,7 @@ document.addEventListener('click', async (e) => {
   else if (d.pt) { const [k, v] = d.pt.split(':'); if (k === 'retry') { S.pt.started = false; S.pt.error = ''; } else S.pt[k] = v; render(true); }
   else if (d.fu && d.fu.startsWith('play:')) { const m = $('#modal'); m.innerHTML = playerHtml(d.fu.slice(5)); m.classList.add('on'); pickCtx = {}; }
   else if (d.ms) { msAction(d.ms); render(true); }
-  else if (d.fu) { fundAction(d.fu); const here = S.view === 'basics' && /^(done|v|copy)/.test(d.fu); S.view = 'basics'; render(here); }
+  else if (d.fu) { fundAction(d.fu); const here = S.view === 'basics' && /^(done|v|copy|ans|retry)/.test(d.fu); S.view = 'basics'; render(here); }
   else if (d.dc) { decideAction(d.dc); render(d.dc !== 'next'); }
   else if (d.today) { todayAction(d.today); const here = S.view === 'today' && !/^(open|back|start|again|rev|next)/.test(d.today); S.view = 'today'; render(here); }
   else if (d.view) { S.view = d.view; render(); }

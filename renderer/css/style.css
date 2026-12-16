@@ -3446,3 +3446,13 @@ body.v-today #top, body.v-today #top:not(:empty) { background: none; min-height:
 @media (max-width: 900px) { .lb-squad { grid-template-columns: repeat(3, 1fr); } .lb-me { grid-template-columns: 1fr; } .lb-art { grid-row: auto; min-height: 340px; } .lb-mascot { height: 240px; } }
 .ms { width: 100%; }
 .td.fu { width: 100%; }
+
+.fu-h small { font: 600 12px var(--body); color: var(--mut); margin-left: 8px; }
+.fu-case { padding: 16px 0; border-bottom: 1px solid var(--hair); }
+.fu-case.map { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 20px; align-items: start; }
+.fu-case .td-opts { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 10px; }
+.fu-case .td-opts button { text-align: left; }
+.fu-why { margin-top: 8px; }
+.fu-cmap .me { fill: #0ac8b9; stroke: #fff; stroke-width: 1.2; } .fu-cmap .obj { fill: #c8aa6e; stroke: #000; stroke-width: 1; }
+.fu-cmap .tag { font: 700 7px var(--body); fill: #fff; text-anchor: middle; paint-order: stroke; stroke: #000; stroke-width: 2; }
+@media (max-width: 700px) { .fu-case.map { grid-template-columns: 1fr; } }

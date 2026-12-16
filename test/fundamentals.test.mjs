@@ -68,3 +68,28 @@ test('vídeos que no sirven: se marcan y salen en la lista para cambiarlos', () 
   F.fundAction('v:ok:' + id);
   assert.equal(F.badVideos(), '');
 });
+
+test('cada lección tiene sus situaciones y al acertarlas todas queda aprendida', async () => {
+  const { CASES } = await import('../renderer/js/fundcases.js');
+  const { PLACES } = await import('../renderer/js/fundmap.js');
+  assert.deepEqual(Object.keys(CASES).sort(), LESSONS.map((l) => l.id).sort());
+  for (const [id, list] of Object.entries(CASES)) {
+    assert.equal(list.length, 2, id);
+    for (const q of list) {
+      assert.ok(q.q && q.opts.length === 3 && q.opts.every((o) => o.text && o.why), id);
+      if (q.map) assert.ok(PLACES[q.map.me] && (!q.map.obj || PLACES[q.map.obj]), id);
+    }
+  }
+  localStorage.clear();
+  S.me = 0; S.fu = null;
+  F.fundAction('open:recall');
+  F.fundAction('ans:0:1');
+  let html = F.fundView();
+  assert.ok(html.includes('No es la mejor') && html.includes('fu-cmap') && !/undefined|NaN/.test(html));
+  F.fundAction('ans:0:0');
+  assert.equal(F.fundState().passed.recall, undefined);
+  F.fundAction('ans:1:0');
+  assert.ok(F.fundState().passed.recall);
+  html = F.fundView();
+  assert.ok(html.includes('2 de 2'));
+});
