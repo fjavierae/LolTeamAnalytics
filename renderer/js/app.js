@@ -215,6 +215,7 @@ export async function render(keep) {
   el.classList.remove('in'); if (!keep) { void el.offsetWidth; el.classList.add('in'); }
   document.body.classList.toggle('v-board', S.view === 'board');
   document.body.classList.toggle('v-home', S.view === 'overview');
+  document.body.classList.toggle('v-today', S.view === 'today');
   if (S.view === 'board') initBoard();
   mountCharts(el);
   if (!keep) countUp(el);

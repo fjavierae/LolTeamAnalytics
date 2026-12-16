@@ -1,10 +1,11 @@
 // Pantalla «Hoy»: una sola cosa que hacer. Ciclo lección → 2 preguntas → practicar 10 partidas → veredicto.
 // La práctica se mide con las comprobaciones de matchgoals.js, así que no hay que apuntar nada a mano.
-import { S, esc, pct, ago, mmss, cimg, pname } from './core.js';
+import { S, esc, pct, ago, mmss, cimg } from './core.js';
 import { HABIT_LESSONS, habitLesson } from './lessons.js';
 import { gameResults, appliesTo, checkOf, goalText, chosen, toggleGoal } from './matchgoals.js';
 import { playerHabits } from './diagnosis.js';
 import { nextLesson } from './fundview.js';
+import { lobbyHtml } from './lobby.js';
 import { reviewCandidates, getState as reviewState } from './review.js';
 import { session, grade, finishSession, cardsPanel, sessionView, missionPanel, level, LEVELS } from './learnloop.js';
 
@@ -171,7 +172,7 @@ function sideCards(pi) {
     const why = rev.reasons[0];
     out.push(`<section class="panel td-side"><small class="td-kick">Para repasar · ${ago(rev.m.start)}</small><p>Mira desde el <b>${mmss(Math.max(0, why.t - 45))}</b>: ${esc(why.text)}</p><button class="btn" data-match="${rev.m.id}">Analizar partida</button></section>`);
   }
-  return out.length ? `<div class="grid g2">${out.join('')}</div>` : '';
+  return out;
 }
 
 function basicsCard() {
@@ -195,5 +196,5 @@ export function todayView() {
   if (S.td.rev) return `<div class="td">${sessionView(S.td.rev)}</div>`;
   const l = S.td.open && habitLesson(S.td.open);
   if (l) return `<div class="td">${lessonView(l, pi)}</div>`;
-  return `<div class="td"><p class="hint">${esc(pname(pi))}, una sola cosa cada vez.</p>${mainCard(pi)}<div class="grid g2">${cardsPanel(pi, (id) => !!lessonState(pi, id))}${missionPanel(pi, () => missionPick(pi))}</div>${sideCards(pi)}${basicsCard()}${lessonList(pi)}</div>`;
+  return lobbyHtml(pi, { main: mainCard(pi), steps: [cardsPanel(pi, (id) => !!lessonState(pi, id)), missionPanel(pi, () => missionPick(pi)), ...sideCards(pi), basicsCard()], rest: lessonList(pi) });
 }
