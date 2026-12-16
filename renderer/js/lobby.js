@@ -1,21 +1,12 @@
-// Portada de Inicio: el arte de tu campeón, lo que toca hoy encima, tu reto de Maestría, el recorrido del día y los cinco del equipo.
-import { S, ROLE_NAME, esc, champ, cimg, pimg, pname, splash, rankOf, rankLabel, rankEmblem, roleOrder } from './core.js';
-import { hotPick } from './command.js';
+// Portada de Inicio sobre el paisaje de tu región de Runaterra (la de los campeones que más juegas): el coach en grande con lo que toca hoy, después tú con tus
+// campeones de fondo, tu perfil y tu puesto en el equipo y unos pocos datos. El resto queda debajo.
+import { S, ROLE_NAME, esc, pct, f1, champ, cimg, pimg, pname, splash, coachImg, rankOf, rankLabel, rankEmblem, roleIconUrl, roleOrder } from './core.js';
+import { TRAITS, DUTY, teamProfiles, playerStats } from './profile.js';
+import { homeRegion } from './regions.js';
 import { msState, champGames, rivals, buildPlan } from './mastery.js';
 
 const mineOf = (pi) => S.matches.filter((m) => m.members && m.members.some((x) => x.pi === pi)).sort((a, b) => b.start - a.start);
 const form = (list, n) => list.slice(0, n).reverse().map((m) => `<i class="${m.win ? 'w' : 'l'}" title="${m.win ? 'Victoria' : 'Derrota'}"></i>`).join('');
-
-// el campeón de la portada: el que estás aprendiendo; si no, el que mejor te va; si no, el que más juegas
-export function lobbyChamp(pi) {
-  const k = msState().champ;
-  if (k && S.champs[k]) return k;
-  const hot = hotPick(S.matches, pi, S.profiles[pi].role);
-  if (hot) return hot.id;
-  const n = new Map();
-  for (const m of mineOf(pi)) { const c = m.members.find((x) => x.pi === pi).p.championId; n.set(c, (n.get(c) || 0) + 1); }
-  return [...n].sort((a, b) => b[1] - a[1])[0]?.[0] || null;
-}
 
 // tu reto: anillo de avance del nivel actual, o la invitación a elegir campeón
 function challenge(pi) {
@@ -29,21 +20,52 @@ function challenge(pi) {
     <span><small>Aprendiendo a ${esc(champ(key).name)} · nivel ${plan.current + 1} de 5</small><b>${esc(l.name)}</b><em>${todo ? `${esc(todo.label)}: ${todo.have} de ${todo.need}` : 'Camino completado'}</em></span></button>`;
 }
 
-function squad(me) {
-  return `<div class="lb-squad">${roleOrder().map((i) => `<button data-go="player:${i}" class="${i === me ? 'me' : ''}">${pimg(i)}<b>${esc(pname(i))}</b><small>${ROLE_NAME[S.profiles[i].role] || ''}</small><span class="lb-form">${form(mineOf(i), 5)}</span></button>`).join('')}</div>`;
+// en qué destaca cada rasgo frente a la media del equipo: barra hacia la derecha (más) o la izquierda (menos)
+function bars(pr) {
+  return `<div class="lb-bars">${TRAITS.map((t, i) => {
+    const v = pr.score[i], w = Math.min(50, Math.abs(v) * 100);
+    return `<div class="lb-bar${i === pr.best ? ' best' : ''}" title="Frente a tu rival de línea: ${pct(pr.values[i])}"><span>${t.label}</span><i><u class="${v >= 0 ? 'up' : 'dn'}" style="width:${w.toFixed(1)}%"></u></i></div>`;
+  }).join('')}</div>`;
+}
+
+function me(pi, all, s, home) {
+  const p = S.profiles[pi], r = rankOf(p), pr = all[pi];
+  const art = s.top.map((c) => `<span style="--art:url('${splash(c.id, 'loading')}')"><em>${esc(champ(c.id).name)}<small>${c.g} ${c.g === 1 ? 'partida' : 'partidas'} · ${pct(c.w / c.g)}</small></em></span>`).join('');
+  const stat = (v, l) => `<div><b>${v}</b><small>${l}</small></div>`;
+  const best = pr && TRAITS[pr.best], worst = pr && TRAITS[pr.worst];
+  return `<section class="lb-me">
+    <div class="lb-art">${art}</div>
+    <div class="lb-who">
+      <p class="lb-role">${p.role ? `<img src="${roleIconUrl(p.role)}" alt="">` : ''}${ROLE_NAME[p.role] || 'Sin puesto'} del equipo</p>
+      <h2>${esc(pname(pi))}</h2>
+      ${home ? `<p class="lb-home">De ${esc(home.name)} · ${home.g} de tus ${s.g} partidas son con campeones de allí</p>` : ''}
+      ${pr ? `<h3>${best.name}</h3><p>${best.up}</p>` : '<p>Faltan partidas con el equipo para definir tu perfil.</p>'}
+      ${DUTY[p.role] ? `<p class="lb-duty"><b>Lo que te toca:</b> ${DUTY[p.role]}</p>` : ''}
+      ${pr ? `<p class="lb-duty"><b>Tu hueco:</b> ${worst.down}.</p>` : ''}
+      <div class="lb-stats">${r ? stat(`<img src="${rankEmblem(r.tier)}" alt="">`, esc(rankLabel(r))) : ''}${stat(pct(s.wr), 'victorias')}${stat(f1(s.kda), 'KDA')}${stat(pct(s.kp), 'participación')}${stat(s.g, 'partidas')}</div>
+      <span class="lb-form">${form(mineOf(pi), 10)}</span>
+    </div>
+    ${pr ? `<div class="lb-cmp"><small>Comparado con tus compañeros</small>${bars(pr)}</div>` : ''}
+  </section>`;
+}
+
+// el reparto de papeles: cada uno con su puesto y su rasgo más marcado
+function squad(mePi, all) {
+  return `<div class="lb-squad">${roleOrder().map((i) => `<button data-go="player:${i}" class="${i === mePi ? 'me' : ''}">${pimg(i)}<b>${esc(pname(i))}</b><small>${ROLE_NAME[S.profiles[i].role] || ''}</small><em>${all[i] ? TRAITS[all[i].best].name : ''}</em></button>`).join('')}</div>`;
 }
 
 export function lobbyHtml(pi, { main, steps, rest }) {
-  const p = S.profiles[pi], r = rankOf(p), art = lobbyChamp(pi), games = mineOf(pi);
-  return `<div class="lb">
-    <section class="lb-hero"${art ? ` style="--art:url('${splash(art)}')"` : ''}>
-      <div class="lb-id">${r ? `<img src="${rankEmblem(r.tier)}" alt="">` : ''}<div><h2>${esc(pname(pi))}</h2><p>${ROLE_NAME[p.role] || ''}${r ? ` · ${esc(rankLabel(r))}` : ''}</p><span class="lb-form">${form(games, 10)}</span></div></div>
-      <div class="lb-main">${main}</div>
-      <div class="lb-cta"><button class="lb-play" data-view="draft">Ir al draft</button></div>
+  const all = teamProfiles(), s = playerStats(pi);
+  const home = homeRegion(s.all.map((c) => ({ id: champ(c.id).id, g: c.g })));
+  return `<div class="lb"${home ? ` style="--land:url('${home.art}?w=1920')"` : ''}>
+    <section class="lb-coach">
+      <img class="lb-mascot" src="${coachImg('talk')}" alt="El coach">
+      <div class="lb-say">${main}<button class="lb-play" data-view="draft">Ir al draft</button></div>
     </section>
+    ${me(pi, all, s, home)}
+    ${squad(pi, all)}
     ${challenge(pi)}
     <div class="lb-steps">${steps.filter(Boolean).map((s) => `<div class="lb-step">${s}</div>`).join('')}</div>
-    ${squad(pi)}
     ${rest}
   </div>`;
 }

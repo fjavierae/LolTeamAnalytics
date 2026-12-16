@@ -170,8 +170,8 @@ export function renderDock() {
   const q = queue();
   const idx = Math.min(S.dock.i, Math.max(0, q.length - 1));
   const cur = q[idx];
-  // en Coach y Mi plan ya habla en grande dentro de la pantalla: la franja solo repite si hay algo nuevo que decir
-  const open = S.dock.open && q.length && (S.say || (S.view !== 'coach' && S.view !== 'plan'));
+  // en Inicio, Coach y Mi plan ya habla en grande dentro de la pantalla: la franja solo repite si hay algo nuevo que decir
+  const open = S.dock.open && q.length && (S.say || (S.view !== 'coach' && S.view !== 'plan' && S.view !== 'today'));
   const mood = cur && open ? moodOf(cur) : VIEW_MOOD[S.view] || 'talk';
   const body = open
     ? `<div class="dk-text${S.dock.more ? ' more' : ''}" data-dock="more" title="Pulsa para ver el mensaje entero" aria-live="polite">${cur.html}</div>
