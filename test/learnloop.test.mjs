@@ -82,3 +82,24 @@ test('misión semanal fija hasta el lunes y nivel que sube al estudiar y aplicar
   T.todayAction('open:early10'); l.quiz.forEach((q, k) => T.todayAction(`ans:${k}:${q.ok}`));
   assert.ok(T.lessonState(0, 'early10').quizAt);
 });
+
+test('una situación de Fundamentos fallada a la primera vuelve al repaso mañana y no antes', async () => {
+  localStorage.clear();
+  const F = await import('../renderer/js/fundview.js');
+  S.me = 0; S.fu = null; S.td = null;
+  F.fundAction('open:recall');
+  F.fundAction('ans:1:0'); // acertada a la primera: no vuelve
+  F.fundAction('ans:0:1'); // fallada: vuelve
+  F.fundAction('ans:0:0');
+  const now = Date.now();
+  assert.ok(!L.session(0, now).some((c) => c.type === 'case'));
+  const card = L.session(0, now + DAY).find((c) => c.type === 'case');
+  assert.equal(card.id, 'c|recall|0');
+  S.td = { open: null, ans: [], rev: { queue: [{ ...card }], i: 0, ok: 0, pick: null, shown: false } };
+  let html = T.todayView();
+  assert.ok(html.includes('Situación de Fundamentos') && !/undefined|NaN/.test(html));
+  T.todayAction('pick:1');
+  html = T.todayView();
+  assert.ok(html.includes('La mejor:') && html.includes('data-today="next"'));
+  S.td = null;
+});

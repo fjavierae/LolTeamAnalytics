@@ -4,6 +4,9 @@ import { S, esc, champ, champLabel, ago, mmss } from './core.js';
 import { HABIT_LESSONS, habitLesson } from './lessons.js';
 import { gameResults, appliesTo, checkOf } from './matchgoals.js';
 import { diagnose, habitHits, HABITS } from './diagnosis.js';
+import { lessonById } from './fundamentals.js';
+import { CASES } from './fundcases.js';
+import { caseMap } from './fundmap.js';
 
 export const DAILY = 5;
 const WAIT = [1, 3, 7, 16, 35]; // días hasta volver a ver una tarjeta según las veces seguidas que la aciertas
@@ -35,9 +38,21 @@ function moments(pi, now) {
   }
   return out;
 }
+// situaciones de Fundamentos que fallaste a la primera: vuelven mañana y luego cada vez más tarde
+export function seedCase(pi, lessonId, k, now = Date.now()) {
+  if (pi == null || !CASES[lessonId] || !CASES[lessonId][k]) return;
+  const st = state(pi), id = `c|${lessonId}|${k}`;
+  if (st.seen[id]) return;
+  st.seen[id] = { box: 0, fails: 1, due: day(addDays(now, 1)) };
+  saveState(pi, st);
+}
+const caseCards = (pi) => Object.keys(state(pi).seen).filter((id) => id.startsWith('c|')).map((id) => {
+  const [, lessonId, k] = id.split('|'), lesson = lessonById(lessonId), q = CASES[lessonId] && CASES[lessonId][+k];
+  return lesson && q ? { id, type: 'case', lesson, q: { ...q, ok: 0 } } : null;
+}).filter(Boolean);
 export function deck(pi, now = Date.now()) {
   const quiz = HABIT_LESSONS.filter((l) => applies(l, pi)).flatMap((l) => [...l.quiz, ...l.cards].map((q, k) => ({ id: `q|${l.id}|${k}`, type: 'quiz', lesson: l, q })));
-  return [...moments(pi, now), ...quiz];
+  return [...moments(pi, now), ...caseCards(pi), ...quiz];
 }
 // las de hoy: primero las que tocan repasar, luego como mucho dos momentos nuevos y el resto preguntas de lecciones estudiadas
 export function session(pi, now = Date.now(), studied = () => false) {
@@ -93,6 +108,11 @@ export function sessionView(R) {
   if (!c) return wrap(`<h2>Repaso terminado</h2><p>Has acertado <b>${R.ok}</b> de ${total}. Las falladas vuelven mañana; las acertadas, cada vez más tarde.</p><div class="btns"><button class="btn primary" data-today="back">Volver</button></div>`);
   const next = `<div class="btns"><button class="btn primary" data-today="next">${R.i + 1 < total ? 'Siguiente' : 'Terminar'}</button></div>`;
   const quit = '<div class="btns"><button class="btn" data-today="back">← Dejarlo para luego</button></div>';
+  if (c.type === 'case') {
+    const done = R.pick != null, right = done && R.pick === 0;
+    const opts = order(c.id, 3).map((j) => `<button class="${done && j === 0 ? 'ok' : done && j === R.pick ? 'no' : ''}" data-today="pick:${j}">${esc(c.q.opts[j].text)}</button>`).join('');
+    return wrap(`<p class="dim">Situación de Fundamentos · ${esc(c.lesson.title)}</p><div class="td-q fu-case ${c.q.map ? 'map' : ''}">${c.q.map ? caseMap(c.q.map) : ''}<div><b>${esc(c.q.q)}</b><div class="td-opts">${opts}</div>${done ? `<p class="${right ? 'up' : 'dn'}">${right ? 'Correcto.' : 'No.'} ${esc(c.q.opts[right ? 0 : R.pick].why)}${right ? '' : ` La mejor: ${esc(c.q.opts[0].text)}. ${esc(c.q.opts[0].why)}`}</p>` : ''}</div></div>${done ? next : quit}`);
+  }
   if (c.type === 'quiz') {
     const done = R.pick != null, right = done && R.pick === c.q.ok;
     const opts = order(c.id, c.q.options.length).map((j) => `<button class="${done && j === c.q.ok ? 'ok' : done && j === R.pick ? 'no' : ''}" data-today="pick:${j}">${esc(c.q.options[j])}</button>`).join('');

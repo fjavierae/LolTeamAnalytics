@@ -6,6 +6,7 @@ import { gameResults, appliesTo, checkOf, goalText } from './matchgoals.js';
 import { lessonForCheck } from './lessons.js';
 import { riftMap, caseMap } from './fundmap.js';
 import { CASES, orderOf } from './fundcases.js';
+import { seedCase } from './learnloop.js';
 
 const KEY = 'fund_v1';
 const loadAll = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { return {}; } };
@@ -45,7 +46,9 @@ export function fundAction(a) {
     // cada situación admite probar otra vez hasta acertar; con todas acertadas la lección queda aprendida
     const id = S.fu.open, cases = CASES[id];
     if (!cases) return;
-    (S.fu.ans ||= [])[+x] = +y;
+    const first = (S.fu.ans ||= [])[+x] == null;
+    S.fu.ans[+x] = +y;
+    if (first && +y !== 0) seedCase(S.me, id, +x);
     const st = fundState();
     if (!st.passed[id] && cases.every((q, k) => S.fu.ans[k] === 0)) { st.passed[id] = Date.now(); saveState(st); }
   } else if (kind === 'retry') S.fu.ans = [];
