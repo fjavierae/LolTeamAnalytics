@@ -47,7 +47,7 @@ test('estudiar suma experiencia y la racha cuenta días seguidos', () => {
 test('la pantalla del coach enseña nivel, misiones, disciplinas e insignias y abre el detalle', () => {
   localStorage.clear(); S.me = 0; S.ct = 'plan'; S.cd = null; S.td = null; S.skipTest = true;
   let html = MC.coachView();
-  for (const t of ['cp-hero', 'Misiones de la semana', 'Tus disciplinas', 'Insignias', 'coach-disc:lane']) assert.ok(html.includes(t), t);
+  for (const t of ['Misiones de la semana', 'Tus disciplinas', 'Insignias', 'coach-disc:lane']) assert.ok(html.includes(t), t);
   assert.ok(!/undefined|NaN/.test(html));
   S.cd = 'vision'; html = MC.coachView();
   assert.ok(html.includes('Por qué importa') && html.includes('Ejercicios para tu puesto') && !/undefined|NaN/.test(html));
@@ -69,7 +69,7 @@ test('prueba de nivel: con casi todo acertado el concepto queda dominado y se sa
   assert.ok(PL.placedKnown(0, 'death'), 'lo demostrado no se vuelve a estudiar');
   run([1, 2, 1, 0]);
   assert.equal(T.profile(0).sk.find((s) => s.d.id === 'lane').concept, 'gap');
-  assert.ok(MC.coachView().includes('Hay huecos'));
+  assert.ok(MC.coachView().includes('Hay huecos: primero estudiar'));
   MC.coachAction('coach-test:');
   assert.ok(!/undefined|NaN/.test(MC.coachView()));
 });
