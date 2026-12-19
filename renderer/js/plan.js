@@ -178,7 +178,7 @@ export function reviewMessages() {
 }
 
 // ---- vista ----
-export function plan() {
+export function plan(embed = false) {
   const goals = loadGoals().map((g) => ({ g, e: evaluate(g) }));
   const foc = getFocus();
   const active = goals.filter(({ e }) => !['done', 'failed'].includes(e.status)).sort((a, b) => (b.g.id === foc) - (a.g.id === foc));
@@ -199,11 +199,11 @@ export function plan() {
   const sect = (t, arr) => (arr.length ? `<section class="panel"><header><h3>${t}</h3><span>${arr.length}</span></header><div class="goals">${arr.map(card).join('')}</div></section>` : '');
   const actions = rv
     ? `<button class="btn" data-plan="rprev" ${rv.i === 0 ? 'disabled' : ''}>◂ Anterior</button><button class="btn" data-plan="rnext" ${rv.i >= rv.items.length - 1 ? 'disabled' : ''}>Siguiente ▸</button><button class="btn primary" data-plan="rend">Terminar revisión</button><span class="st-count">${rv.i + 1}/${rv.items.length}</span>`
-    : `<button class="btn primary" data-plan="new">Nuevo objetivo</button><button class="btn" data-plan="review">Revisar con el coach</button><button class="btn" data-view="coach">Ver propuestas del coach</button>`;
+    : `<button class="btn primary" data-plan="new">Nuevo objetivo</button><button class="btn" data-plan="review">Revisar con el coach</button>${embed ? '' : '<button class="btn" data-view="coach">Ver propuestas del coach</button>'}`;
   return `<section class="stage mini"><div class="st-fig"><img src="${coachImg(rv ? rcur.mood : done.length ? 'hype' : failed.length ? 'cry' : goals.length ? 'talk' : 'laugh')}" alt="Coach"></div><div class="st-main"><div class="bubble big" key="${rv ? rv.i : 'm'}">${rcur ? rcur.html : msg}</div>
       <div class="st-actions">${actions}</div></div></section>
-    <div class="grid g2 mg-top">${mgPanel(mgPlayer())}${lastGamePanel(mgPlayer())}</div>
-    ${proposalsPanel()}
+    ${embed ? '' : `<div class="grid g2 mg-top">${mgPanel(mgPlayer())}${lastGamePanel(mgPlayer())}</div>
+    ${proposalsPanel()}`}
     ${goals.length ? '<h3 class="pl-sec">Objetivos a largo plazo <small>medias de varias partidas</small></h3>' : ''}
     ${sect('En marcha', active)}${sect('Cumplidos', done)}${sect('Sin cumplir', failed)}
     ${routinePanel()}

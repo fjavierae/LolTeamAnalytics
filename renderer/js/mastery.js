@@ -5,6 +5,7 @@ import { gameResults } from './matchgoals.js';
 import { lmGet, lmRow } from './lmdata.js';
 import { CHAMP_VIDEOS } from './champvideos.js';
 import { CHAMP_COMBOS } from './champcombos.js';
+import { proficiency, kpts } from './champlevel.js';
 
 const KEY = 'mastery_v1';
 const loadAll = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { return {}; } };
@@ -52,18 +53,20 @@ export function rivals(key, data, vs, known = {}) {
 const mission = (label, have, need, extra = {}) => ({ label, have: Math.min(have, need), need, ok: have >= need, ...extra });
 
 // los cinco niveles con sus misiones; cada una sale de tus partidas salvo las que se marcan a mano
-export function buildPlan({ role, games, foes, done = {}, key }) {
+export function buildPlan({ role, games, foes, done = {}, key, prof = null }) {
   const n = games.length, last = games.slice(0, 10);
   const hits = (id) => last.filter((g) => g.r[id] && g.r[id].ok).length;
   const learned = foes.filter((f) => f.state === 'ok').length;
   const manual = (id, label) => mission(label, done[`${key}:${id}`] ? 1 : 0, 1, { manual: id });
   const recent = games.slice(0, 20), wr = recent.length ? recent.filter((g) => g.m.win).length / recent.length : 0;
+  // los puntos de maestría se miden contra la dificultad del campeón (Garen necesita menos que Aphelios)
+  const pts = (frac, label) => (prof ? [mission(label, prof.points, Math.round(prof.need * frac), { pts: true })] : []);
   const levels = [
     { id: 'know', name: 'Conocerlo', idea: 'Qué hace cada habilidad y cómo se encadenan.', missions: [manual('abil', 'Ver sus habilidades explicadas'), manual('combo', 'Ver sus combos y probarlos en el campo de tiro'), mission('Partidas con él', n, 3, { games: true })] },
-    { id: 'play', name: 'Manejarlo', idea: 'Jugarlo sin pensar en los botones y sin regalarte.', missions: [mission('Partidas con él', n, 10, { games: true }), mission(`${CHECK_NAME.early10} (de tus 10 últimas)`, hits('early10'), 6)] },
+    { id: 'play', name: 'Manejarlo', idea: 'Jugarlo sin pensar en los botones y sin regalarte.', missions: [mission('Partidas con él', n, 10, { games: true }), ...pts(0.25, 'Puntos de maestría'), mission(`${CHECK_NAME.early10} (de tus 10 últimas)`, hits('early10'), 6)] },
     { id: 'lane', name: 'La línea', idea: 'Salir de la fase de líneas en condiciones de decidir la partida.', missions: (ROLE_CHECKS[role] || ROLE_CHECKS.MIDDLE).map((id) => mission(`${CHECK_NAME[id]} (de tus 10 últimas)`, hits(id), 6)) },
-    { id: 'vs', name: 'Los cruces', idea: 'Saber qué hacer contra quien te suele salir.', missions: [mission('Cruces aprendidos', learned, 6), mission('Partidas con él', n, 20, { games: true })] },
-    { id: 'master', name: 'Dominarlo', idea: 'Ganar con él de forma estable, contra casi cualquiera.', missions: [mission('Partidas con él', n, 40, { games: true }), mission('Cruces aprendidos', learned, 12), mission('Victorias de cada 10 en tus últimas 20', recent.length >= 20 ? Math.floor(wr * 10) : 0, 5)] },
+    { id: 'vs', name: 'Los cruces', idea: 'Saber qué hacer contra quien te suele salir.', missions: [mission('Cruces aprendidos', learned, 6), mission('Partidas con él', n, 20, { games: true }), ...pts(0.6, 'Puntos de maestría')] },
+    { id: 'master', name: 'Dominarlo', idea: 'Ganar con él de forma estable, contra casi cualquiera.', missions: [mission('Partidas con él', n, 40, { games: true }), ...pts(1, 'Puntos de maestría para dominarlo'), mission('Cruces aprendidos', learned, 12), mission('Victorias de cada 10 en tus últimas 20', recent.length >= 20 ? Math.floor(wr * 10) : 0, 5)] },
   ];
   for (const l of levels) { l.progress = l.missions.reduce((a, m) => a + m.have / m.need, 0) / l.missions.length; l.ok = l.missions.every((m) => m.ok); }
   const current = levels.findIndex((l) => !l.ok);
@@ -140,12 +143,12 @@ export function masteryView(rerender) {
   S.ms ||= {};
   const role = S.profiles[S.me].role, { list, vs } = champGames(S.me, key);
   const data = lmGet(key, rerender), foes = rivals(key, data && !data.error ? data : null, vs, st.known);
-  const plan = buildPlan({ role, games: list, foes, done: st.done, key });
+  const prof = proficiency(S.me, key, list), plan = buildPlan({ role, games: list, foes, done: st.done, key, prof });
   const sel = S.ms.level != null ? S.ms.level : plan.current, level = plan.levels[sel];
   const wins = list.filter((g) => g.m.win).length;
   const video = { abil: CHAMP_VIDEOS[champ(key).id], combo: CHAMP_COMBOS[champ(key).id] };
   const rows = level.missions.map((m) => `<li class="${m.ok ? 'ok' : ''}"><span class="t">${esc(m.label)}${m.manual && video[m.manual] ? ` <button class="ms-link" data-yt="${esc(video[m.manual][0])}" data-ytt="${esc(video[m.manual][2])}">▶ ver</button>` : ''}</span>
-    <span class="bar"><i style="width:${(m.have / m.need) * 100}%"></i></span>${m.manual ? `<button class="ms-link n" data-ms="done:${m.manual}">${m.ok ? '✔ hecho' : 'marcar'}</button>` : `<span class="n">${m.have}/${m.need}</span>`}</li>`).join('');
+    <span class="bar"><i style="width:${(m.have / m.need) * 100}%"></i></span>${m.manual ? `<button class="ms-link n" data-ms="done:${m.manual}">${m.ok ? '✔ hecho' : 'marcar'}</button>` : `<span class="n">${m.pts ? `${kpts(m.have)}/${kpts(m.need)}` : `${m.have}/${m.need}`}</span>`}</li>`).join('');
   const paces = PACES.map(([v, t]) => `<button class="${st.pace === v ? 'on' : ''}" data-ms="pace:${v}"><b>${t}</b><small>${v} partidas por semana</small></button>`).join('');
   const timeline = plan.levels.map((l, i) => `<li class="${l.ok ? 'ok' : i === plan.current ? 'now' : ''}"><b>${esc(l.name)}</b><span>${eta(weeksTo(l, list.length, st.pace))}</span></li>`).join('');
   const todo = plan.levels[plan.current].missions.filter((m) => !m.ok)[0];
@@ -153,6 +156,8 @@ export function masteryView(rerender) {
   return `<div class="ms">
     <section class="ms-hero" style="--art:url('${splash(key)}')"><small>Aprendiendo · nivel ${plan.current + 1} de 5</small><h2>${esc(champ(key).name)}</h2>
       <p>${plan.finished ? 'Camino completado.' : `${esc(plan.levels[plan.current].name)}. ${todo ? `Lo siguiente: ${esc(todo.label.toLowerCase())}.` : ''}`}</p>
+      <div class="ms-prof"><b>${esc(prof.state)}</b><span class="ms-pbar"><i style="width:${Math.min(100, Math.round(prof.ratio * 100))}%"></i></span><small>${kpts(prof.points)} de ${kpts(prof.need)} puntos${prof.est ? ' (estimado)' : ''} · dificultad ${prof.diff}/10</small></div>
+      ${prof.weak ? `<p class="ms-how">Tienes los puntos, pero rindes por debajo de lo esperado (${pct(prof.wr)} en tus últimas partidas): aún no cuenta como dominado.</p>` : ''}
       <div class="ms-nums"><span><b>${list.length}</b> partidas</span><span><b>${list.length ? pct(wins / list.length) : '–'}</b> victorias</span><span><b>${plan.learned}</b> cruces aprendidos</span></div>
       <button class="ms-link" data-ms="change">Cambiar de campeón</button></section>
     ${road(plan, sel)}

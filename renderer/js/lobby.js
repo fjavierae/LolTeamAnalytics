@@ -4,6 +4,7 @@ import { S, ROLE_NAME, esc, pct, f1, champ, cimg, pimg, pname, splash, coachImg,
 import { TRAITS, DUTY, teamProfiles, playerStats } from './profile.js';
 import { homeRegion } from './regions.js';
 import { msState, champGames, rivals, buildPlan } from './mastery.js';
+import { proficiency } from './champlevel.js';
 
 const mineOf = (pi) => S.matches.filter((m) => m.members && m.members.some((x) => x.pi === pi)).sort((a, b) => b.start - a.start);
 const form = (list, n) => list.slice(0, n).reverse().map((m) => `<i class="${m.win ? 'w' : 'l'}" title="${m.win ? 'Victoria' : 'Derrota'}"></i>`).join('');
@@ -14,7 +15,7 @@ function challenge(pi) {
   if (!key || !S.champs[key]) return '<button class="lb-reto" data-view="mastery"><span class="lb-plus">+</span><span><small>Nuevo reto</small><b>Elige un campeón para aprender</b><em>Cinco niveles, sus cruces y un plan a tu ritmo</em></span></button>';
   const { list, vs } = champGames(pi, key);
   const data = S.lm && S.lm.data[key], foes = rivals(key, data && !data.error ? data : null, vs, st.known);
-  const plan = buildPlan({ role: S.profiles[pi].role, games: list, foes, done: st.done, key }), l = plan.levels[plan.current];
+  const plan = buildPlan({ role: S.profiles[pi].role, games: list, foes, done: st.done, key, prof: proficiency(pi, key, list) }), l = plan.levels[plan.current];
   const todo = l.missions.find((m) => !m.ok), c = 2 * Math.PI * 34;
   return `<button class="lb-reto" data-view="mastery"><span class="lb-ring"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="34" class="bg"/><circle cx="40" cy="40" r="34" class="fg" stroke-dasharray="${(c * l.progress).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 40 40)"/></svg>${cimg(key)}</span>
     <span><small>Aprendiendo a ${esc(champ(key).name)} · nivel ${plan.current + 1} de 5</small><b>${esc(l.name)}</b><em>${todo ? `${esc(todo.label)}: ${todo.have} de ${todo.need}` : 'Camino completado'}</em></span></button>`;

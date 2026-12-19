@@ -3,7 +3,8 @@ import { prepare, compute, roleOf as roleOfSlot } from './analytics.js';
 import { makeDemo } from './demo.js';
 import * as V from './views.js';
 import { draft, ensureDraft, saveDraft, pickerShell, pickerGrid } from './draft.js';
-import { coach, meta } from './coachview.js';
+import { coachTeam, meta } from './coachview.js';
+import { coachView } from './mycoach.js';
 import { computeCoach } from './coach.js';
 import { computeMeta } from './meta.js';
 import { buildModel } from './promodel.js';
@@ -18,7 +19,7 @@ import { decideView, decideAction } from './decisions.js';
 import { watchDraw } from './draw.js';
 import { mmAction } from './minimapview.js';
 import { compsView, compsAction } from './compsview.js';
-import { plan as planView, goalModal, METRICS, habitRule, addGoal, removeGoal, reviewMessages, toggleFocus, rtToggle } from './plan.js';
+import { goalModal, METRICS, habitRule, addGoal, removeGoal, reviewMessages, toggleFocus, rtToggle } from './plan.js';
 import { progressView, weeklyReport } from './progress.js';
 import { setNote, toggleDone } from './review.js';
 import { startLive, startSim, stopSim, clearDraft } from './lcu.js';
@@ -64,9 +65,9 @@ let notice = null; // {kind, text}
 const SECTIONS = [
   { id: 'home', label: 'Inicio', icon: 'star', tabs: [['today', 'Hoy']] },
   { id: 'play', label: 'Draft', icon: 'swords', tabs: [['draft', 'Draft en vivo'], ['duel', 'Duelo contra IA'], ['comps', 'Composiciones']] },
-  { id: 'train', label: 'Entrenar', icon: 'target', tabs: [['mastery', 'Maestría'], ['coach', 'Coach'], ['plan', 'Mi plan'], ['basics', 'Fundamentos'], ['decide', '¿Qué harías?'], ['learn', 'Guía de comps'], ['loldle', 'LoLdle']] },
+  { id: 'train', label: 'Entrenar', icon: 'target', tabs: [['mastery', 'Maestría'], ['coach', 'Coach'], ['basics', 'Fundamentos'], ['decide', '¿Qué harías?'], ['learn', 'Guía de comps'], ['loldle', 'LoLdle']] },
   { id: 'games', label: 'Partidas', icon: 'clock', tabs: [['matches', 'Historial'], ['rec', 'Grabaciones'], ['notes', 'Cuaderno']] },
-  { id: 'squad', label: 'Equipo', icon: 'users', tabs: [['overview', 'Resumen'], ['players', 'Jugadores'], ['progress', 'Progreso'], ['synergy', 'Sinergias'], ['group', 'Noches y LP'], ['macro', 'Macro'], ['wrapped', `Wrapped ${wrapYear()}`]] },
+  { id: 'squad', label: 'Equipo', icon: 'users', tabs: [['overview', 'Resumen'], ['players', 'Jugadores'], ['progress', 'Progreso'], ['synergy', 'Sinergias'], ['group', 'Noches y LP'], ['macro', 'Macro'], ['analysis', 'Análisis'], ['wrapped', `Wrapped ${wrapYear()}`]] },
   { id: 'bible', label: 'Campeones', icon: 'skull', tabs: [['champions', 'Tus campeones'], ['team', 'Tier list'], ['encyc', 'Enciclopedia'], ['meta', 'Meta pro'], ['patches', 'Parches']] },
   { id: 'maps', label: 'Mapa', icon: 'map', tabs: [['board', 'Mapa']] },
   { id: 'settings', label: 'Ajustes', icon: 'sliders', tabs: [['settings', 'Ajustes']] },
@@ -74,13 +75,13 @@ const SECTIONS = [
 // qué hay en cada pantalla, en pocas palabras (se lee en el desplegable del menú)
 const MENU_HINT = {
   today: 'Qué aprender o practicar ahora', draft: 'Qué coger y qué banear', duel: 'Practica el draft', comps: 'Alineaciones para vosotros cinco',
-  mastery: 'Aprende un campeón paso a paso', coach: 'En qué fallas y cómo mejorarlo', plan: 'Tus objetivos y si los cumples', basics: 'Lecciones desde cero', decide: 'Decide en momentos de tus partidas', learn: 'Cómo se juega cada composición', loldle: 'Adivina el campeón del día',
+  mastery: 'Aprende un campeón paso a paso', coach: 'Tu plan: qué mejorar, cómo y si funciona', analysis: 'Dónde se pierden vuestras partidas', basics: 'Lecciones desde cero', decide: 'Decide en momentos de tus partidas', learn: 'Cómo se juega cada composición', loldle: 'Adivina el campeón del día',
   matches: 'Todas vuestras partidas', rec: 'Vídeos de tus partidas', notes: 'Vuestras notas',
   overview: 'Cómo vais como equipo', players: 'Estadísticas de cada uno', progress: 'Cómo habéis cambiado', synergy: 'Con quién ganáis más', group: 'Rango, horarios y rachas', macro: 'Dragones, barones y torres', wrapped: 'Vuestro año en imágenes',
   champions: 'Cuáles jugar y cuáles evitar', team: 'Comodidad de cada jugador', encyc: 'Habilidades, builds y matchups', meta: 'Lo que juegan los profesionales', patches: 'Buffs y nerfs',
   board: 'Dibuja jugadas y mira wards',
 };
-const NAV_ICON = { mastery: 'star', loldle: 'star', team: 'users', draft: 'swords', duel: 'target', rec: 'eye', coach: 'user', plan: 'list', notes: 'calendar', decide: 'target', basics: 'star', today: 'star', overview: 'grid', matches: 'clock', players: 'users', progress: 'bars', board: 'map', synergy: 'link', group: 'users', macro: 'tower', meta: 'flame', patches: 'refresh', encyc: 'skull', champions: 'star', learn: 'target', settings: 'sliders' };
+const NAV_ICON = { mastery: 'star', loldle: 'star', team: 'users', draft: 'swords', duel: 'target', rec: 'eye', coach: 'user', analysis: 'bars', notes: 'calendar', decide: 'target', basics: 'star', today: 'star', overview: 'grid', matches: 'clock', players: 'users', progress: 'bars', board: 'map', synergy: 'link', group: 'users', macro: 'tower', meta: 'flame', patches: 'refresh', encyc: 'skull', champions: 'star', learn: 'target', settings: 'sliders' };
 const sectionOf = (v) => SECTIONS.find((x) => x.tabs.some((t) => t[0] === v)) || SECTIONS[0];
 S.sub = S.sub || {};
 const TITLES = {
@@ -92,7 +93,7 @@ const TITLES = {
   basics: ['Fundamentos', 'El juego desde abajo, en orden y a tu ritmo'],
   today: ['Hoy', 'Una cosa que aprender o practicar ahora'],
   overview: ['Resumen del equipo', 'Visión global de vuestro premade'], players: ['Jugadores', 'Estadísticas individuales y pool de campeones'],
-  synergy: ['Sinergias', 'Qué combinaciones os hacen ganar'], champions: ['Campeones', 'Qué jugar, qué evitar y qué banear'], draft: ['Draft', 'Simula una composición y mide cómo la sabéis jugar'], plan: ['Plan de entrenamiento', 'Objetivos medibles y revisión con tus nuevas partidas'], coach: ['Coach', 'Dónde se pierden las partidas, dónde flojeáis y qué mejorar'], meta: ['Meta profesional', 'Composiciones que dominan en competición y cómo contestarlas'],
+  synergy: ['Sinergias', 'Qué combinaciones os hacen ganar'], champions: ['Campeones', 'Qué jugar, qué evitar y qué banear'], draft: ['Draft', 'Simula una composición y mide cómo la sabéis jugar'], coach: ['Coach', 'Tu plan individual: qué mejorar, cómo hacerlo y si funciona'], analysis: ['Análisis del equipo', 'Dónde se pierden las partidas, dónde flojeáis y qué mejorar'], meta: ['Meta profesional', 'Composiciones que dominan en competición y cómo contestarlas'],
   team: ['Equipo', 'Tier list de cada jugador por posición, cómo repartiros y cómo ampliar la champion pool'],
   comps: ['Composiciones', 'Drafts y posiciones recomendados según la champion pool de los cinco'],
   notes: ['Cuaderno', 'Tus notas de entrenamiento, partidas y grabaciones en un solo sitio'], encyc: ['Enciclopedia', 'Aprende cada campeón: habilidades, build, matchups, composición y parches'], rec: ['Grabaciones', 'Graba tus partidas automáticamente y revísalas con los momentos importantes'], patches: ['Parches', 'Notas oficiales de Riot y cómo afectan a vuestros campeones'], learn: ['Aprender', 'Composiciones: cómo se juegan, contra qué pierden y cómo se contrarrestan'],
@@ -183,6 +184,7 @@ try { S.dockHidden = localStorage.getItem('dockHidden') === '1'; } catch { /* ig
 COACH_MOODS.forEach((m) => { new Image().src = coachImg(m); }); // precarga de expresiones
 
 export async function render(keep) {
+  if (S.view === 'plan') { S.view = 'coach'; S.ct = 'goals'; } // «Mi plan» ahora es una pestaña del Coach
   const prevScroll = $('#view').scrollTop;
   nav(); topbar(); banner();
   const el = $('#view');
@@ -199,11 +201,12 @@ export async function render(keep) {
     else if (S.view === 'comps') html = compsView();
     else if (S.view === 'encyc') html = encycView(() => render(true));
     else if (S.view === 'today') html = S.T ? todayView() : '';
+    else if (S.view === 'coach') html = S.T ? coachView() : '';
     else if (S.view === 'basics') html = fundView();
     else if (S.view === 'mastery') html = masteryView(() => render(true));
     else if (S.view === 'decide') html = S.T ? decideView() : '';
     else if (!S.T.games.length) html = '<div class="empty big">No hay partidas con este filtro. Prueba con «Todas» o reduce el mínimo de premade.</div>';
-    else html = S.view === 'draft' ? draft() : S.view === 'coach' ? coach() : S.view === 'plan' ? planView() : S.view === 'progress' ? progressView() : S.view === 'group' ? groupView() : S.view === 'matches' ? matchesView() : S.view === 'board' ? boardView() : S.view === 'duel' ? duelView() : S.view === 'meta' ? meta() : V[S.view]();
+    else html = S.view === 'draft' ? draft() : S.view === 'analysis' ? coachTeam() : S.view === 'progress' ? progressView() : S.view === 'group' ? groupView() : S.view === 'matches' ? matchesView() : S.view === 'board' ? boardView() : S.view === 'duel' ? duelView() : S.view === 'meta' ? meta() : V[S.view]();
     if (S.view !== 'settings' && S.view !== 'board' && S.view !== 'duel' && S.view !== 'wrapped' && S.view !== 'today' && S.view !== 'basics' && S.view !== 'decide' && S.T.games.length) html += deepExtra(S.view);
   } catch (e) { console.error(e); html = `<div class="empty big">Error al dibujar la vista: ${esc(e.message)}</div>`; }
   // Un <video> que se quita del DOM sigue sonando: al repintar hay que pararlo y soltarlo, o se oye el audio de un vídeo que ya no se ve
@@ -317,7 +320,7 @@ async function startExtras() {
   applyTl(true);
   if (r.ok) for (const m of S.matches) if (r.data && r.data[m.id]) m.tl = r.data[m.id];
   S.C = computeCoach();
-  if (['today', 'decide', 'overview', 'coach', 'progress', 'plan', 'macro'].includes(S.view)) render(true);
+  if (['today', 'decide', 'overview', 'coach', 'analysis', 'progress', 'plan', 'macro'].includes(S.view)) render(true);
   celebrate();
 }
 // Sincronización del historial en segundo plano: llegan trozos de partidas y se aplican por lotes
@@ -461,7 +464,7 @@ document.addEventListener('click', async (e) => {
   else if (d.ms) { msAction(d.ms); render(true); }
   else if (d.fu) { fundAction(d.fu); const here = S.view === 'basics' && /^(done|v|copy|ans|retry)/.test(d.fu); S.view = 'basics'; render(here); }
   else if (d.dc) { decideAction(d.dc); render(d.dc !== 'next'); }
-  else if (d.today) { todayAction(d.today); const here = S.view === 'today' && !/^(open|back|start|again|rev|next)/.test(d.today); S.view = 'today'; render(here); }
+  else if (d.today) { todayAction(d.today); const home = S.view === 'coach' ? 'coach' : 'today', here = S.view === home && !/^(open|back|start|again|rev|next)/.test(d.today); S.view = home; render(here); }
   else if (d.view) { S.view = d.view; render(); }
   else if (d.mcp !== undefined) { S.mcPlayer = +d.mcp; render(true); }
   else if (d.lm !== undefined) {
@@ -499,7 +502,7 @@ document.addEventListener('click', async (e) => {
   else if (d.plan) planAction(d.plan);
   else if (d.pick) { const [side, i] = d.pick.split(':'); openModal(side, +i); }
   else if (d.act === 'session') openSession();
-  else if (d.act === 'coach-team') { S.coachTeam = !S.coachTeam; render(true); }
+  else if (d.act && d.act.startsWith('coach-tab:')) { S.ct = d.act.slice(10); render(); }
   else if (d.act && d.act.startsWith('me:')) { setMe(+d.act.slice(3)); refreshSession(); }
   else if (d.act && d.act.startsWith('party:')) { toggleParty(+d.act.slice(6)); refreshSession(); }
   else if (d.act === 'save-bench') {

@@ -403,25 +403,25 @@ test('entrenamiento individual: panel propio, modo solo y plan centrado en ti', 
   const M = await import('../renderer/js/me.js');
   const Sol = await import('../renderer/js/solo.js');
   const CV = await import('../renderer/js/coachview.js');
+  const CM = await import('../renderer/js/mycoach.js');
   const P = await import('../renderer/js/plan.js');
   localStorage.clear(); M.loadMe();
-  assert.match(Sol.soloPanel(), /Elegir quién eres/, 'sin identificar pide quién eres');
+  assert.match(CM.coachView(), /Elegir quién eres/, 'sin identificar pide quién eres');
   assert.equal(Sol.meOverview(), '');
   M.setMe(1);
   const D = Sol.soloData(1);
   assert.ok(D.list.length > 0 && D.withTl.length > 0);
   assert.ok(D.rev.length <= 3 && D.rev.every((r) => r.top.who.length));
-  const html = Sol.soloPanel();
-  assert.ok(html.includes(S.profiles[1].gameName) && html.includes('Tus hábitos a corregir'));
+  S.ct = 'plan'; S.td = null;
+  const html = CM.coachView();
+  assert.ok(html.includes('Lo que toca ahora') && html.includes('Cómo vas en cada cosa') && !/undefined|NaN/.test(html));
+  S.ct = 'games'; assert.ok(CM.coachView().includes('Tus partidas para repasar'));
+  S.ct = 'goals'; assert.ok(CM.coachView().includes('Rutina de partida'));
+  S.ct = 'plan';
   assert.match(Sol.meOverview(), /Para ti/);
-  // juegas con el grupo: coach de equipo + tu panel; solo: tu panel y el equipo es opcional
-  S.coachTeam = false;
-  assert.ok(CV.coach().includes('Entrenamiento individual'));
+  assert.ok(CV.coachTeam().length > 0);
   [0, 2, 3, 4].forEach((i) => { if (S.party.includes(i)) M.toggleParty(i); });
   assert.equal(M.isSolo(), true);
-  const solo = CV.coach();
-  assert.ok(solo.includes('Entrenamiento individual') && !solo.includes('Ocultar el análisis'), 'en solo el equipo queda oculto');
-  S.coachTeam = true; assert.ok(CV.coach().includes('Ocultar el análisis del equipo')); S.coachTeam = false;
   // el plan propone solo tus hábitos y la regla existe
   const props = P.habitProposals();
   assert.ok(props.every((q) => q.pi === 1));

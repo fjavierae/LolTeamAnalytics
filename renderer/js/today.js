@@ -20,7 +20,7 @@ const setState = (pi, id, v) => { const d = loadAll(); (d[pi] ||= {})[id] = v; s
 export const checkFor = (lesson, pi) => lesson.checks.find((c) => appliesTo(checkOf(c), S.profiles[pi].role)) || null;
 
 // las primeras `max` partidas medibles con esa comprobación, recorriendo la lista en el orden dado
-function measured(list, pi, check, max) {
+export function measured(list, pi, check, max) {
   const out = [];
   for (const m of list) {
     const r = gameResults(m, pi);
@@ -29,8 +29,8 @@ function measured(list, pi, check, max) {
   }
   return out;
 }
-const mine = (pi) => S.matches.filter((m) => m.members && m.tl && m.members.some((x) => x.pi === pi));
-const okRate = (l) => (l.length ? l.filter((g) => g.ok).length / l.length : NaN);
+export const mine = (pi) => S.matches.filter((m) => m.members && m.tl && m.members.some((x) => x.pi === pi));
+export const okRate = (l) => (l.length ? l.filter((g) => g.ok).length / l.length : NaN);
 
 // cómo va una práctica en marcha: antes (20 partidas previas) y después (las 10 siguientes a empezar)
 export function practice(pi, id) {
@@ -45,7 +45,7 @@ export function practice(pi, id) {
   return { st, after, base, rate, done, verdict: done ? (better ? 'better' : 'again') : null };
 }
 
-const active = (pi) => HABIT_LESSONS.map((l) => ({ l, st: lessonState(pi, l.id) })).filter((x) => x.st && x.st.startedAt && !x.st.passed)
+export const active = (pi) => HABIT_LESSONS.map((l) => ({ l, st: lessonState(pi, l.id) })).filter((x) => x.st && x.st.startedAt && !x.st.passed)
   .sort((a, b) => a.st.startedAt - b.st.startedAt);
 
 // qué lección toca: la que más fallas en tus últimas 20; pesa más si además separa tus victorias de tus derrotas
@@ -119,7 +119,7 @@ const pill = (g) => `<i class="mg-p ${g.ok ? 'ok' : 'no'}" title="${esc(g.text)}
 const card = (kick, title, body, cls = '') => `<section class="panel td-main ${cls}"><small class="td-kick">${kick}</small><h2>${title}</h2>${body}</section>`;
 const metaLine = (check, pi) => { const t = goalText(check, S.profiles[pi].role); return t ? `<p class="td-goal">Meta: ${esc(t)}</p>` : ''; };
 
-function lessonView(l, pi) {
+export function lessonView(l, pi) {
   const check = checkFor(l, pi), st = lessonState(pi, l.id), ans = (S.td && S.td.ans) || [];
   const quiz = l.quiz.map((q, k) => {
     const a = ans[k], answered = a != null;
@@ -138,7 +138,7 @@ function lessonView(l, pi) {
     <h4>Compruébalo</h4>${quiz}${foot}<div class="btns"><button class="btn" data-today="back">← Volver</button></div>`, 'td-lesson');
 }
 
-function mainCard(pi) {
+export function mainCard(pi) {
   const run = active(pi).map(({ l }) => ({ l, P: practice(pi, l.id) }));
   const ready = run.find((r) => r.P.done), cur = ready || run[0];
   if (cur) {

@@ -82,7 +82,7 @@ async function loadDDragon() {
   try {
     const versions = await (await fetch('https://ddragon.leagueoflegends.com/api/versions.json')).json();
     const version = versions[0];
-    const f = path.join(dir, `ddragon6-${version}.json`);
+    const f = path.join(dir, `ddragon7-${version}.json`);
     let data = readJSON(f, null);
     if (!data) {
       const j = await (await fetch(`https://ddragon.leagueoflegends.com/cdn/${version}/data/es_ES/champion.json`)).json();
@@ -96,7 +96,7 @@ async function loadDDragon() {
       for (const [id, it] of Object.entries(itemEn.data)) data.itemEn[it.name] = id;
       for (const tree of runesJ) { data.runes[tree.id] = { name: tree.name, icon: tree.icon }; for (const slot of tree.slots) for (const r of slot.runes) data.runes[r.id] = { name: r.name, icon: r.icon, tree: tree.id, desc: String(r.shortDesc || '').replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim() }; }
       for (const [id, it] of Object.entries(itemJ.data)) data.items[id] = { name: it.name };
-      for (const c of Object.values(j.data)) data.champions[c.key] = { key: +c.key, id: c.id, name: c.name, nameEn: en.data[c.id]?.name || c.name, title: c.title, tags: c.tags, stats: { attackrange: c.stats?.attackrange, attackspeed: c.stats?.attackspeed, movespeed: c.stats?.movespeed, attackdamage: c.stats?.attackdamage } };
+      for (const c of Object.values(j.data)) data.champions[c.key] = { key: +c.key, id: c.id, name: c.name, nameEn: en.data[c.id]?.name || c.name, title: c.title, tags: c.tags, diff: c.info?.difficulty || 0, stats: { attackrange: c.stats?.attackrange, attackspeed: c.stats?.attackspeed, movespeed: c.stats?.movespeed, attackdamage: c.stats?.attackdamage } };
       fs.writeFileSync(f, JSON.stringify(data));
     }
     return data;

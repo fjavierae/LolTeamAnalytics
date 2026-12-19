@@ -33,18 +33,9 @@ function curveSvg(curve) {
 const dcard = (d) => `<div class="dg ${d.kind}"><div class="dg-h"><span class="chip2 ${d.kind === 'good' ? 'good' : d.sev >= 3 ? 'bad' : 'warn'}">${esc(d.area)}</span>${d.kind === 'bad' && d.sev >= 3 ? '<em class="prio">Prioridad alta</em>' : ''}</div>
   <h5>${d.title}</h5>${d.text ? `<p>${d.text}</p>` : ''}${d.advice ? `<div class="adv"><b>Qué hacer:</b> ${d.advice}</div>` : ''}</div>`;
 
-import { soloPanel } from './solo.js';
-import { isSolo } from './me.js';
 import { deltaChart } from './gfx.js';
 
-// Coach: tu entrenamiento individual primero; el análisis del equipo, salvo que juegues solo (entonces es opcional)
-export function coach() {
-  const mine = soloPanel();
-  if (S.me != null && isSolo() && !S.coachTeam) return mine + '<div class="btns" style="margin:14px 0"><button class="btn" data-act="coach-team">Ver también el análisis del equipo</button></div>';
-  const team = coachTeam();
-  return mine + (S.me != null && isSolo() ? '<div class="btns" style="margin:14px 0"><button class="btn" data-act="coach-team">Ocultar el análisis del equipo</button></div>' : '') + team;
-}
-function coachTeam() {
+export function coachTeam() {
   const C = S.C, tl = S.tl || {};
   if (!C || !C.ready) {
     const run = tl.running && tl.total;

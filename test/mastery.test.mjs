@@ -41,3 +41,16 @@ test('la pantalla deja elegir campeón y muestra el camino y los cruces', () => 
   M.msAction('change');
   assert.ok(M.masteryView(() => {}).includes('ms-pick'));
 });
+
+test('dominio por puntos y dificultad: Garen pide menos que Aphelios y el win rate solo frena', async () => {
+  const CL = await import('../renderer/js/champlevel.js');
+  const find = (id) => Object.values(S.champs).find((c) => c.id === id) || (S.champs[id === 'Garen' ? 86 : 523] = { id, key: id === 'Garen' ? 86 : 523, name: id, tags: [] });
+  const garen = find('Garen'), aph = find('Aphelios');
+  assert.ok(CL.needPoints(aph.key) > CL.needPoints(garen.key) * 2);
+  S.profiles[0].mastery = [{ championId: garen.key, points: 60000 }, { championId: aph.key, points: 60000 }];
+  assert.equal(CL.proficiency(0, garen.key, []).lv, 3);
+  assert.ok(CL.proficiency(0, aph.key, []).lv < 3, 'los mismos puntos no dominan a Aphelios');
+  const lose = Array.from({ length: 10 }, () => ({ m: { win: false } }));
+  const P = CL.proficiency(0, garen.key, lose);
+  assert.deepEqual([P.lv, P.weak], [2, true], 'con los puntos pero perdiendo, aún no es dominado');
+});
