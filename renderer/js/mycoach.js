@@ -7,7 +7,7 @@ import { checkFor, lessonState, mine, measured, okRate, active, recommend, pract
 import { level, LEVELS, cardsPanel, sessionView } from './learnloop.js';
 import { reviewMine, splitPanel } from './solo.js';
 import { plan as goalsView } from './plan.js';
-import { profile, skills, TIERS, DISCIPLINES, discOf } from './training.js';
+import { profile, skills, TIERS, DISCIPLINES, discOf, disciplinesFor } from './training.js';
 import { placementQs, savePlacement, placementOf, experience } from './placement.js';
 import { orderOf } from './fundcases.js';
 import { caseMap } from './fundmap.js';
@@ -84,34 +84,51 @@ function badges(P) {
 const CN = { known: ['Concepto dominado', 'ok'], gap: ['Hay huecos de concepto', 'bad'], unknown: ['Concepto sin comprobar', ''] };
 const discById = (id) => DISCIPLINES.find((d) => d.id === id);
 
+// La prueba de nivel es el punto de partida: una vez, para todas tus disciplinas (3 situaciones de cada una). También se puede repetir una sola.
+const itemsFor = (pi, disc) => (disc === 'all' ? disciplinesFor(pi) : [discById(disc)]).flatMap((d) => placementQs(d.fund).slice(0, disc === 'all' ? 3 : 4).map((q) => ({ ...q, disc: d.id })));
+
+function introView(pi) {
+  const E = experience(pi), ds = disciplinesFor(pi), n = ds.length * 3;
+  const who = E.veteran ? `Con ${E.games} partidas guardadas${E.tier ? ' y rango ' + E.tier.toLowerCase() : ''} no vas a empezar por la base.` : 'Así no empiezas por lo que ya sabes.';
+  return `<section class="cp-intro"><small class="td-kick">El primer paso de tu plan</small><h2>Antes de nada: ¿qué sabes ya?</h2>
+    <p>${who} Te hago <b>${n} situaciones</b> (3 por disciplina, unos 4 minutos) y separo lo que es <b>fallo de concepto</b>, que se estudia, de lo que es <b>fallo de ejecución</b>, que se practica en partida.</p>
+    <ul class="cp-il">${ds.map((d) => `<li><b>${esc(d.name)}</b><span>${esc(d.idea)}</span></li>`).join('')}</ul>
+    <div class="btns"><button class="btn primary" data-act="coach-test:all">Empezar la prueba de nivel</button><button class="btn" data-act="coach-skip">Saltar por ahora</button></div></section>`;
+}
+
 function testView(pi) {
-  const T = S.ptest, d = discById(T.disc), qs = placementQs(d.fund), q = qs[T.i];
-  const head = (b) => `<section class="panel td-main"><small class="td-kick">Prueba de nivel · ${esc(d.name)}${q ? ` · ${T.i + 1} de ${qs.length}` : ''}</small>${b}</section>`;
+  const T = S.ptest, q = T.items[T.i], total = T.items.length;
+  const head = (b) => `<section class="panel td-main"><small class="td-kick">Prueba de nivel${q ? ` · ${T.i + 1} de ${total} · ${esc(discById(q.disc).name)}` : ''}</small>${b}</section>`;
   if (!q) {
-    const r = T.saved, known = r.total - r.ok <= 1, miss = r.miss.map((id) => lessonById(id)).filter(Boolean);
-    return head(`<h2>${known ? 'Concepto dominado' : 'Hay huecos que cubrir'}</h2><p>Has acertado <b>${r.ok} de ${r.total}</b>. ${known ? `No hace falta que estudies la base de ${esc(d.name.toLowerCase())}: lo que te queda es ponerlo en práctica en tus partidas.` : 'Antes de practicar conviene repasar estas lecciones; las preguntas falladas volverán en tu repaso diario.'}</p>
-      ${miss.length ? `<h4>${known ? 'Para repasar si quieres' : 'A estudiar'}</h4><div class="btns">${miss.map((l) => `<button class="btn" data-fu="open:${l.id}">${esc(l.title)}</button>`).join('')}</div>` : ''}
-      <div class="btns"><button class="btn primary" data-act="coach-test:">Volver a mi plan</button></div>`);
+    const rows = T.saved.map(({ disc, r }) => {
+      const known = r.total - r.ok <= 1, miss = r.miss.map((id) => lessonById(id)).filter(Boolean);
+      return `<div class="cp-tr ${known ? 'ok' : 'bad'}"><div><b>${esc(discById(disc).name)}</b><small>${known ? 'Concepto dominado: a practicarlo en partida' : 'Hay huecos: primero estudiar'}</small></div><em>${r.ok}/${r.total}</em><span class="btns">${miss.map((l) => `<button class="btn" data-fu="open:${l.id}">${esc(l.title)}</button>`).join('')}</span></div>`;
+    }).join('');
+    return head(`<h2>Tu mapa de nivel</h2><p>Donde dominas el concepto no tendrás que estudiar teoría: el coach te pone a practicar directamente. Donde hay huecos, te manda primero a las lecciones de abajo. Las situaciones falladas volverán mañana en tu repaso.</p><div class="cp-trs">${rows}</div><div class="btns"><button class="btn primary" data-act="coach-test:">Ir a mi plan</button></div>`);
   }
   const done = T.pick != null, right = done && T.pick === 0;
   const opts = orderOf(q.lesson, 0).map((j) => `<button class="${done && j === 0 ? 'ok' : done && j === T.pick ? 'no' : ''}" data-act="coach-pick:${j}">${esc(q.q.opts[j].text)}</button>`).join('');
   return head(`<div class="td-q fu-case ${q.q.map ? 'map' : ''}">${q.q.map ? caseMap(q.q.map) : ''}<div><b>${esc(q.q.q)}</b><div class="td-opts">${opts}</div>${done ? `<p class="${right ? 'up' : 'dn'}">${right ? 'Correcto.' : 'No.'} ${esc(q.q.opts[T.pick].why)}${right ? '' : ` La mejor: ${esc(q.q.opts[0].text)}.`}</p>` : ''}</div></div>
-    ${done ? `<div class="btns"><button class="btn primary" data-act="coach-next">${T.i + 1 < qs.length ? 'Siguiente' : 'Ver resultado'}</button></div>` : '<div class="btns"><button class="btn" data-act="coach-test:">← Dejarlo para luego</button></div>'}`);
+    ${done ? `<div class="btns"><button class="btn primary" data-act="coach-next">${T.i + 1 < total ? 'Siguiente' : 'Ver mi mapa de nivel'}</button></div>` : '<div class="btns"><button class="btn" data-act="coach-test:">← Dejarlo para luego</button></div>'}`);
 }
 
 export function coachAction(a, pi = S.me) {
-  const [k, v = ''] = [a.slice(6, a.indexOf(':') < 0 ? undefined : a.indexOf(':')), a.includes(':') ? a.slice(a.indexOf(':') + 1) : ''];
+  const i = a.indexOf(':'), k = a.slice(6, i < 0 ? undefined : i), v = i < 0 ? '' : a.slice(i + 1);
   if (k === 'tab') { S.ct = v; S.cd = null; S.ptest = null; }
   else if (k === 'disc') S.cd = v || null;
-  else if (k === 'test') S.ptest = v ? { disc: v, i: 0, res: [], pick: null } : null;
+  else if (k === 'skip') S.skipTest = true;
+  else if (k === 'test') S.ptest = v && pi != null ? { disc: v, i: 0, res: [], pick: null, items: itemsFor(pi, v) } : null;
   else if (k === 'pick' && S.ptest && S.ptest.pick == null && pi != null) {
-    const T = S.ptest, q = placementQs(discById(T.disc).fund)[T.i];
-    T.pick = +v; T.res.push({ lesson: q.lesson, ok: +v === 0 });
+    const T = S.ptest, q = T.items[T.i];
+    T.pick = +v; T.res.push({ disc: q.disc, lesson: q.lesson, ok: +v === 0 });
     if (+v !== 0) seedCase(pi, q.lesson, q.k); // lo fallado vuelve mañana en el repaso
   } else if (k === 'next' && S.ptest && pi != null) {
-    const T = S.ptest, n = placementQs(discById(T.disc).fund).length;
+    const T = S.ptest;
     T.i++; T.pick = null;
-    if (T.i >= n) T.saved = savePlacement(pi, T.disc, T.res);
+    if (T.i >= T.items.length) {
+      const by = {}; for (const r of T.res) (by[r.disc] ||= []).push(r);
+      T.saved = Object.entries(by).map(([disc, rs]) => ({ disc, r: savePlacement(pi, disc, rs) }));
+    }
   }
 }
 
@@ -133,10 +150,12 @@ function veteran(pi, P) {
   return `<p class="cp-vet"><b>No empiezas de cero.</b> Con ${E.games} partidas guardadas${rk}, no hace falta pasar por la base: haz la prueba de nivel de lo que quieras saltarte y solo estudiarás donde haya un fallo de concepto. ${open.map((s) => `<button class="cp-chip" data-act="coach-test:${s.d.id}">${esc(s.d.name)}</button>`).join('')}</p>`;
 }
 function planTab(pi) {
+  // sin prueba de nivel el plan no sabe por dónde empezar
+  if (!S.skipTest && disciplinesFor(pi).every((d) => !placementOf(pi, d.id))) return introView(pi);
   const P = profile(pi), f = focus(pi), [mood, text] = say(pi, f, P.sk.map((s) => ({ rate: s.rate })));
   const studied = (id) => !!lessonState(pi, id);
   return `<section class="stage mini"><div class="st-fig"><img src="${coachImg(mood)}" alt="Coach"></div><div class="st-main"><div class="bubble big">${text}</div></div></section>
-    ${hero(P, S.profiles[pi].gameName)}${veteran(pi, P)}
+    ${hero(P, S.profiles[pi].gameName)}
     <h3 class="cp-h"><b>1</b> Misiones de la semana <small>se miden solas con tus partidas</small></h3>${quests(P)}
     <h3 class="cp-h"><b>2</b> Lo que toca ahora</h3>${f ? stepper(f.step === 1 && discSk(P, f) && discSk(P, f).concept === 'known' ? 2 : f.step) : ''}${f && f.step === 1 ? focusCard(pi, f, P.sk) : mainCard(pi)}
     <h3 class="cp-h"><b>3</b> Tus disciplinas <small>cada una sube de rango con lo que haces en tus partidas</small></h3>

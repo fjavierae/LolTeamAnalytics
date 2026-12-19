@@ -3568,3 +3568,9 @@ body.v-today #top, body.v-today #top:not(:empty) { background: none; min-height:
 .rv-lane { align-items: flex-start; }
 .rv-lane > small { top: 6px; }
 .rv-lane > div { align-self: stretch; }
+.cp-intro { max-width: 820px; margin: 18px 0 0; padding: 6px 0 10px 22px; border-left: 2px solid var(--gold); }
+.cp-intro h2 { margin: 4px 0 12px; font: 700 34px var(--disp); }
+.cp-intro p { font-size: 15px; line-height: 1.7; }
+.cp-il { list-style: none; margin: 14px 0 18px; padding: 0; } .cp-il li { display: grid; grid-template-columns: 190px 1fr; gap: 14px; padding: 8px 0; border-bottom: 1px solid rgba(200,170,110,.12); font-size: 14px; } .cp-il span { color: var(--mut); }
+.cp-trs { margin: 14px 0; } .cp-tr { display: grid; grid-template-columns: 1fr 60px auto; gap: 18px; align-items: center; padding: 12px 4px; border-bottom: 1px solid rgba(200,170,110,.12); border-left: 3px solid transparent; padding-left: 12px; }
+.cp-tr.ok { border-left-color: var(--win); } .cp-tr.bad { border-left-color: var(--loss); } .cp-tr b { display: block; } .cp-tr small { color: var(--mut); } .cp-tr em { font: 700 18px var(--disp); font-style: normal; text-align: right; }

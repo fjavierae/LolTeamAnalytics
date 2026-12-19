@@ -45,7 +45,7 @@ test('estudiar suma experiencia y la racha cuenta días seguidos', () => {
 });
 
 test('la pantalla del coach enseña nivel, misiones, disciplinas e insignias y abre el detalle', () => {
-  localStorage.clear(); S.me = 0; S.ct = 'plan'; S.cd = null; S.td = null;
+  localStorage.clear(); S.me = 0; S.ct = 'plan'; S.cd = null; S.td = null; S.skipTest = true;
   let html = MC.coachView();
   for (const t of ['cp-hero', 'Misiones de la semana', 'Tus disciplinas', 'Insignias', 'coach-disc:lane']) assert.ok(html.includes(t), t);
   assert.ok(!/undefined|NaN/.test(html));
@@ -56,12 +56,13 @@ test('la pantalla del coach enseña nivel, misiones, disciplinas e insignias y a
 
 test('prueba de nivel: con casi todo acertado el concepto queda dominado y se salta la teoría; con fallos hay huecos', async () => {
   const PL = await import('../renderer/js/placement.js');
-  localStorage.clear(); S.me = 0; S.ct = 'plan'; S.cd = null; S.td = null;
+  localStorage.clear(); S.me = 0; S.ct = 'plan'; S.cd = null; S.td = null; S.skipTest = false; S.ptest = null;
+  assert.ok(MC.coachView().includes('qué sabes ya') && MC.coachView().includes('coach-test:all'), 'sin prueba, el plan empieza por ella');
   assert.equal(T.profile(0).sk.find((s) => s.d.id === 'lane').concept, 'unknown');
   const run = (picks) => { MC.coachAction('coach-test:lane'); picks.forEach((j) => { MC.coachAction(`coach-pick:${j}`); MC.coachAction('coach-next'); }); };
   assert.ok(MC.coachView().length > 0);
   run([0, 0, 0, 0]);
-  assert.equal(S.ptest.saved.ok, 4);
+  assert.equal(S.ptest.saved[0].r.ok, 4);
   assert.ok(MC.coachView().includes('Concepto dominado'));
   MC.coachAction('coach-test:');
   assert.equal(T.profile(0).sk.find((s) => s.d.id === 'lane').concept, 'known');
@@ -74,9 +75,24 @@ test('prueba de nivel: con casi todo acertado el concepto queda dominado y se sa
 });
 
 test('la prueba de nivel no pisa el estado de la sección Parches (S.pt)', () => {
-  localStorage.clear(); S.me = 0; S.ct = 'plan'; S.cd = null; S.td = null; S.ptest = null;
+  localStorage.clear(); S.me = 0; S.ct = 'plan'; S.cd = null; S.td = null; S.ptest = null; S.skipTest = true;
   S.pt = { started: false, list: null, sel: '', data: {}, error: '', loading: false, scope: 'group', kind: 'champions' };
   const html = MC.coachView();
   assert.ok(html.includes('Tus disciplinas') && !/Error|undefined/.test(html));
   assert.equal(S.pt.kind, 'champions');
+});
+
+test('la prueba de nivel completa recorre todas las disciplinas y fija el mapa de nivel', () => {
+  localStorage.clear(); S.me = 0; S.ct = 'plan'; S.cd = null; S.td = null; S.ptest = null; S.skipTest = false;
+  MC.coachAction('coach-test:all');
+  const n = S.ptest.items.length, ds = T.disciplinesFor(0).length;
+  assert.equal(n, ds * 3);
+  for (let i = 0; i < n; i++) { MC.coachView(); MC.coachAction('coach-pick:' + (i % 2 ? 0 : 1)); MC.coachAction('coach-next'); }
+  assert.equal(S.ptest.saved.length, ds);
+  const html = MC.coachView();
+  assert.ok(html.includes('Tu mapa de nivel') && !/undefined|NaN/.test(html));
+  MC.coachAction('coach-test:');
+  const plan = MC.coachView();
+  assert.ok(plan.includes('Tus disciplinas') && !plan.includes('qué sabes ya'));
+  assert.ok(T.profile(0).sk.every((s) => s.concept !== 'unknown'));
 });
