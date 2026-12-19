@@ -134,15 +134,31 @@ function allMarkers(r) {
   for (const n of r.notes || []) out.push({ id: n.id, t: n.t + r.g0, vt: n.t, type: 'note', rel: '', good: null, label: n.text, note: true });
   return out.sort((a, b) => a.vt - b.vt);
 }
-const cls = (m) => (m.type === 'note' || m.type === 'analysis' ? m.type : m.good === true ? 'good' : m.good === false ? 'bad' : 'neu');
+// kill, muerte y asistencia tenían el mismo símbolo: no se podían distinguir
+const glyph = (m) => (m.type === 'kill' && m.rel === 'death' ? '☠' : m.type === 'kill' && m.rel === 'assist' ? '✚' : TYPE[m.type] ? TYPE[m.type][0] : '•');
+// marcadores muy seguidos (una pelea) se apilan en filas en vez de taparse unos a otros
+export function stack(ms, dur, gap = 2.6) {
+  const ends = [];
+  return ms.map((m) => {
+    const x = Math.min(99.5, (m.vt / dur) * 100);
+    let row = ends.findIndex((e) => x - e >= gap);
+    if (row < 0) row = ends.length;
+    ends[row] = x;
+    return { m, x, row };
+  });
+}
+const cls = (m) => (m.type === 'note' || m.type === 'analysis' ? m.type : (m.rel === 'assist' ? 'assist ' : '') + (m.good === true ? 'good' : m.good === false ? 'bad' : 'neu'));
 
 function detail(r) {
   const dur = Math.max(10, r.durationSec || 0), F = S.rc.filt;
   const all = allMarkers(r), shown = all.filter((m) => { const g = group(m); return g === 'note' || (g === 'mine' && F.mine) || (g === 'obj' && F.obj) || (g === 'kills' && F.kills) || (g === 'ana' && F.ana); });
-  const lane = (g) => shown.filter((m) => group(m) === g).map((m) => `<button class="rv-mk ${cls(m)}" style="left:${Math.min(99.5, (m.vt / dur) * 100)}%" data-rc="seek:${m.vt}" title="${esc(mmss(m.vt))} · ${esc(m.label)}">${TYPE[m.type] ? TYPE[m.type][0] : '•'}</button>`).join('');
-  const tl = `<div class="rv-tl"><div class="rv-lane"><small>Tú</small><div>${lane('mine')}</div></div><div class="rv-lane"><small>Objetivos</small><div>${lane('obj')}${lane('kills')}</div></div><div class="rv-lane"><small>Análisis</small><div>${lane('ana')}</div></div><div class="rv-lane"><small>Notas</small><div>${lane('note')}</div></div><div class="rv-ph" id="rvph"></div></div>`;
+  const laneRows = {};
+  const lane = (g) => { const st = stack(shown.filter((m) => group(m) === g), dur); laneRows[g] = Math.max(1, ...st.map((x) => x.row + 1)); return st.map(({ m, x, row }) => `<button class="rv-mk ${cls(m)}" style="left:${x}%;top:${3 + row * 24}px" data-rc="seek:${m.vt}" title="${esc(mmss(m.vt))} · ${esc(m.label)}">${glyph(m)}</button>`).join(''); };
+  const L = Object.fromEntries(['mine', 'obj', 'kills', 'ana', 'note'].map((g) => [g, lane(g)]));
+  const row = (g, label) => `<div class="rv-lane" style="height:${(laneRows[g] || 1) * 24 + 4}px"><small>${label}</small><div>${L[g]}</div></div>`;
+  const tl = `<div class="rv-tl">${row('mine', 'Tú')}${row('obj', 'Objetivos')}${F.kills ? row('kills', 'Otras kills') : ''}${row('ana', 'Análisis')}${row('note', 'Notas')}<div class="rv-ph" id="rvph"></div></div>`;
   const fb = (k, l) => `<button class="${F[k] ? 'on' : ''}" data-rc="filt:${k}">${l}</button>`;
-  const rows = shown.map((m) => `<div class="rv-row ${cls(m)}" data-rc="seek:${m.vt}"><span class="rv-t">${mmss(m.vt)}</span><span class="rv-i">${TYPE[m.type] ? TYPE[m.type][0] : '•'}</span><div><b>${esc(m.label)}</b>${m.detail ? `<small>${esc(m.detail)}</small>` : ''}</div>${m.note ? `<button class="x sm" data-rc="note-del:${m.id}" title="Borrar la nota">×</button>` : ''}</div>`).join('') || '<div class="empty sm">Sin marcadores con estos filtros.</div>';
+  const rows = shown.map((m) => `<div class="rv-row ${cls(m)}" data-rc="seek:${m.vt}"><span class="rv-t">${mmss(m.vt)}</span><span class="rv-i">${glyph(m)}</span><div><b>${esc(m.label)}</b>${m.detail ? `<small>${esc(m.detail)}</small>` : ''}</div>${m.note ? `<button class="x sm" data-rc="note-del:${m.id}" title="Borrar la nota">×</button>` : ''}</div>`).join('') || '<div class="empty sm">Sin marcadores con estos filtros.</div>';
   const mt = r.matchId && S.matches.find((x) => x.id === r.matchId);
   const res = r.result === 'Win' ? '<b class="up">Victoria</b>' : r.result === 'Lose' ? '<b class="dn">Derrota</b>' : '';
   return `<div class="btns" style="margin-bottom:12px"><button class="btn" data-rc="back">‹ Todas las grabaciones</button>${pickMoments(r).length ? `<button class="btn primary" data-wi="start:${r.id}">¿Qué harías aquí?</button>` : ''}${mt ? `<button class="btn primary" data-match="${mt.id}">Analizar esta partida</button>` : ''}<button class="btn" data-rc="keep:${r.id}">${r.keep ? '★ Conservada' : '☆ Conservar siempre'}</button><button class="btn" data-rc="del:${r.id}">Borrar</button></div>

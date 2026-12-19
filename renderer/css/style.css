@@ -3559,3 +3559,12 @@ body.v-today #top, body.v-today #top:not(:empty) { background: none; min-height:
 @media (max-width: 860px) { .cp-hero { grid-template-columns: 110px 1fr; } .cp-streak { grid-column: 1 / -1; flex-direction: row; justify-content: flex-start; gap: 12px; } .cp-q { grid-template-columns: 26px 1fr 60px; } .cp-q .cp-qb, .cp-q em { display: none; } }
 .cp-go b { display: inline; font: 700 12px var(--body); letter-spacing: .12em; text-transform: uppercase; color: var(--gold2); }
 .cp-dm em { white-space: nowrap; font-size: 14px; }
+.cp-vet { margin: 14px 0 0; padding: 12px 0 12px 16px; border-left: 2px solid var(--teal); font-size: 14px; line-height: 1.7; max-width: 860px; }
+.cp-chip { margin: 4px 6px 0 0; padding: 4px 12px; background: none; border: 1px solid var(--gold3); color: var(--gold2); cursor: pointer; font: 700 11px var(--body); letter-spacing: .12em; text-transform: uppercase; }
+.cp-chip:hover { border-color: var(--gold); background: rgba(200,170,110,.1); }
+.cp-cn { display: block; margin-top: 4px; font-size: 11px; color: var(--mut); } .cp-cn.ok { color: var(--win); } .cp-cn.bad { color: var(--loss); }
+.cp-more { margin-top: 12px; color: var(--mut); font-size: 13px; } .cp-more summary { cursor: pointer; }
+.rv-mk.assist { background: #14b8a6; }
+.rv-lane { align-items: flex-start; }
+.rv-lane > small { top: 6px; }
+.rv-lane > div { align-self: stretch; }

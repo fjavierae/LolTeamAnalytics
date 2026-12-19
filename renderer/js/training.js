@@ -7,6 +7,7 @@ import { gameResults, checkOf, appliesTo, goalText } from './matchgoals.js';
 import { mine, lessonState } from './today.js';
 import { seenCards } from './learnloop.js';
 import { fundStateOf } from './fundview.js';
+import { concept } from './placement.js';
 
 // Las referencias numéricas son orientativas (las de la comunidad y las medianas de vuestras victorias), no datos oficiales de Riot.
 export const DISCIPLINES = [
@@ -68,8 +69,9 @@ export function skill(pi, d, games = measuredGames(pi)) {
   });
   const weakest = checks.filter((c) => c.n >= 3).sort((a, b) => a.rate - b.rate)[0] || null;
   const lessons = HABIT_LESSONS.filter((l) => l.checks.some((c) => cs.includes(c)));
-  return { d, tier, rate, n: rows.length, nextRule, checks, weakest, lessons, drills: [...(d.drills[role] || []), ...d.drills.all] };
+  return { d, tier, concept: concept(pi, d.id, tier), rate, n: rows.length, nextRule, checks, weakest, lessons, drills: [...(d.drills[role] || []), ...d.drills.all] };
 }
+export const discOf = (lesson) => DISCIPLINES.find((d) => d.checks.some((c) => lesson.checks.includes(c))) || null;
 export const skills = (pi) => { const g = measuredGames(pi); return disciplinesFor(pi).map((d) => skill(pi, d, g)); };
 
 // ---- experiencia ----

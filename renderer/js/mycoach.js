@@ -7,7 +7,12 @@ import { checkFor, lessonState, mine, measured, okRate, active, recommend, pract
 import { level, LEVELS, cardsPanel, sessionView } from './learnloop.js';
 import { reviewMine, splitPanel } from './solo.js';
 import { plan as goalsView } from './plan.js';
-import { profile, skills, TIERS } from './training.js';
+import { profile, skills, TIERS, DISCIPLINES, discOf } from './training.js';
+import { placementQs, savePlacement, placementOf, experience } from './placement.js';
+import { orderOf } from './fundcases.js';
+import { caseMap } from './fundmap.js';
+import { seedCase } from './learnloop.js';
+import { goalText } from './matchgoals.js';
 import { lessonById } from './fundamentals.js';
 
 export const TABS = [['plan', 'Mi plan'], ['games', 'Mis partidas'], ['goals', 'Objetivos y rutina']];
@@ -67,7 +72,7 @@ function quests(P) {
 function discCard(s) {
   const d = s.d, p = Number.isNaN(s.rate) ? null : Math.round(s.rate * 100), nx = s.nextRule;
   const goal = nx ? `Siguiente: <b>${TIERS[s.tier + 1]}</b> con ${Math.round(nx.rate * 100)} % en ${nx.n} partidas${s.n < nx.n ? ` (llevas ${s.n})` : ''}` : 'Rango máximo. Mantenlo.';
-  return `<button class="cp-disc t${s.tier}" data-act="coach-disc:${d.id}">${emblem(s.tier, 60, GLYPH[d.id])}<div><b>${esc(d.name)}</b><small>${esc(d.idea)}</small>${pips(s.tier)}<span class="cp-rt">${TIERS[s.tier]}</span></div>
+  return `<button class="cp-disc t${s.tier}" data-act="coach-disc:${d.id}">${emblem(s.tier, 60, GLYPH[d.id])}<div><b>${esc(d.name)}</b><small>${esc(d.idea)}</small>${pips(s.tier)}<span class="cp-rt">${TIERS[s.tier]}</span><span class="cp-cn ${CN[s.concept][1]}">${CN[s.concept][0]}</span></div>
     <div class="cp-dm"><span class="cp-bar ${p == null ? '' : p >= 70 ? 'ok' : p >= 50 ? 'mid' : 'bad'}"><i style="width:${p == null ? 0 : p}%"></i><u style="left:50%"></u><u style="left:70%"></u><u style="left:80%"></u></span><em>${p == null ? 'sin medir' : p + ' %'}</em></div><small class="cp-go">${p == null ? 'Juega partidas con la API activa para medirla' : goal}</small></button>`;
 }
 function badges(P) {
@@ -75,19 +80,79 @@ function badges(P) {
   return `<div class="cp-badges">${P.badges.map((b) => `<div class="cp-badge ${b.ok ? 'ok' : ''}" title="${esc(b.name)}: ${esc(b.how)}">${emblem(b.ok ? 3 : 0, 46, b.ok ? '★' : '·')}<b>${esc(b.name)}</b><small>${esc(b.how)}</small></div>`).join('')}</div><p class="cp-next">${got} de ${P.badges.length} insignias</p>`;
 }
 
+// ---------- prueba de nivel: ¿concepto o ejecución? ----------
+const CN = { known: ['Concepto dominado', 'ok'], gap: ['Hay huecos de concepto', 'bad'], unknown: ['Concepto sin comprobar', ''] };
+const discById = (id) => DISCIPLINES.find((d) => d.id === id);
+
+function testView(pi) {
+  const T = S.pt, d = discById(T.disc), qs = placementQs(d.fund), q = qs[T.i];
+  const head = (b) => `<section class="panel td-main"><small class="td-kick">Prueba de nivel · ${esc(d.name)}${q ? ` · ${T.i + 1} de ${qs.length}` : ''}</small>${b}</section>`;
+  if (!q) {
+    const r = T.saved, known = r.total - r.ok <= 1, miss = r.miss.map((id) => lessonById(id)).filter(Boolean);
+    return head(`<h2>${known ? 'Concepto dominado' : 'Hay huecos que cubrir'}</h2><p>Has acertado <b>${r.ok} de ${r.total}</b>. ${known ? `No hace falta que estudies la base de ${esc(d.name.toLowerCase())}: lo que te queda es ponerlo en práctica en tus partidas.` : 'Antes de practicar conviene repasar estas lecciones; las preguntas falladas volverán en tu repaso diario.'}</p>
+      ${miss.length ? `<h4>${known ? 'Para repasar si quieres' : 'A estudiar'}</h4><div class="btns">${miss.map((l) => `<button class="btn" data-fu="open:${l.id}">${esc(l.title)}</button>`).join('')}</div>` : ''}
+      <div class="btns"><button class="btn primary" data-act="coach-test:">Volver a mi plan</button></div>`);
+  }
+  const done = T.pick != null, right = done && T.pick === 0;
+  const opts = orderOf(q.lesson, 0).map((j) => `<button class="${done && j === 0 ? 'ok' : done && j === T.pick ? 'no' : ''}" data-act="coach-pick:${j}">${esc(q.q.opts[j].text)}</button>`).join('');
+  return head(`<div class="td-q fu-case ${q.q.map ? 'map' : ''}">${q.q.map ? caseMap(q.q.map) : ''}<div><b>${esc(q.q.q)}</b><div class="td-opts">${opts}</div>${done ? `<p class="${right ? 'up' : 'dn'}">${right ? 'Correcto.' : 'No.'} ${esc(q.q.opts[T.pick].why)}${right ? '' : ` La mejor: ${esc(q.q.opts[0].text)}.`}</p>` : ''}</div></div>
+    ${done ? `<div class="btns"><button class="btn primary" data-act="coach-next">${T.i + 1 < qs.length ? 'Siguiente' : 'Ver resultado'}</button></div>` : '<div class="btns"><button class="btn" data-act="coach-test:">← Dejarlo para luego</button></div>'}`);
+}
+
+export function coachAction(a, pi = S.me) {
+  const [k, v = ''] = [a.slice(6, a.indexOf(':') < 0 ? undefined : a.indexOf(':')), a.includes(':') ? a.slice(a.indexOf(':') + 1) : ''];
+  if (k === 'tab') { S.ct = v; S.cd = null; S.pt = null; }
+  else if (k === 'disc') S.cd = v || null;
+  else if (k === 'test') S.pt = v ? { disc: v, i: 0, res: [], pick: null } : null;
+  else if (k === 'pick' && S.pt && S.pt.pick == null && pi != null) {
+    const T = S.pt, q = placementQs(discById(T.disc).fund)[T.i];
+    T.pick = +v; T.res.push({ lesson: q.lesson, ok: +v === 0 });
+    if (+v !== 0) seedCase(pi, q.lesson, q.k); // lo fallado vuelve mañana en el repaso
+  } else if (k === 'next' && S.pt && pi != null) {
+    const T = S.pt, n = placementQs(discById(T.disc).fund).length;
+    T.i++; T.pick = null;
+    if (T.i >= n) T.saved = savePlacement(pi, T.disc, T.res);
+  }
+}
+
+// el fallo más claro: si ya sabes qué hacer, a practicar; si no se sabe, se pregunta; si hay huecos, se estudia
+function focusCard(pi, f, sk) {
+  const d = discOf(f.l), s = sk.find((x) => x.d === d), cn = s ? s.concept : 'unknown';
+  if (cn === 'gap') return mainCard(pi);
+  const goal = goalText(f.r.check, S.profiles[pi].role), fails = `${Math.round(f.r.fail * f.r.n)} de tus últimas ${f.r.n} partidas`;
+  if (cn === 'known') return `<section class="panel td-main"><small class="td-kick">Es de ejecución, no de concepto</small><h2>${esc(f.l.title)}</h2><p>Sabes qué hay que hacer; lo que falla es hacerlo en partida (${fails}).</p>${goal ? `<p class="td-goal">Meta: ${esc(goal)}</p>` : ''}<p class="td-rule">${esc(checkOf(f.r.check).rule)}</p><div class="btns"><button class="btn primary" data-today="start:${f.l.id}">Practicarlo en mis próximas ${PRACTICE} partidas</button><button class="btn" data-today="open:${f.l.id}">Releer la lección</button></div></section>`;
+  return `<section class="panel td-main"><small class="td-kick">Antes de empezar</small><h2>¿Fallo de concepto o de ejecución?</h2><p>Lo más flojo ahora es <b>${esc(f.l.title.toLowerCase())}</b> (${fails}). Si ya sabes qué hacer, no tiene sentido empezar por la teoría: se trata de aplicarlo. Con cuatro situaciones de <b>${esc(d.name.toLowerCase())}</b> lo averiguo y te ahorro lo que ya dominas.</p><div class="btns"><button class="btn primary" data-act="coach-test:${d.id}">Prueba de nivel (1 minuto)</button><button class="btn" data-today="start:${f.l.id}">Ya lo sé: a practicar</button></div></section>`;
+}
+
+const discSk = (P, f) => { const d = discOf(f.l); return P.sk.find((x) => x.d === d); };
+// quien ya tiene recorrido no empieza por la base: se le ofrece saltarse lo que ya domina
+function veteran(pi, P) {
+  const E = experience(pi), open = P.sk.filter((s) => s.concept === 'unknown');
+  if (!E.veteran || !open.length) return '';
+  const rk = E.tier ? ' y rango ' + E.tier.toLowerCase() : '';
+  return `<p class="cp-vet"><b>No empiezas de cero.</b> Con ${E.games} partidas guardadas${rk}, no hace falta pasar por la base: haz la prueba de nivel de lo que quieras saltarte y solo estudiarás donde haya un fallo de concepto. ${open.map((s) => `<button class="cp-chip" data-act="coach-test:${s.d.id}">${esc(s.d.name)}</button>`).join('')}</p>`;
+}
 function planTab(pi) {
   const P = profile(pi), f = focus(pi), [mood, text] = say(pi, f, P.sk.map((s) => ({ rate: s.rate })));
   const studied = (id) => !!lessonState(pi, id);
   return `<section class="stage mini"><div class="st-fig"><img src="${coachImg(mood)}" alt="Coach"></div><div class="st-main"><div class="bubble big">${text}</div></div></section>
-    ${hero(P, S.profiles[pi].gameName)}
+    ${hero(P, S.profiles[pi].gameName)}${veteran(pi, P)}
     <h3 class="cp-h"><b>1</b> Misiones de la semana <small>se miden solas con tus partidas</small></h3>${quests(P)}
-    <h3 class="cp-h"><b>2</b> Lo que toca ahora</h3>${f ? stepper(f.step) : ''}${mainCard(pi)}
+    <h3 class="cp-h"><b>2</b> Lo que toca ahora</h3>${f ? stepper(f.step === 1 && discSk(P, f) && discSk(P, f).concept === 'known' ? 2 : f.step) : ''}${f && f.step === 1 ? focusCard(pi, f, P.sk) : mainCard(pi)}
     <h3 class="cp-h"><b>3</b> Tus disciplinas <small>cada una sube de rango con lo que haces en tus partidas</small></h3>
     <div class="cp-discs">${P.sk.map(discCard).join('') || '<div class="empty sm">Todavía no hay partidas medidas.</div>'}</div>
     <h3 class="cp-h"><b>4</b> Insignias</h3>${badges(P)}
     <h3 class="cp-h"><b>5</b> Para no olvidarlo</h3>${cardsPanel(pi, studied)}`;
 }
 
+function conceptBlock(pi, s, les) {
+  const p = placementOf(pi, s.d.id);
+  const test = `<button class="btn ${p ? '' : 'primary'}" data-act="coach-test:${s.d.id}">${p ? 'Repetir la prueba de nivel' : 'Hacer la prueba de nivel (1 minuto)'}</button>`;
+  const msg = s.concept === 'known' ? '<p>Tu concepto está <b>dominado</b>: aquí no hace falta estudiar teoría. Lo que mejora es practicar los ejercicios y cumplir las comprobaciones en partida.</p>'
+    : s.concept === 'gap' ? `<p>La prueba ha dejado <b>huecos de concepto</b>${p ? ` (${p.ok} de ${p.total})` : ''}. Estudia esto antes de practicar:</p><div class="btns">${les}</div>`
+      : '<p>Aún no sé si te falla saber qué hacer o hacerlo. Con cuatro situaciones lo averiguo, y así solo estudias lo que de verdad no sabes.</p>';
+  return `${msg}<div class="btns">${test}</div>${s.concept === 'known' ? `<details class="cp-more"><summary>Lecciones de esta disciplina, por si quieres repasar</summary><div class="btns">${les}</div></details>` : ''}`;
+}
 function discDetail(pi, id) {
   const s = skills(pi).find((x) => x.d.id === id);
   if (!s) return '';
@@ -99,13 +164,14 @@ function discDetail(pi, id) {
     <h3 class="cp-h"><b>1</b> Por qué importa</h3><p class="cp-why">${esc(d.why)}</p>
     <h3 class="cp-h"><b>2</b> Qué se mide <small>tus últimas partidas, de la más antigua a la más reciente</small></h3><div class="cp-cks">${checks}</div>
     <h3 class="cp-h"><b>3</b> Ejercicios para tu puesto</h3><ul class="cp-drills">${s.drills.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
-    <h3 class="cp-h"><b>4</b> Para aprenderlo</h3><div class="btns">${les || '<small class="dim">Sin lecciones asociadas.</small>'}</div></div>`;
+    <h3 class="cp-h"><b>4</b> ¿Concepto o ejecución?</h3>${conceptBlock(pi, s, les)}</div>`;
 }
 
 export function coachView() {
   const pi = S.me;
   if (pi == null || !S.profiles[pi]) return '<div class="empty big">Elige quién eres para ver tu plan.</div><div class="btns"><button class="btn primary" data-act="session">Elegir quién eres</button></div>';
   S.td ||= { open: null, ans: [] };
+  if (S.pt) return `<div class="td cp">${testView(pi)}</div>`;
   if (S.td.rev) return `<div class="td cp">${sessionView(S.td.rev)}</div>`;
   const l = S.td.open && habitLesson(S.td.open);
   if (l) return `<div class="td cp">${lessonView(l, pi)}</div>`;

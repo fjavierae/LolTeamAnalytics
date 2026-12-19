@@ -7,6 +7,7 @@ import { lessonForCheck } from './lessons.js';
 import { riftMap, caseMap } from './fundmap.js';
 import { CASES, orderOf } from './fundcases.js';
 import { seedCase } from './learnloop.js';
+import { placedKnown } from './placement.js';
 
 const KEY = 'fund_v1';
 const loadAll = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { return {}; } };
@@ -21,7 +22,7 @@ export const routeLessons = () => LESSONS.filter((l) => !l.role || l.role === my
 
 // la siguiente lección sin marcar como aprendida, en el orden de la ruta
 export function nextLesson(st = fundState()) {
-  return routeLessons().find((l) => !st.passed[l.id]) || null;
+  return routeLessons().find((l) => !st.passed[l.id] && !(S.me != null && placedKnown(S.me, l.id))) || null; // lo demostrado en una prueba de nivel no se vuelve a estudiar
 }
 
 // vídeos que alguien ha marcado como que no sirven, en texto para pasarlo y cambiarlos

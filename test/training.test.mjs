@@ -53,3 +53,22 @@ test('la pantalla del coach enseña nivel, misiones, disciplinas e insignias y a
   assert.ok(html.includes('Por qué importa') && html.includes('Ejercicios para tu puesto') && !/undefined|NaN/.test(html));
   S.cd = null;
 });
+
+test('prueba de nivel: con casi todo acertado el concepto queda dominado y se salta la teoría; con fallos hay huecos', async () => {
+  const PL = await import('../renderer/js/placement.js');
+  localStorage.clear(); S.me = 0; S.ct = 'plan'; S.cd = null; S.td = null;
+  assert.equal(T.profile(0).sk.find((s) => s.d.id === 'lane').concept, 'unknown');
+  const run = (picks) => { MC.coachAction('coach-test:lane'); picks.forEach((j) => { MC.coachAction(`coach-pick:${j}`); MC.coachAction('coach-next'); }); };
+  assert.ok(MC.coachView().length > 0);
+  run([0, 0, 0, 0]);
+  assert.equal(S.pt.saved.ok, 4);
+  assert.ok(MC.coachView().includes('Concepto dominado'));
+  MC.coachAction('coach-test:');
+  assert.equal(T.profile(0).sk.find((s) => s.d.id === 'lane').concept, 'known');
+  assert.ok(PL.placedKnown(0, 'death'), 'lo demostrado no se vuelve a estudiar');
+  run([1, 2, 1, 0]);
+  assert.equal(T.profile(0).sk.find((s) => s.d.id === 'lane').concept, 'gap');
+  assert.ok(MC.coachView().includes('Hay huecos'));
+  MC.coachAction('coach-test:');
+  assert.ok(!/undefined|NaN/.test(MC.coachView()));
+});

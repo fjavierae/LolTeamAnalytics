@@ -4,7 +4,7 @@ import { makeDemo } from './demo.js';
 import * as V from './views.js';
 import { draft, ensureDraft, saveDraft, pickerShell, pickerGrid } from './draft.js';
 import { coachTeam, meta } from './coachview.js';
-import { coachView } from './mycoach.js';
+import { coachView, coachAction } from './mycoach.js';
 import { touch } from './training.js';
 import { computeCoach } from './coach.js';
 import { computeMeta } from './meta.js';
@@ -503,8 +503,7 @@ document.addEventListener('click', async (e) => {
   else if (d.plan) planAction(d.plan);
   else if (d.pick) { const [side, i] = d.pick.split(':'); openModal(side, +i); }
   else if (d.act === 'session') openSession();
-  else if (d.act && d.act.startsWith('coach-tab:')) { S.ct = d.act.slice(10); S.cd = null; render(); }
-  else if (d.act && d.act.startsWith('coach-disc:')) { S.cd = d.act.slice(11) || null; render(); }
+  else if (d.act && d.act.startsWith('coach-')) { coachAction(d.act); touch(S.me); S.view = 'coach'; render(); }
   else if (d.act && d.act.startsWith('me:')) { setMe(+d.act.slice(3)); refreshSession(); }
   else if (d.act && d.act.startsWith('party:')) { toggleParty(+d.act.slice(6)); refreshSession(); }
   else if (d.act === 'save-bench') {
