@@ -5,6 +5,7 @@ import * as V from './views.js';
 import { draft, ensureDraft, saveDraft, pickerShell, pickerGrid } from './draft.js';
 import { coachTeam, meta } from './coachview.js';
 import { coachView } from './mycoach.js';
+import { touch } from './training.js';
 import { computeCoach } from './coach.js';
 import { computeMeta } from './meta.js';
 import { buildModel } from './promodel.js';
@@ -462,9 +463,9 @@ document.addEventListener('click', async (e) => {
   else if (d.pt) { const [k, v] = d.pt.split(':'); if (k === 'retry') { S.pt.started = false; S.pt.error = ''; } else S.pt[k] = v; render(true); }
   else if (d.fu && d.fu.startsWith('play:')) { const m = $('#modal'); m.innerHTML = playerHtml(d.fu.slice(5)); m.classList.add('on'); pickCtx = {}; }
   else if (d.ms) { msAction(d.ms); render(true); }
-  else if (d.fu) { fundAction(d.fu); const here = S.view === 'basics' && /^(done|v|copy|ans|retry)/.test(d.fu); S.view = 'basics'; render(here); }
+  else if (d.fu) { fundAction(d.fu); touch(S.me); const here = S.view === 'basics' && /^(done|v|copy|ans|retry)/.test(d.fu); S.view = 'basics'; render(here); }
   else if (d.dc) { decideAction(d.dc); render(d.dc !== 'next'); }
-  else if (d.today) { todayAction(d.today); const home = S.view === 'coach' ? 'coach' : 'today', here = S.view === home && !/^(open|back|start|again|rev|next)/.test(d.today); S.view = home; render(here); }
+  else if (d.today) { todayAction(d.today); touch(S.me); const home = S.view === 'coach' ? 'coach' : 'today', here = S.view === home && !/^(open|back|start|again|rev|next)/.test(d.today); S.view = home; render(here); }
   else if (d.view) { S.view = d.view; render(); }
   else if (d.mcp !== undefined) { S.mcPlayer = +d.mcp; render(true); }
   else if (d.lm !== undefined) {
@@ -502,7 +503,8 @@ document.addEventListener('click', async (e) => {
   else if (d.plan) planAction(d.plan);
   else if (d.pick) { const [side, i] = d.pick.split(':'); openModal(side, +i); }
   else if (d.act === 'session') openSession();
-  else if (d.act && d.act.startsWith('coach-tab:')) { S.ct = d.act.slice(10); render(); }
+  else if (d.act && d.act.startsWith('coach-tab:')) { S.ct = d.act.slice(10); S.cd = null; render(); }
+  else if (d.act && d.act.startsWith('coach-disc:')) { S.cd = d.act.slice(11) || null; render(); }
   else if (d.act && d.act.startsWith('me:')) { setMe(+d.act.slice(3)); refreshSession(); }
   else if (d.act && d.act.startsWith('party:')) { toggleParty(+d.act.slice(6)); refreshSession(); }
   else if (d.act === 'save-bench') {

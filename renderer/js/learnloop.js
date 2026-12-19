@@ -81,6 +81,7 @@ export function finishSession(pi, now = Date.now()) {
   st.streak = { last: today, n: s && s.last === day(addDays(now, -1)) ? s.n + 1 : 1 };
   saveState(pi, st);
 }
+export const seenCards = (pi) => Object.keys(state(pi).seen || {});
 export function reviewStreak(pi, now = Date.now()) {
   const s = state(pi).streak;
   return s && (s.last === day(now) || s.last === day(addDays(now, -1))) ? s.n : 0;

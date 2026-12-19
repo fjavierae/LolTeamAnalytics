@@ -11,6 +11,7 @@ import { seedCase } from './learnloop.js';
 const KEY = 'fund_v1';
 const loadAll = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { return {}; } };
 const who = () => (S.me != null ? S.me : 'x');
+export const fundStateOf = (pi) => ({ passed: {}, ...(loadAll()[pi] || {}) });
 export const fundState = () => ({ passed: {}, videos: {}, ...(loadAll()[who()] || {}) });
 const saveState = (v) => { const d = loadAll(); d[who()] = v; try { localStorage.setItem(KEY, JSON.stringify(d)); } catch { /* sin guardar */ } };
 

@@ -3,6 +3,7 @@
 // que una mala costumbre del grupo no rebaje la meta. Sin victorias suficientes se usa la referencia propia (no son datos de Riot).
 import { S, esc, ROLE_NAME } from './core.js';
 import { lessonForCheck } from './lessons.js';
+import { BENCH } from './analytics.js';
 
 const OBJ = ['DRAGON', 'BARON_NASHOR', 'ELDER_DRAGON', 'RIFTHERALD'];
 // foso del dragón y del Barón/Heraldo en coordenadas del mapa (14 800 × 14 800); se compara con las posiciones de cada minuto
@@ -55,6 +56,8 @@ export function goalText(id, role) {
   if (id === 'midDeaths') return `como mucho ${t.mid} ${t.mid === 1 ? 'muerte' : 'muertes'} entre el 14:00 y el 25:00`;
   if (id === 'kp') return `participar en el ${Math.round(t.kp * 100)}% de las kills`;
   if (id === 'ctrlWards') return `${Math.max(1, Math.floor(30 * t.cpm))} control wards en una partida de 30 min`;
+  if (id === 'csm') return `${(BENCH[role].csm * 0.9).toFixed(1).replace('.', ',')} súbditos por minuto de media`;
+  if (id === 'vspm') return `${(BENCH[role].vspm * 0.85).toFixed(1).replace('.', ',')} de puntuación de visión por minuto`;
   if (id === 'wards') return t.wpm ? `${Math.round(30 * t.wpm)} wards en una partida de 30 min` : '';
   return '';
 }
@@ -76,6 +79,8 @@ export const CHECKS = [
   { id: 'ctrlWards', title: 'Control wards compradas', rule: 'Compra control wards a lo largo de la partida, sobre todo antes de los objetivos.', run: (c) => { const need = Math.max(1, Math.floor(c.mins * targets(c.role).cpm)); return { ok: c.x.p.cwards >= need, text: `${c.x.p.cwards || 0} control wards (meta ${need})` }; } },
   { id: 'wards', title: 'Visión puesta', rule: 'Pon visión de forma constante, sobre todo antes de los objetivos.', roles: ['UTILITY', 'JUNGLE'], run: (c) => { const need = Math.round(c.mins * targets(c.role).wpm); return { ok: (c.x.p.wards || 0) >= need, text: `${c.x.p.wards || 0} wards puestas (meta ${need})` }; } },
   { id: 'kp', title: 'Estar en las peleas', rule: 'Participa en las kills de tu equipo: muévete cuando tu línea te lo permita.', run: (c) => { const t = targets(c.role).kp; return { ok: c.x.p.kp >= t, text: `participación en kills del ${Math.round(c.x.p.kp * 100)}% (meta ${Math.round(t * 100)}%)` }; } },
+  { id: 'csm', title: 'Farmeo constante toda la partida', rule: 'Mantén el ritmo de súbditos de tu puesto durante toda la partida, no solo en la línea.', roles: ['TOP', 'JUNGLE', 'MIDDLE', 'BOTTOM'], run: (c) => { const need = Math.round(BENCH[c.role].csm * 0.9 * 10) / 10, v = c.x.p.cs / c.mins; return { ok: v >= need, text: `${v.toFixed(1).replace('.', ',')} súbditos por minuto (meta ${String(need).replace('.', ',')})` }; } },
+  { id: 'vspm', title: 'Puntuación de visión por minuto', rule: 'Pon, quita y compra visión de forma constante: la puntuación de visión cuenta todo eso.', run: (c) => { const need = Math.round(BENCH[c.role].vspm * 0.85 * 10) / 10, v = (c.x.p.vis || 0) / c.mins; return { ok: v >= need, text: `visión ${v.toFixed(1).replace('.', ',')} por minuto (meta ${String(need).replace('.', ',')})` }; } },
 ];
 const BY_ID = Object.fromEntries(CHECKS.map((q) => [q.id, q]));
 export const checkOf = (id) => BY_ID[id] || null;

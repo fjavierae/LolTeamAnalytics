@@ -3503,3 +3503,59 @@ body.v-today #top, body.v-today #top:not(:empty) { background: none; min-height:
 .ms-pbar { width: 220px; height: 6px; background: rgba(255,255,255,.12); position: relative; }
 .ms-pbar i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, var(--gold3), var(--gold2)); }
 .ms-prof small { font-size: 12px; color: var(--mut); }
+
+/* ===== Coach: nivel, misiones, disciplinas, insignias ===== */
+.cp-hero { display: grid; grid-template-columns: 130px 1fr auto; gap: 28px; align-items: center; padding: 22px 6px 10px; }
+.cp-ring { position: relative; width: 124px; height: 124px; display: grid; place-items: center; }
+.cp-ring svg { position: absolute; inset: 0; }
+.cp-ring .bg { fill: none; stroke: rgba(200,170,110,.16); stroke-width: 7; }
+.cp-ring .fg { fill: none; stroke: var(--gold2); stroke-width: 7; stroke-linecap: round; filter: drop-shadow(0 0 6px rgba(240,200,120,.5)); }
+.cp-ring b { font: 700 44px var(--disp); line-height: 1; color: var(--gold2); margin-top: -8px; }
+.cp-ring small { position: absolute; bottom: 30px; font-size: 10px; letter-spacing: .24em; text-transform: uppercase; color: var(--mut); }
+.cp-hi small { font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: var(--teal); }
+.cp-hi h2 { margin: 2px 0 10px; font: 700 32px var(--disp); }
+.cp-xp { height: 8px; background: rgba(255,255,255,.08); position: relative; max-width: 460px; }
+.cp-xp i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, var(--gold3), var(--gold2)); box-shadow: 0 0 12px rgba(240,200,120,.5); }
+.cp-hi p { margin: 8px 0 0; font-size: 13px; }
+.cp-streak { display: flex; flex-direction: column; align-items: center; gap: 1px; color: #4a5560; text-align: center; min-width: 120px; }
+.cp-streak.on { color: #ff9a3c; }
+.cp-streak.on svg { filter: drop-shadow(0 0 8px rgba(255,140,40,.6)); }
+.cp-streak svg { width: 30px; height: 36px; }
+.cp-streak b { font: 700 34px var(--disp); line-height: 1; color: var(--text); }
+.cp-streak small { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--mut); }
+.cp-streak em { font-size: 11px; color: var(--gold2); font-style: normal; }
+.cp-quests { display: flex; flex-direction: column; }
+.cp-q { display: grid; grid-template-columns: 26px 1fr 150px 44px 80px; gap: 16px; align-items: center; padding: 13px 4px; border-bottom: 1px solid rgba(200,170,110,.12); }
+.cp-q b { display: block; font-size: 15px; } .cp-q small { color: var(--mut); font-size: 12px; }
+.cp-qd { width: 20px; height: 20px; transform: rotate(45deg); border: 2px solid var(--gold3); display: grid; place-items: center; font-style: normal; font-size: 11px; }
+.cp-q.done .cp-qd { background: var(--gold); border-color: var(--gold2); color: #0a0f14; }
+.cp-qb { height: 6px; background: rgba(255,255,255,.08); position: relative; } .cp-qb i { position: absolute; inset: 0 auto 0 0; background: var(--teal); }
+.cp-q.done .cp-qb i { background: var(--win); }
+.cp-q em { font-style: normal; font: 700 14px var(--disp); text-align: right; } .cp-q strong { font: 700 13px var(--body); color: var(--gold2); text-align: right; }
+.cp-q.done { opacity: .75; }
+.cp-discs { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 22px 34px; }
+.cp-disc { display: grid; grid-template-columns: 64px 1fr; gap: 6px 16px; align-items: center; text-align: left; background: none; border: 0; border-bottom: 1px solid rgba(200,170,110,.14); padding: 14px 6px 16px; cursor: pointer; color: var(--text); transition: background .15s; }
+.cp-disc:hover { background: linear-gradient(90deg, rgba(200,170,110,.09), transparent); }
+.cp-disc b { font: 700 17px var(--disp); display: block; } .cp-disc small { color: var(--mut); font-size: 12px; display: block; }
+.cp-dm { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 70px; gap: 14px; align-items: center; margin-top: 6px; }
+.cp-dm em { font: 700 15px var(--disp); font-style: normal; text-align: right; }
+.cp-dm .cp-bar { position: relative; } .cp-dm .cp-bar::after { display: none; }
+.cp-dm .cp-bar u { position: absolute; top: -3px; bottom: -3px; width: 1px; background: rgba(240,230,210,.4); }
+.cp-go { grid-column: 1 / -1; }
+.cp-pips { display: inline-flex; gap: 5px; margin: 6px 10px 0 0; } .cp-pips i { width: 9px; height: 9px; transform: rotate(45deg); border: 1px solid var(--gold3); }
+.cp-pips i.on { background: var(--gold); } .cp-pips i.t1 { background: #c0824f; border-color: #c0824f; } .cp-pips i.t2 { background: #bcc8d4; border-color: #bcc8d4; }
+.cp-rt { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--gold2); }
+.cp-disc.t0 .cp-rt { color: var(--mut); }
+.cp-badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 18px 14px; }
+.cp-badge { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; opacity: .45; }
+.cp-badge.ok { opacity: 1; } .cp-badge.ok .cp-emb { filter: drop-shadow(0 0 8px rgba(240,200,120,.5)); }
+.cp-badge b { font-size: 13px; } .cp-badge small { font-size: 11px; color: var(--mut); line-height: 1.35; }
+.cp-back { background: none; border: 0; color: var(--gold2); cursor: pointer; font: 700 12px var(--body); letter-spacing: .14em; text-transform: uppercase; padding: 4px 0 10px; }
+.cp-dh { display: flex; gap: 22px; align-items: center; padding: 8px 0 6px; } .cp-dh h2 { margin: 0; font: 700 34px var(--disp); } .cp-dh small { font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: var(--gold2); } .cp-dh p { margin: 8px 0 0; max-width: 620px; }
+.cp-why { max-width: 760px; font-size: 15px; line-height: 1.65; margin: 0; }
+.cp-ck { display: grid; grid-template-columns: 1fr auto 60px; gap: 18px; align-items: center; padding: 12px 4px; border-bottom: 1px solid rgba(200,170,110,.12); }
+.cp-ck b { display: block; } .cp-ck small { color: var(--mut); font-size: 12px; } .cp-ck em { font: 700 16px var(--disp); font-style: normal; text-align: right; }
+.cp-drills { margin: 0; padding-left: 20px; max-width: 760px; line-height: 1.7; font-size: 14px; }
+@media (max-width: 860px) { .cp-hero { grid-template-columns: 110px 1fr; } .cp-streak { grid-column: 1 / -1; flex-direction: row; justify-content: flex-start; gap: 12px; } .cp-q { grid-template-columns: 26px 1fr 60px; } .cp-q .cp-qb, .cp-q em { display: none; } }
+.cp-go b { display: inline; font: 700 12px var(--body); letter-spacing: .12em; text-transform: uppercase; color: var(--gold2); }
+.cp-dm em { white-space: nowrap; font-size: 14px; }
