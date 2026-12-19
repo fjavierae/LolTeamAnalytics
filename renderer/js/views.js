@@ -162,17 +162,18 @@ export function champions() {
   const worth = allp.filter((x) => x.verdict === 'strong' || (x.g >= 3 && x.delta >= 0.03)).sort((a, b) => b.delta - a.delta).slice(0, 5);
   const tryit = allp.filter((x) => x.g < 4 && x.mas && x.mas.points >= 100000 && x.verdict !== 'risk').sort((a, b) => b.mas.points - a.mas.points).slice(0, 4);
   const avoidp = allp.filter((x) => x.verdict === 'risk').sort((a, b) => a.delta - b.delta).slice(0, 4);
-  const vrow = (x, note) => `<div class="vrow">${cimg(x.id, 'md')}<div><b>${esc(champ(x.id).name)}</b><small>${note}</small></div><div class="vr-r"><b style="color:${wrColor(x.sm)}">${pct(x.sm)}</b><small class="${x.delta >= 0 ? 'up' : 'dn'}">${sgn(x.delta)}</small></div></div>`;
+  const parts = (n) => `${n} ${n === 1 ? 'partida' : 'partidas'}`;
+  const vrow = (x, note) => `<div class="vrow">${cimg(x.id, 'md')}<div><b>${esc(champ(x.id).name)}</b><small>${note}</small></div>${x.g >= 3 ? `<div class="vr-r"><b style="color:${wrColor(x.sm)}">${pct(x.sm)}</b><small class="${x.delta >= 0 ? 'up' : 'dn'}">${sgn(x.delta)}</small></div>` : `<div class="vr-r"><b style="color:var(--mut)">—</b><small>${x.g ? 'pocas partidas' : 'sin partidas'}</small></div>`}</div>`;
   const vcol = (title, cls, rows, none) => `<div class="vcol ${cls}"><h4>${title}</h4>${rows.length ? rows.join('') : '<div class="empty sm">' + none + '</div>'}</div>`;
-  const verdict = `<div class="vgrid">${vcol('Merece la pena jugar', 'good', worth.map((x) => vrow(x, `${x.g} partidas · ${pct(x.wr)} real · tu nivel ${Math.round(x.exec ?? 0)}/100`)), 'Aún no hay campeones con ventaja clara sobre su media.')}
-    ${vcol('Merece la pena probar', 'tip', tryit.map((x) => vrow(x, `${Math.round(x.mas.points / 1000)}k de maestría · ${x.g} partidas`)), 'Sin campeones de alta maestría pendientes de explotar.')}
-    ${vcol('Mejor evitar', 'bad', avoidp.map((x) => vrow(x, `${x.g} partidas · ${pct(x.wr)} real`)), 'Ningún campeón con rendimiento claramente bajo.')}</div>
+  const verdict = `<div class="vgrid">${vcol('Merece la pena jugar', 'good', worth.map((x) => vrow(x, `${parts(x.g)} · ${pct(x.wr)} real · tu nivel ${Math.round(x.exec ?? 0)}/100`)), 'Aún no hay campeones con ventaja clara sobre su media.')}
+    ${vcol('Merece la pena probar', 'tip', tryit.map((x) => vrow(x, `${Math.round(x.mas.points / 1000)}k de maestría · ${x.g ? `solo ${parts(x.g)}` : 'sin partidas'}`)), 'Sin campeones de alta maestría pendientes de explotar.')}
+    ${vcol('Mejor evitar', 'bad', avoidp.map((x) => vrow(x, `${parts(x.g)} · ${pct(x.wr)} real`)), 'Ningún campeón con rendimiento claramente bajo.')}</div>
     <p class="hint">Win rate estimado suavizado hacia la media del jugador (${pct(pl.a.wr)}). La diferencia en pp indica cuánto rinde mejor o peor que su media con ese campeón.</p>`;
   const SI = splitInsights(pi);
-  const srow = (r, note) => `<div class="vrow">${cimg(r.id, 'md')}<div><b>${esc(champ(r.id).name)}</b><small>${note}</small></div><div class="vr-r"><b style="color:${wrColor(r.solo.wr)}">${pct(r.solo.wr)}</b><small>Solo Q</small></div><div class="vr-r"><b style="color:${r.prem.g ? wrColor(r.prem.wr) : 'var(--mut)'}">${r.prem.g ? pct(r.prem.wr) : '—'}</b><small>Premade</small></div></div>`;
-  const splitHtml = `<div class="vgrid">${vcol('Listos para llevar a premade', 'good', SI.ready.map((r) => srow(r, `${r.solo.g} partidas en Solo Q · ${r.prem.g} en premade`)), 'Ningún campeón con buen Solo Q y sin probar en premade.')}
+  const srow = (r, note) => `<div class="vrow">${cimg(r.id, 'md')}<div><b>${esc(champ(r.id).name)}</b><small>${note}</small></div><div class="vr-r"><b style="color:${r.solo.g ? wrColor(r.solo.wr) : 'var(--mut)'}">${r.solo.g ? pct(r.solo.wr) : '—'}</b><small>Solo Q</small></div><div class="vr-r"><b style="color:${r.prem.g ? wrColor(r.prem.wr) : 'var(--mut)'}">${r.prem.g ? pct(r.prem.wr) : '—'}</b><small>Premade</small></div></div>`;
+  const splitHtml = `<div class="vgrid">${vcol('Listos para llevar a premade', 'good', SI.ready.map((r) => srow(r, `${parts(r.solo.g)} en Solo Q · ${r.prem.g} en premade`)), 'Ningún campeón con buen Solo Q y sin probar en premade.')}
     ${vcol('Rinden peor en premade', 'bad', SI.gap.map((r) => srow(r, `${Math.round((r.solo.wr - r.prem.wr) * 100)} pp menos en premade`)), 'Sin diferencias grandes entre Solo Q y premade.')}
-    ${vcol('A trabajar (solo premade, mal)', 'tip', SI.work.map((r) => srow(r, `${r.prem.g} partidas en premade, ninguna en Solo Q`)), 'Nada pendiente.')}</div>
+    ${vcol('A trabajar (solo premade, mal)', 'tip', SI.work.map((r) => srow(r, `${parts(r.prem.g)} en premade, ninguna en Solo Q`)), 'Nada pendiente.')}</div>
     <p class="hint">Solo Q = partidas de cola clasificatoria Solo/Dúo jugadas sin acompañantes del equipo. Premade = partidas con 2+ del equipo. Útil para decidir qué campeón probar, entrenar o llevar a vuestros drafts.</p>`;
   return `<div class="ptabs">${tabs}</div>
     ${panel(`Qué debería jugar ${esc(p.gameName)}`, 'Veredicto por campeón, comparado con su propio rendimiento medio', verdict)}
