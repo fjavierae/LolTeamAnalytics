@@ -61,7 +61,7 @@ test('prueba de nivel: con casi todo acertado el concepto queda dominado y se sa
   const run = (picks) => { MC.coachAction('coach-test:lane'); picks.forEach((j) => { MC.coachAction(`coach-pick:${j}`); MC.coachAction('coach-next'); }); };
   assert.ok(MC.coachView().length > 0);
   run([0, 0, 0, 0]);
-  assert.equal(S.pt.saved.ok, 4);
+  assert.equal(S.ptest.saved.ok, 4);
   assert.ok(MC.coachView().includes('Concepto dominado'));
   MC.coachAction('coach-test:');
   assert.equal(T.profile(0).sk.find((s) => s.d.id === 'lane').concept, 'known');
@@ -71,4 +71,12 @@ test('prueba de nivel: con casi todo acertado el concepto queda dominado y se sa
   assert.ok(MC.coachView().includes('Hay huecos'));
   MC.coachAction('coach-test:');
   assert.ok(!/undefined|NaN/.test(MC.coachView()));
+});
+
+test('la prueba de nivel no pisa el estado de la sección Parches (S.pt)', () => {
+  localStorage.clear(); S.me = 0; S.ct = 'plan'; S.cd = null; S.td = null; S.ptest = null;
+  S.pt = { started: false, list: null, sel: '', data: {}, error: '', loading: false, scope: 'group', kind: 'champions' };
+  const html = MC.coachView();
+  assert.ok(html.includes('Tus disciplinas') && !/Error|undefined/.test(html));
+  assert.equal(S.pt.kind, 'champions');
 });

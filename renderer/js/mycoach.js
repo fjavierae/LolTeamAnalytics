@@ -85,7 +85,7 @@ const CN = { known: ['Concepto dominado', 'ok'], gap: ['Hay huecos de concepto',
 const discById = (id) => DISCIPLINES.find((d) => d.id === id);
 
 function testView(pi) {
-  const T = S.pt, d = discById(T.disc), qs = placementQs(d.fund), q = qs[T.i];
+  const T = S.ptest, d = discById(T.disc), qs = placementQs(d.fund), q = qs[T.i];
   const head = (b) => `<section class="panel td-main"><small class="td-kick">Prueba de nivel · ${esc(d.name)}${q ? ` · ${T.i + 1} de ${qs.length}` : ''}</small>${b}</section>`;
   if (!q) {
     const r = T.saved, known = r.total - r.ok <= 1, miss = r.miss.map((id) => lessonById(id)).filter(Boolean);
@@ -101,15 +101,15 @@ function testView(pi) {
 
 export function coachAction(a, pi = S.me) {
   const [k, v = ''] = [a.slice(6, a.indexOf(':') < 0 ? undefined : a.indexOf(':')), a.includes(':') ? a.slice(a.indexOf(':') + 1) : ''];
-  if (k === 'tab') { S.ct = v; S.cd = null; S.pt = null; }
+  if (k === 'tab') { S.ct = v; S.cd = null; S.ptest = null; }
   else if (k === 'disc') S.cd = v || null;
-  else if (k === 'test') S.pt = v ? { disc: v, i: 0, res: [], pick: null } : null;
-  else if (k === 'pick' && S.pt && S.pt.pick == null && pi != null) {
-    const T = S.pt, q = placementQs(discById(T.disc).fund)[T.i];
+  else if (k === 'test') S.ptest = v ? { disc: v, i: 0, res: [], pick: null } : null;
+  else if (k === 'pick' && S.ptest && S.ptest.pick == null && pi != null) {
+    const T = S.ptest, q = placementQs(discById(T.disc).fund)[T.i];
     T.pick = +v; T.res.push({ lesson: q.lesson, ok: +v === 0 });
     if (+v !== 0) seedCase(pi, q.lesson, q.k); // lo fallado vuelve mañana en el repaso
-  } else if (k === 'next' && S.pt && pi != null) {
-    const T = S.pt, n = placementQs(discById(T.disc).fund).length;
+  } else if (k === 'next' && S.ptest && pi != null) {
+    const T = S.ptest, n = placementQs(discById(T.disc).fund).length;
     T.i++; T.pick = null;
     if (T.i >= n) T.saved = savePlacement(pi, T.disc, T.res);
   }
@@ -171,7 +171,7 @@ export function coachView() {
   const pi = S.me;
   if (pi == null || !S.profiles[pi]) return '<div class="empty big">Elige quién eres para ver tu plan.</div><div class="btns"><button class="btn primary" data-act="session">Elegir quién eres</button></div>';
   S.td ||= { open: null, ans: [] };
-  if (S.pt) return `<div class="td cp">${testView(pi)}</div>`;
+  if (S.ptest) return `<div class="td cp">${testView(pi)}</div>`;
   if (S.td.rev) return `<div class="td cp">${sessionView(S.td.rev)}</div>`;
   const l = S.td.open && habitLesson(S.td.open);
   if (l) return `<div class="td cp">${lessonView(l, pi)}</div>`;
