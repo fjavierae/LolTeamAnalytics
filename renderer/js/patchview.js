@@ -67,9 +67,9 @@ function changeTable(b) {
       const first = i === 0;
       const badge = first ? (k ? '<span class="pn-k">' + k + '</span>' : d.group ? '<span class="pn-k o">·</span>' : '') : '';
       const who = first && d.group ? '<small>' + esc(k ? nm : d.group) + '</small>' : '';
-      if (!(c.before || c.label)) return '<tr class="adj"><td class="kb">' + badge + '</td><td colspan="4" class="tx">' + who + esc(c.raw) + '</td></tr>';
-      const v = c.before ? '<td class="bf">' + esc(c.before) + '</td><td class="ar">⇒</td><td class="af ' + c.dir + '">' + esc(c.after) + '</td>' : '<td colspan="3" class="af ' + c.dir + '">' + esc(c.after || '') + '</td>';
-      return '<tr class="' + c.dir + '"><td class="kb">' + badge + '</td><td class="lb">' + who + esc(c.label) + '</td>' + v + '</tr>';
+      if (!(c.before || c.label)) return '<tr class="adj"><td class="pn-kb">' + badge + '</td><td colspan="4" class="pn-tx">' + who + esc(c.raw) + '</td></tr>';
+      const v = c.before ? '<td class="pn-bf">' + esc(c.before) + '</td><td class="pn-ar">⇒</td><td class="pn-af ' + c.dir + '">' + esc(c.after) + '</td>' : '<td colspan="3" class="pn-af ' + c.dir + '">' + esc(c.after || '') + '</td>';
+      return '<tr class="' + c.dir + '"><td class="pn-kb">' + badge + '</td><td class="pn-lb">' + who + esc(c.label) + '</td>' + v + '</tr>';
     }).join('');
   }).join('');
   return '<table class="pn-t"><tbody>' + rows + '</tbody></table>';
