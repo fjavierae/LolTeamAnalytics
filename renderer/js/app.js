@@ -11,7 +11,7 @@ import { computeCoach } from './coach.js';
 import { computeMeta } from './meta.js';
 import { buildModel } from './promodel.js';
 import { renderDock, dockAction, stageAction, celebrate } from './voice.js';
-import { coachImg, COACH_MOODS } from './core.js';
+import { coachImg, COACH_MOODS, splash } from './core.js';
 import { mgAction } from './matchgoals.js';
 import { todayView, todayAction } from './today.js';
 import { fundView, fundAction, playerHtml } from './fundview.js';
@@ -216,7 +216,11 @@ export async function render(keep) {
   if (oldV && S.view === 'rec' && S.rc.sel && keep) S.rc.resume = { t: oldV.currentTime, play: !oldV.paused, id: S.rc.sel }; // al repintar, el vídeo sigue por donde iba
   el.querySelectorAll('video').forEach((v) => { try { v.pause(); v.removeAttribute('src'); v.load(); } catch { /* ya liberado */ } });
   if (S.me == null && S.profiles && S.profiles.length && !S.demo && S.view !== 'board') html = `<div class="me-banner"><span><b>¿Quién eres?</b> Elígelo para que la app se centre en ti: tus picks, tus hábitos y tu plan.</span><button class="btn primary" data-act="session">Elegir</button></div>` + html;
-  try { arts(S.me != null ? S.me : 0).forEach((u, i) => el.style.setProperty('--a' + i, `url(${u})`)); } catch { /* sin ilustraciones */ }
+  try {
+    // en la ficha de un campeón, las cabeceras llevan el arte de ese campeón (no el de tus campeones más jugados)
+    const viewed = S.view === 'encyc' && S.ce && S.ce.sel && S.champs[S.ce.sel] ? splash(S.ce.sel) : null;
+    (viewed ? [viewed, viewed, viewed, viewed, viewed, viewed] : arts(S.me != null ? S.me : 0)).forEach((u, i) => el.style.setProperty('--a' + i, `url(${u})`));
+  } catch { /* sin ilustraciones */ }
   el.innerHTML = html + `<footer class="legal pg-legal">Premade Analytics is not endorsed by Riot Games and does not reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</footer>`;
   el.classList.remove('in'); if (!keep) { void el.offsetWidth; el.classList.add('in'); }
   document.body.classList.toggle('v-board', S.view === 'board');
