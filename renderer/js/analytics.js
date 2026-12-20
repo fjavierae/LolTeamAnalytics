@@ -100,7 +100,7 @@ export function compute() {
       else if (m.n >= 2) e.prem.push({ m, p: x.p });
       spl.set(x.p.championId, e);
     }
-    const split = new Map([...spl].map(([id, e]) => [id, { solo: agg(e.solo), prem: agg(e.prem), norm: agg(e.norm) }]));
+    const split = new Map([...spl].map(([id, e]) => [id, { solo: agg(e.solo), prem: agg(e.prem), norm: agg(e.norm), ind: agg([...e.solo, ...e.norm]) }]));
     const rad = radarOf(a, prof.role);
     const withMates = S.profiles.map((_, pj) => {
       if (pj === pi) return null;
@@ -468,14 +468,14 @@ export const suggestDraft = () => { const s = suggestDrafts([], 1)[0]; return s 
 // Estadísticas del campeón en Solo Q (individual) y en premade
 export function champSplit(pi, id) {
   const s = S.T.players[pi].split.get(id);
-  return s || { solo: agg([]), prem: agg([]), norm: agg([]) };
+  return s || { solo: agg([]), prem: agg([]), norm: agg([]), ind: agg([]) };
 }
 // Qué campeones están listos para llevar a premade y cuáles hay que trabajar
 export function splitInsights(pi) {
   const rows = [...S.T.players[pi].split.entries()].map(([id, s]) => ({ id, ...s }));
-  const ready = rows.filter((r) => r.solo.g >= 4 && r.solo.wr >= 0.55 && r.prem.g <= 1).sort((a, b) => b.solo.wr - a.solo.wr).slice(0, 5);
-  const gap = rows.filter((r) => r.solo.g >= 3 && r.prem.g >= 3 && r.solo.wr - r.prem.wr >= 0.15).sort((a, b) => (b.solo.wr - b.prem.wr) - (a.solo.wr - a.prem.wr)).slice(0, 4);
-  const work = rows.filter((r) => r.prem.g >= 3 && r.prem.wr <= 0.4 && r.solo.g + r.norm.g < 3).sort((a, b) => b.prem.g - a.prem.g).slice(0, 4);
+  const ready = rows.filter((r) => r.ind.g >= 4 && r.ind.wr >= 0.55 && r.prem.g <= 1).sort((a, b) => b.ind.wr - a.ind.wr).slice(0, 5);
+  const gap = rows.filter((r) => r.ind.g >= 3 && r.prem.g >= 3 && r.ind.wr - r.prem.wr >= 0.15).sort((a, b) => (b.ind.wr - b.prem.wr) - (a.ind.wr - a.prem.wr)).slice(0, 4);
+  const work = rows.filter((r) => r.prem.g >= 3 && r.prem.wr <= 0.4 && r.ind.g < 3).sort((a, b) => b.prem.g - a.prem.g).slice(0, 4);
   return { ready, gap, work };
 }
 

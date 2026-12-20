@@ -52,7 +52,7 @@ export function tipsFor(view) {
     case 'champions': {
       const pi = P.findIndex((p) => p.role === S.role);
       const si = splitInsights(pi);
-      if (si.ready[0]) add(`<b>${esc(champ(si.ready[0].id).name)}</b> te va muy bien en Solo Q (${pct(si.ready[0].solo.wr)}) y casi no lo has llevado a premade. Buen candidato para el próximo draft.`, 'talk');
+      if (si.ready[0]) add(`<b>${esc(champ(si.ready[0].id).name)}</b> te va muy bien en solitario (${pct(si.ready[0].ind.wr)}) y casi no lo has llevado a premade. Buen candidato para el próximo draft.`, 'talk');
       if (si.gap[0]) add(`Con <b>${esc(champ(si.gap[0].id).name)}</b> rindes mucho peor en equipo que solo. Hablad de cómo lo jugáis juntos.`, 'think');
       add('Fíjate en los avisos «Evitar» y «Pick de confianza»: son lo que más rápido se aprovecha.', 'talk');
       break;

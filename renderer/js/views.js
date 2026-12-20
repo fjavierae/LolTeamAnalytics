@@ -189,15 +189,15 @@ export function champions() {
     ${vcol('Mejor evitar', 'bad', avoidp.map((x) => vrow(x, `${parts(x.g)} · ${pct(x.wr)} real`)), 'Ningún campeón con rendimiento claramente bajo.')}</div>
     <p class="hint">Win rate estimado suavizado hacia la media del jugador (${pct(pl.a.wr)}). La diferencia en pp indica cuánto rinde mejor o peor que su media con ese campeón.</p>`;
   const SI = splitInsights(pi);
-  const srow = (r, note) => `<div class="vrow">${cimg(r.id, 'md')}<div><b>${esc(champ(r.id).name)}</b><small>${note}</small></div><div class="vr-r"><b style="color:${r.solo.g ? wrColor(r.solo.wr) : 'var(--mut)'}">${r.solo.g ? pct(r.solo.wr) : '—'}</b><small>Solo Q</small></div><div class="vr-r"><b style="color:${r.prem.g ? wrColor(r.prem.wr) : 'var(--mut)'}">${r.prem.g ? pct(r.prem.wr) : '—'}</b><small>Premade</small></div></div>`;
-  const splitHtml = `<div class="vgrid">${vcol('Listos para llevar a premade', 'good', SI.ready.map((r) => srow(r, `${parts(r.solo.g)} en Solo Q · ${r.prem.g} en premade`)), 'Ningún campeón con buen Solo Q y sin probar en premade.')}
-    ${vcol('Rinden peor en premade', 'bad', SI.gap.map((r) => srow(r, `${Math.round((r.solo.wr - r.prem.wr) * 100)} pp menos en premade`)), 'Sin diferencias grandes entre Solo Q y premade.')}
-    ${vcol('A trabajar (solo premade, mal)', 'tip', SI.work.map((r) => srow(r, `${parts(r.prem.g)} en premade, ninguna en Solo Q`)), 'Nada pendiente.')}</div>
-    <p class="hint">Solo Q = partidas de cola clasificatoria Solo/Dúo jugadas sin acompañantes del equipo. Premade = partidas con 2+ del equipo. Útil para decidir qué campeón probar, entrenar o llevar a vuestros drafts.</p>`;
+  const srow = (r, note) => `<div class="vrow">${cimg(r.id, 'md')}<div><b>${esc(champ(r.id).name)}</b><small>${note}</small></div><div class="vr-r"><b style="color:${r.solo.g ? wrColor(r.solo.wr) : 'var(--mut)'}">${r.solo.g ? pct(r.solo.wr) : '—'}</b><small>Solo Q</small></div><div class="vr-r"><b style="color:${r.norm.g ? wrColor(r.norm.wr) : 'var(--mut)'}">${r.norm.g ? pct(r.norm.wr) : '—'}</b><small>Normales</small></div><div class="vr-r"><b style="color:${r.prem.g ? wrColor(r.prem.wr) : 'var(--mut)'}">${r.prem.g ? pct(r.prem.wr) : '—'}</b><small>Premade</small></div></div>`;
+  const splitHtml = `<div class="vgrid">${vcol('Listos para llevar a premade', 'good', SI.ready.map((r) => srow(r, `${parts(r.ind.g)} en solitario (Solo Q y normales) · ${r.prem.g} en premade`)), 'Ningún campeón con buen Solo Q y sin probar en premade.')}
+    ${vcol('Rinden peor en premade', 'bad', SI.gap.map((r) => srow(r, `${Math.round((r.ind.wr - r.prem.wr) * 100)} pp menos en premade`)), 'Sin diferencias grandes entre Solo Q y premade.')}
+    ${vcol('A trabajar (solo premade, mal)', 'tip', SI.work.map((r) => srow(r, `${parts(r.prem.g)} en premade, casi ninguna en solitario`)), 'Nada pendiente.')}</div>
+    <p class="hint">En solitario = partidas de Solo/Dúo y normales jugadas sin acompañantes del equipo. Premade = partidas con 2+ del equipo. Útil para decidir qué campeón probar, entrenar o llevar a vuestros drafts.</p>`;
   return `<div class="ptabs">${tabs}</div>
     ${pth}
     ${panel(`Qué debería jugar ${esc(p.gameName)}`, 'Veredicto por campeón, comparado con su propio rendimiento medio', verdict)}
-    ${panel('Solo Q vs Premade', 'Cómo rinde cada campeón de forma individual y en equipo', splitHtml)}
+    ${panel('En solitario vs Premade', 'Cómo rinde cada campeón por su cuenta (Solo Q y normales) y en equipo', splitHtml)}
     <div class="grid g2">${panel('Talento sin explotar', 'Alta maestría, poco jugados en equipo', `<div class="hids">${hidden}</div>`)}
       ${panel('Vuestros bans habituales', 'Lo que más baneáis', bans)}</div>
     <div class="grid g3">${panel('Bestias negras', 'Rivales contra los que peor ganáis', nem)}${panel('Presas fáciles', 'Rivales contra los que mejor ganáis', easy)}${panel('Os baneán a menudo', '% de partidas en que el rival los banea', ban)}</div>`;
