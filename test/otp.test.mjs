@@ -358,7 +358,9 @@ test('equipo: tier list personal, flex declarado, consejos de pool y uso en el d
   const A = T.poolAdvice(0);
   assert.ok(Array.isArray(A.gaps) && Array.isArray(A.picks) && A.role === S.profiles[0].role);
   // vista
-  S.tm.pi = 0; const h = T.teamView();
+  S.tm.pi = 0; S.tm.mode = 'pool'; const hp = T.teamView();
+  assert.ok(hp.includes('tp-map') && hp.includes('Cómo repartiros las posiciones') && !/undefined|NaN/.test(hp), 'el mapa del equipo se dibuja y no tiene datos rotos');
+  S.tm.mode = 'list'; const h = T.teamView();
   for (const t of ['Tier list personal de comodidad', 'Cómo ampliar la champion pool', 'Quiero probar', 'Los que mejor juego']) assert.ok(h.includes(t), 'falta: ' + t);
   T.teamAction('addto:S'); T.teamAction('add:' + id('Fiora')); assert.equal(T.tierOf(0, id('Fiora')), 'S');
   T.teamAction('del:' + id('Fiora')); assert.equal(T.tierOf(0, id('Fiora')), null);
@@ -711,7 +713,7 @@ test('tier list: los campeones se pueden arrastrar entre tiers, desde la búsque
   localStorage.clear(); S.tm = { pi: 0, q: '', add: 'S', loaded: false, data: {} };
   const id = (n) => Object.values(S.champs).find((c) => c.id === n).key;
   T.setTier(0, id('Jax'), 'A');
-  let h = T.teamView();
+  S.tm.mode = 'list'; let h = T.teamView();
   assert.ok(h.includes(`draggable="true" data-tmdrag="${id('Jax')}"`), 'las fichas son arrastrables');
   for (const t of ['S', 'A', 'B', 'C', 'T', 'X']) assert.ok(h.includes(`data-tmdrop="${t}"`), 'zona de soltar ' + t);
   T.teamAction(`drop:S:${id('Jax')}`); assert.equal(T.tierOf(0, id('Jax')), 'S', 'pasa de A a S');

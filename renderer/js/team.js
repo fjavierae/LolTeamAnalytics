@@ -1,6 +1,6 @@
 // Sección «Equipo»: cada jugador cuenta con qué campeones se siente cómodo (tier list personal S/A/B/C), cuáles quiere probar y cuáles puede flexear.
 // El coach lo usa en el draft (nivel y «para practicar») y propone cómo ampliar la champion pool en cada posición.
-import { S, ROLES, ROLE_NAME, esc, champ, cimg, roleGlyph } from './core.js';
+import { S, ROLES, ROLE_NAME, esc, pct, champ, cimg, pimg, roleGlyph } from './core.js';
 import { roleData } from './analytics.js';
 import { traits } from './plans.js';
 import { profOf } from './comp.js';
@@ -228,7 +228,34 @@ function adviceHtml(pi, role) {
     <p class="hint">Son sugerencias generales con datos de partidas profesionales, no una garantía: lo que importa es que te guste y lo practiques en normales antes de llevarlo a ranked.</p>`;
 }
 
-export function teamView() {
+// ---------- pool automático: el mapa del equipo ----------
+// El pool de cada jugador en su posición sale solo de sus partidas y de la tier list que haya apuntado: principal, alternativa y uno por probar
+const NODE = { TOP: [28, 22], JUNGLE: [20, 56], MIDDLE: [46, 45], BOTTOM: [72, 83], UTILITY: [46, 90] };
+function poolOf(pi, role) {
+  const rd = roleData(pi, role), rs = roleStrength(pi, role);
+  const level = rs.champs.length >= 3 && rs.score >= 0.5 ? 'ok' : rs.champs.length >= 2 ? 'mid' : 'bad';
+  return { rd, rs, level, missing: Math.max(0, 3 - rs.champs.length) };
+}
+function poolView() {
+  const pi = Math.min(S.tm.pi, S.profiles.length - 1);
+  const pools = S.profiles.map((p, i) => ({ i, p, P: poolOf(i, p.role) }));
+  const node = ({ i, p, P }) => {
+    const [x, y] = NODE[p.role] || [50, 50];
+    const trio = P.rs.champs.slice(0, 3).map((c) => ({ id: c.id, tier: c.tier, st: (P.rd.champs.find((z) => z.id === c.id) || null) }));
+    const cells = trio.map((c) => `<div>${cimg(c.id, 'lg')}<i>${c.st && c.st.g ? pct(c.st.wr) : c.tier || '·'}</i></div>`).join('') + Array.from({ length: P.missing }, () => '<div class="gap">?</div>').join('');
+    return `<button class="tp-n ${P.level} ${i === pi ? 'sel' : ''}" style="left:${x}%;top:${y}%" data-tm="open:${i}" title="Ver el detalle y la tier list de ${esc(p.gameName)}"><span class="who">${pimg(i, 'sm')}${esc(p.gameName)} · ${ROLE_NAME[p.role]}</span><span class="trio">${cells}</span></button>`;
+  };
+  const solid = pools.filter((x) => x.P.level === 'ok').length, gaps = pools.filter((x) => x.P.level !== 'ok');
+  const rows = pools.map(({ i, p, P }) => `<button class="tp-r ${P.level}" data-tm="open:${i}"><span class="d"></span><b>${esc(p.gameName)}</b><small>${ROLE_NAME[p.role]}</small><em>${P.level === 'ok' ? 'Pool sólido' : P.missing ? `Faltan ${P.missing}` : 'Justo'}</em></button>`).join('');
+  return `<section class="tp"><div class="tp-map"><img src="assets/map_real.jpg" alt=""><div class="tp-fade"></div>${pools.map(node).join('')}</div>
+    <div class="tp-left"><div class="kick">Campeones · el pool del equipo</div><h2>Así está vuestra champion pool</h2>
+      <p class="lead">Cada jugador en su línea, con sus tres mejores campeones según sus partidas y su tier list. Donde falta recambio, el mapa se tiñe de rojo. ${solid === pools.length ? 'Las cinco posiciones tienen el pool sólido.' : `${solid} de ${pools.length} posiciones tienen el pool sólido${gaps.length ? ` y ${gaps.length} necesitan atención` : ''}.`}</p>
+      <div class="tp-rows">${rows}</div><p class="tp-hint">Pulsa a un jugador, en el mapa o en la lista, para ver su detalle y editar su tier list.</p>
+      <div class="tp-leg"><span class="ok">Pool sólido</span><span class="mid">Justo</span><span class="bad">Faltan opciones</span></div></div></section>
+    ${panel('Cómo repartiros las posiciones', 'Según las tier lists y las partidas de cada uno', lineupsHtml())}`;
+}
+export function teamView() { loadTeam(); return S.tm.mode === 'list' ? listView() : poolView(); }
+function listView() {
   loadTeam();
   const pi = Math.min(S.tm.pi, S.profiles.length - 1), pr = S.profiles[pi];
   const role = S.tm.role || pr.role;
@@ -236,17 +263,20 @@ export function teamView() {
   const roleTabs = `<div class="seg wrap tm-roles">${ROLES.map((ro) => { const n = declaredIn(pi, ro).length, g = roleData(pi, ro).g; return `<button class="${ro === role ? 'on' : ''}" data-tm="role:${ro}">${roleGlyph(ro)} ${ROLE_NAME[ro]}${ro === pr.role ? ' ★' : ''}<small>${n} en lista · ${g} partidas</small></button>`; }).join('')}</div>`;
   const tl = TIERS.map(([t, l, c]) => tierRow(pi, role, t, l, c)).join('');
   const search = `<div class="tm-search"><input id="tmq" type="search" placeholder="Busca un campeón y se añade al tier ${S.tm.add}…" value="${esc(S.tm.q)}" autocomplete="off"><span class="hint">Pulsar un campeón lo añade a: <b>${S.tm.add}</b> (${esc((TIERS.find((x) => x[0] === S.tm.add) || [])[1] || '')}) · o arrástralo a otro tier</span></div>`;
-  return `${panel('Tu equipo', 'Una tier list por jugador y posición', `${tabs}${roleTabs}<div class="btns"><button class="btn" data-tm="autofill" title="En cada posición que ha jugado, pone en S/A/B lo que más ha usado y mejor le ha ido, solo en lo que aún no tiene tier">Rellenar con sus partidas (todas las posiciones)</button></div>${role !== pr.role && !pr.sub && !S.demo ? `<p class="hint">La posición habitual de ${esc(pr.gameName)} es ${ROLE_NAME[pr.role]} (★). <button class="btn" data-mainrole-set="${pi}:${role}" title="Quien tenga ahora ${ROLE_NAME[role]} pasa a ${ROLE_NAME[pr.role]}">Hacer ${ROLE_NAME[role]} su posición principal</button></p>` : ''}<p class="hint"><b>Arrastra</b> campeones desde «Todos los campeones» (a la derecha) o entre tiers; suéltalos en la papelera para quitarlos.</p><div class="tm-trash" data-tmdrop="X">🗑 Papelera: suelta aquí para quitar de la lista</div>`)}
+  return `<div class="btns"><button class="btn" data-tm="mode:pool">‹ Volver al mapa del equipo</button></div>${panel('Tu equipo', 'Una tier list por jugador y posición', `${tabs}${roleTabs}<div class="btns"><button class="btn" data-tm="autofill" title="En cada posición que ha jugado, pone en S/A/B lo que más ha usado y mejor le ha ido, solo en lo que aún no tiene tier">Rellenar con sus partidas (todas las posiciones)</button></div>${role !== pr.role && !pr.sub && !S.demo ? `<p class="hint">La posición habitual de ${esc(pr.gameName)} es ${ROLE_NAME[pr.role]} (★). <button class="btn" data-mainrole-set="${pi}:${role}" title="Quien tenga ahora ${ROLE_NAME[role]} pasa a ${ROLE_NAME[pr.role]}">Hacer ${ROLE_NAME[role]} su posición principal</button></p>` : ''}<p class="hint"><b>Arrastra</b> campeones desde «Todos los campeones» (a la derecha) o entre tiers; suéltalos en la papelera para quitarlos.</p><div class="tm-trash" data-tmdrop="X">🗑 Papelera: suelta aquí para quitar de la lista</div>`)}
     <div class="tm-split">${panel(`${esc(pr.gameName)} · ${ROLE_NAME[role]}`, 'Tier list personal de comodidad', `<div class="tm-tiers">${tl}</div>`)}
     <div class="tm-side">${panel('Todos los campeones', 'Arrástralos a la tier list', `${search}${poolGrid(pi, role)}`)}</div></div>
     ${panel('Cómo repartiros las posiciones', 'Según las tier lists y las partidas de cada uno', lineupsHtml())}
-    ${panel('Cómo ampliar la champion pool', `${ROLE_NAME[role]} · el coach te recomienda`, adviceHtml(pi, role))}`;
+    <span id="tm-adv"></span>${panel('Cómo ampliar la champion pool', `${ROLE_NAME[role]} · el coach te recomienda`, adviceHtml(pi, role))}`;
 }
 export function teamInput(v) { S.tm.q = v; }
 export function teamAction(a) {
   const [k, ...r] = a.split(':'), v = r.join(':');
   const pi = S.tm.pi, role = S.tm.role || mainRole(pi);
   if (k === 'who') { S.tm.pi = +v; S.tm.q = ''; S.tm.role = null; }
+  else if (k === 'mode') S.tm.mode = v;
+  else if (k === 'open') { S.tm.pi = +v; S.tm.q = ''; S.tm.role = null; S.tm.mode = 'list'; }
+  else if (k === 'adv') setTimeout(() => { const e = document.getElementById('tm-adv'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60);
   else if (k === 'role') S.tm.role = v;
   else if (k === 'lineup') {
     ensureDraft();
