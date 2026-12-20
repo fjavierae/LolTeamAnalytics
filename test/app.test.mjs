@@ -414,7 +414,7 @@ test('entrenamiento individual: panel propio, modo solo y plan centrado en ti', 
   assert.ok(D.rev.length <= 3 && D.rev.every((r) => r.top.who.length));
   S.ct = 'plan'; S.td = null; S.skipTest = true;
   const html = CM.coachView();
-  assert.ok(html.includes('Lo que toca ahora') && html.includes('Tus disciplinas') && html.includes('Misiones de la semana') && !/undefined|NaN/.test(html));
+  assert.ok(html.includes('Lo que toca ahora') && html.includes('kz-map') && html.includes('Misiones de la semana') && !/undefined|NaN/.test(html));
   S.ct = 'games'; assert.ok(CM.coachView().includes('Tus partidas para repasar'));
   S.ct = 'goals'; assert.ok(CM.coachView().includes('Rutina de partida'));
   S.ct = 'plan';

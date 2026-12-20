@@ -15,6 +15,7 @@ import { seedCase } from './learnloop.js';
 import { goalText } from './matchgoals.js';
 import { lessonById } from './fundamentals.js';
 import { hero, level as band, card, cards, ring, arts } from './ui.js';
+import { stage } from './coachstage.js';
 
 export const TABS = [['plan', 'Mi plan'], ['games', 'Mis partidas'], ['goals', 'Objetivos y rutina']];
 
@@ -104,6 +105,7 @@ export function coachAction(a, pi = S.me) {
   const i = a.indexOf(':'), k = a.slice(6, i < 0 ? undefined : i), v = i < 0 ? '' : a.slice(i + 1);
   if (k === 'tab') { S.ct = v; S.cd = null; S.ptest = null; }
   else if (k === 'disc') S.cd = v || null;
+  else if (k === 'view') S.cv = v === 'runes' ? 'runes' : 'map';
   else if (k === 'skip') S.skipTest = true;
   else if (k === 'test') S.ptest = v && pi != null ? { disc: v, i: 0, res: [], pick: null, items: itemsFor(pi, v) } : null;
   else if (k === 'pick' && S.ptest && S.ptest.pick == null && pi != null) {
@@ -136,17 +138,14 @@ function planTab(pi) {
   const P = profile(pi), f = focus(pi), [mood, text] = say(pi, f, P.sk.map((s) => ({ rate: s.rate })));
   const studied = (id) => !!lessonState(pi, id);
   const fr = Math.min(1, P.into / P.span), name = esc(S.profiles[pi].gameName);
-  const h = hero({ kicker: `Tu entrenamiento · ${name}`, title: esc(P.rank), text, ringHtml: ring(P.lv, fr, 'nivel'), mood, art: art(pi, 0),
-    extra: `<div class="cp-hxp"><span class="cp-xp"><i style="width:${Math.round(fr * 100)}%"></i></span><span><b>${nf(P.into)}</b> / ${nf(P.span)} XP para el nivel ${P.lv + 1}</span><span class="cp-fl">${flame}${P.streak.n} ${P.streak.n === 1 ? 'día' : 'días'}${P.streak.n && !P.streak.today ? ' · entrena hoy' : ''}</span></div>` });
+  const h = stage(pi, P);
   const stp = f && f.step === 1 && discSk(P, f) && discSk(P, f).concept === 'known' ? 2 : f && f.step;
   const now = band({ title: 'Lo que toca ahora', about: 'Un solo paso cada vez, el que más te mejora.', art: art(pi, 1), body: `${f ? stepper(stp) : ''}${f && f.step === 1 ? focusCard(pi, f, P.sk) : mainCard(pi)}` });
   const qs = band({ title: 'Misiones de la semana', about: 'Se miden solas con tus partidas y tu estudio.', art: art(pi, 2), count: P.quests.filter((q) => q.done).length, total: P.quests.length,
     body: cards(P.quests.map((q, i) => card({ dot: q.done ? '✓' : i + 1, title: esc(q.label), text: esc(q.hint || ''), tags: [[`${q.have}/${q.need}`, q.done ? 'ok' : ''], [`+${q.xp} XP`, 'gold']], cls: q.done ? 'ok' : q.have ? 'run' : '' }))) });
-  const ds = band({ title: 'Tus disciplinas', about: 'Cada una sube de rango con lo que haces en tus partidas. Pulsa una para ver qué se mide y qué practicar.', art: art(pi, 3), count: P.sk.filter((s) => s.tier >= 1).length, total: P.sk.length,
-    body: P.sk.length ? cards(P.sk.map(discCard)) : '<div class="empty sm">Todavía no hay partidas medidas.</div>' });
   const bd = band({ title: 'Insignias', about: 'Se ganan con constancia y con mejorar de verdad.', art: art(pi, 4), count: P.badges.filter((b) => b.ok).length, total: P.badges.length, body: badges(P) });
   const rv = band({ title: 'Para no olvidarlo', about: 'El repaso espaciado fija lo aprendido.', art: art(pi, 5), body: cardsPanel(pi, studied) });
-  return `<div class="td fu">${h}${now}${qs}${ds}${bd}${rv}</div>`;
+  return `<div class="td fu">${h}${now}${qs}${bd}${rv}</div>`;
 }
 
 function conceptBlock(pi, s, les) {
@@ -183,5 +182,5 @@ export function coachView() {
   const tab = TABS.some((t) => t[0] === S.ct) ? S.ct : 'plan';
   const tabs = `<div class="cp-tabs">${TABS.map(([k, t]) => `<button class="${k === tab ? 'on' : ''}" data-act="coach-tab:${k}">${t}</button>`).join('')}</div>`;
   const body = tab === 'plan' && S.cd ? discDetail(pi, S.cd) : tab === 'games' ? `${reviewMine(pi)}${splitPanel(pi)}` : tab === 'goals' ? goalsView(true) : planTab(pi);
-  return `<div class="td cp">${tabs}${body}</div>`;
+  return `<div class="td cp${tab === 'plan' && !S.cd && body.includes('kz-') ? ' wide' : ''}">${tabs}${body}</div>`;
 }

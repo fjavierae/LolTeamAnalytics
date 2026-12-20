@@ -47,7 +47,7 @@ test('estudiar suma experiencia y la racha cuenta días seguidos', () => {
 test('la pantalla del coach enseña nivel, misiones, disciplinas e insignias y abre el detalle', () => {
   localStorage.clear(); S.me = 0; S.ct = 'plan'; S.cd = null; S.td = null; S.skipTest = true;
   let html = MC.coachView();
-  for (const t of ['Misiones de la semana', 'Tus disciplinas', 'Insignias', 'coach-disc:lane']) assert.ok(html.includes(t), t);
+  for (const t of ['Misiones de la semana', 'kz-map', 'Insignias', 'coach-disc:lane']) assert.ok(html.includes(t), t);
   assert.ok(!/undefined|NaN/.test(html));
   S.cd = 'vision'; html = MC.coachView();
   assert.ok(html.includes('Por qué importa') && html.includes('Ejercicios para tu puesto') && !/undefined|NaN/.test(html));
@@ -78,7 +78,7 @@ test('la prueba de nivel no pisa el estado de la sección Parches (S.pt)', () =>
   localStorage.clear(); S.me = 0; S.ct = 'plan'; S.cd = null; S.td = null; S.ptest = null; S.skipTest = true;
   S.pt = { started: false, list: null, sel: '', data: {}, error: '', loading: false, scope: 'group', kind: 'champions' };
   const html = MC.coachView();
-  assert.ok(html.includes('Tus disciplinas') && !/Error|undefined/.test(html));
+  assert.ok(html.includes('kz-map') && !/Error|undefined/.test(html));
   assert.equal(S.pt.kind, 'champions');
 });
 
@@ -93,6 +93,17 @@ test('la prueba de nivel completa recorre todas las disciplinas y fija el mapa d
   assert.ok(html.includes('Tu mapa de nivel') && !/undefined|NaN/.test(html));
   MC.coachAction('coach-test:');
   const plan = MC.coachView();
-  assert.ok(plan.includes('Tus disciplinas') && !plan.includes('qué sabes ya'));
+  assert.ok(plan.includes('kz-map') && !/undefined|NaN/.test(plan) && !plan.includes('qué sabes ya'));
   assert.ok(T.profile(0).sk.every((s) => s.concept !== 'unknown'));
+});
+
+test('el Coach dibuja el mapa y las runas con las mismas disciplinas', () => {
+  S.me = 0; S.ct = 'plan'; S.cd = null; S.td = null; S.ptest = null; S.skipTest = true;
+  MC.coachAction('coach-view:map');
+  const a = MC.coachView(), n = T.disciplinesFor(0).length;
+  assert.ok(a.includes('kz-map') && (a.match(/data-act="coach-disc:/g) || []).length >= n && !/undefined|NaN/.test(a));
+  MC.coachAction('coach-view:runes');
+  const b = MC.coachView();
+  assert.ok(b.includes('kz-runes') && (b.match(/data-act="coach-disc:/g) || []).length >= n && !/undefined|NaN/.test(b));
+  MC.coachAction('coach-view:map');
 });
