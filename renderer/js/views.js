@@ -130,18 +130,37 @@ export function synergy() {
 }
 
 // ================= CAMPEONES =================
+// El panteón: cartas con el arte de cada campeón; la central es la elegida (por defecto, el mejor pick de confianza)
+function pantheon(pi, pl, p, role) {
+  const list = pl.champs.slice(0, 10);
+  if (!list.length) return panel(`Campeones de ${esc(p.gameName)}`, '', empty());
+  S.pth = S.pth || {};
+  let si = list.findIndex((c) => c.id === S.pth[role]);
+  if (si < 0) si = Math.max(0, list.findIndex((c) => c.g >= 4 && c.wr >= 0.58));
+  const sel = list[si], n = list.length, win = n >= 5 ? [-2, -1, 0, 1, 2].map((d) => list[(si + d + n) % n]) : list;
+  const prof = (c) => champProfile(pi, c.id);
+  const tone = (c, P) => (c.g >= 3 && c.wr <= 0.4) || P.delta <= -0.04 ? 'r' : P.delta >= 0.03 || (c.g >= 4 && c.wr >= 0.58) ? 't' : 'n';
+  const rib = (c) => (c.g >= 4 && c.wr >= 0.58 ? ['Pick de confianza', ''] : c.g >= 3 && c.wr <= 0.4 ? ['Evitar', 'r'] : c.g < 4 && c.g >= 2 && c.wr >= 0.66 ? ['Prometedor', ''] : null);
+  const cards = win.map((c) => {
+    const P = prof(c), t = tone(c, P), on = c.id === sel.id, r = rib(c);
+    return `<button class="pth-c ${t} ${on ? 'on' : ''}" data-pn="${c.id}" style="--bg:url('${splash(c.id, 'loading')}')" title="${esc(champ(c.id).name)}">
+      ${r && (on || r[1]) ? `<span class="pth-rib ${r[1]}">${r[0]}</span>` : ''}${on && P.exec != null ? `<span class="pth-gem"><i>${Math.round(P.exec)}</i></span>` : ''}
+      <span class="pth-i"><b>${esc(champ(c.id).name)}</b><em style="color:${wrColor(c.wr)}">${pct(c.wr)}</em><small>${c.g} ${c.g === 1 ? 'partida' : 'partidas'} · ${sgn(P.delta)}</small></span></button>`;
+  }).join('');
+  const SP = prof(sel);
+  const rest = list.filter((c) => !win.includes(c)).map((c) => { const t = tone(c, prof(c)); return `<button class="pth-d ${t}" data-pn="${c.id}">${cimg(c.id, 'lg')}</button>`; }).join('');
+  const stat = (val, lab, col) => `<div><b${col ? ` style="color:${col}"` : ''}>${val}</b><small>${lab}</small></div>`;
+  const nav = list.length > 5 ? `<div class="pth-dock"><span>Los demás</span>${rest}<span>Rojo = a evitar · verde = rinde</span></div>` : '';
+  return `<section class="pth" style="--sp:url('${splash(sel.id)}')"><div class="pth-bg"></div>
+    <header class="pth-h"><div class="kick">Campeones · el panteón de ${esc(p.gameName)}</div><h2>Con quién ganáis… y con quién no</h2><p>${ROLE_NAME[role]} · ${list.length} campeones jugados · ordenados por lo que aportan</p></header>
+    <div class="pth-row">${cards}</div>
+    <div class="pth-st">${stat(pct(sel.wr), 'Victorias', wrColor(sel.wr))}${stat(sgn(SP.delta), 'Sobre tu media', SP.delta >= 0 ? 'var(--gold)' : 'var(--loss)')}${stat(SP.exec != null ? Math.round(SP.exec) + '/100' : '—', 'Tu nivel')}${stat(f1(sel.kda, 1) + ' · ' + f1(sel.csm), 'KDA · CS/min')}</div>${nav}</section>`;
+}
 export function champions() {
   const T = S.T, role = S.role, pi = ROLES.indexOf(role) >= 0 ? S.profiles.findIndex((p) => p.role === role) : 0;
   const p = S.profiles[pi], pl = T.players[pi];
   const tabs = ROLES.map((r) => { const i = S.profiles.findIndex((q) => q.role === r); return `<button class="ptab ${r === role ? 'on' : ''}" data-role="${r}" style="--accent:${acc(i)}">${pimg(i, 'sm')}<span><b>${ROLE_NAME[r]}</b><small>${esc(pname(i))}</small></span></button>`; }).join('');
-  const cards = pl.champs.slice(0, 10).map((c) => {
-    let badge = '';
-    if (c.g >= 4 && c.wr >= 0.58) badge = '<em class="bd good">Pick de confianza</em>';
-    else if (c.g >= 3 && c.wr <= 0.4) badge = '<em class="bd bad">Evitar</em>';
-    else if (c.g < 4 && c.g >= 2 && c.wr >= 0.66) badge = '<em class="bd tip">Prometedor</em>';
-    return `<div class="ccard" style="--bg:url('${splash(c.id, 'loading')}')"><div class="cc-bg"></div><div class="cc-shade"></div>${badge}
-      <div class="cc-b"><h5>${esc(champ(c.id).name)}</h5><div class="cc-wr" style="color:${wrColor(c.wr)}">${pct(c.wr)}${sampleBadge(c.w, c.g)}<small>${c.g} part.</small></div>${bar(c.wr, { h: 4 })}<div class="cc-s"><span>${f1(c.kda, 1)} KDA</span><span>${f1(c.csm)} CS/m</span></div></div></div>`;
-  }).join('') || empty();
+  const pth = pantheon(pi, pl, p, role);
 
   const played = new Set(pl.champs.filter((c) => c.g >= 3).map((c) => c.id));
   const hidden = (p.mastery || []).filter((m) => !played.has(m.championId)).slice(0, 5).map((m) => {
@@ -176,9 +195,9 @@ export function champions() {
     ${vcol('A trabajar (solo premade, mal)', 'tip', SI.work.map((r) => srow(r, `${parts(r.prem.g)} en premade, ninguna en Solo Q`)), 'Nada pendiente.')}</div>
     <p class="hint">Solo Q = partidas de cola clasificatoria Solo/Dúo jugadas sin acompañantes del equipo. Premade = partidas con 2+ del equipo. Útil para decidir qué campeón probar, entrenar o llevar a vuestros drafts.</p>`;
   return `<div class="ptabs">${tabs}</div>
+    ${pth}
     ${panel(`Qué debería jugar ${esc(p.gameName)}`, 'Veredicto por campeón, comparado con su propio rendimiento medio', verdict)}
     ${panel('Solo Q vs Premade', 'Cómo rinde cada campeón de forma individual y en equipo', splitHtml)}
-    ${panel(`Mejores campeones de ${esc(p.gameName)}`, `${ROLE_NAME[role]} · ordenados por rendimiento y muestra`, `<div class="cgrid" style="--accent:${acc(pi)}">${cards}</div>`)}
     <div class="grid g2">${panel('Talento sin explotar', 'Alta maestría, poco jugados en equipo', `<div class="hids">${hidden}</div>`)}
       ${panel('Vuestros bans habituales', 'Lo que más baneáis', bans)}</div>
     <div class="grid g3">${panel('Bestias negras', 'Rivales contra los que peor ganáis', nem)}${panel('Presas fáciles', 'Rivales contra los que mejor ganáis', easy)}${panel('Os baneán a menudo', '% de partidas en que el rival los banea', ban)}</div>`;

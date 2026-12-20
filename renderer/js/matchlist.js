@@ -1,5 +1,5 @@
 // Pestaña Partidas: patrones de victoria/derrota, filtros, búsqueda y etiquetas de cada partida.
-import { S, QUEUES, esc, pct, champ, cimg, pname, mmss, ago } from './core.js';
+import { S, QUEUES, esc, pct, champ, cimg, splash, pname, mmss, ago } from './core.js';
 import { facts } from './facts.js';
 import { wrColor } from './charts.js';
 import { agg } from './analytics.js';
@@ -63,6 +63,22 @@ function soloCards(all) {
 }
 const st_who = () => S.ml.who;
 
+const gold = (n) => (n >= 0 ? '+' : '−') + Math.abs(Math.round(n)).toLocaleString('es-ES');
+// Quién eres en la partida: tú si estabas, si no el primero del grupo
+const mine = (m) => m.members.find((x) => String(x.pi) === String(S.me)) || m.members[0];
+const kdaOf = (x) => `${x.p.k}/${x.p.d}/${x.p.a}`;
+function battle(m, label) {
+  const x = mine(m), f = facts(m), tags = tagsOf(m), cls = m.win ? 'w' : 'l';
+  const chips = [f.tl && f.d[15] != null ? `<span class="chip2 ${f.d[15] >= 0 ? 'good' : 'bad'}">Oro @15 ${gold(f.d[15])}</span>` : '', ...tags.map((t) => `<span class="chip2 ${t.cls}">${t.label}</span>`)].filter(Boolean).join('');
+  const face = (e, c = '') => `<img class="bt-f ${c}" src="${splash(e.championId || e.p.championId, 'loading')}" alt="${esc(champ(e.championId || e.p.championId).name)}" title="${esc(champ(e.championId || e.p.championId).name)}" loading="lazy">`;
+  return `<section class="bt ${cls}" data-match="${m.id}" style="--art:url('${splash(x.p.championId)}')"><div class="bt-art"></div>
+    <div class="bt-k">${label}</div>
+    <div class="bt-r">${m.win ? 'Victoria' : 'Derrota'}<small>${QUEUES[m.queue] || 'Partida'} · ${ago(m.start)} · ${mmss(m.dur)}</small></div>
+    <div class="bt-w">${chips ? `<p>Lo que marcó la partida:</p>${chips}` : ''}<button class="btn primary" data-match="${m.id}">Analizar partida ▸</button></div>
+    <div class="bt-t"><div><b>Vosotros</b>${m.members.map((y) => face(y, String(y.pi) === String(x.pi) ? 'me' : '')).join('')}</div><div class="e"><b>Rivales</b>${m.enemies.map((e) => face(e)).join('')}</div></div>
+    <div class="bt-s"><div><b>${kdaOf(x)}</b><small>${esc(champ(x.p.championId).name)}</small></div><div><b>${(x.p.cs / Math.max(1, m.mins)).toFixed(1)}</b><small>CS/min</small></div>${f.tl && f.trough ? `<div><b>${gold(f.trough)}</b><small>Peor momento</small></div>` : ''}</div></section>`;
+}
+
 export function matchesView() {
   const st = S.ml, q = st.q.trim().toLowerCase(), solo = st.scope === 'solo';
   const all = solo ? S.T.games.filter((m) => m.n === 1) : S.T.team;
@@ -80,18 +96,18 @@ export function matchesView() {
   const head = solo ? soloCards(all) : `<section class="panel"><header><h3>Patrones de vuestras partidas</h3><span>${all.length} partidas · ${wins}V ${all.length - wins}D · ${pct(wins / all.length)}</span></header>${patterns(all)}</section>`;
   const filters = `<div class="mlf">${seg([['all', 'Todas'], ['w', 'Victorias'], ['l', 'Derrotas']], 'res')}${seg([['date', 'Recientes'], ['swing', 'Mayor oscilación'], ['long', 'Más largas']], 'sort')}<input id="mlq" class="sel" type="search" placeholder="Buscar campeón o jugador…" value="${esc(st.q)}"></div>
     <div class="mlf"><div class="seg wrap">${tagBtns.map(([v, l]) => `<button class="${st.tag === v ? 'on' : ''}" data-ml="tag:${v}">${l}</button>`).join('')}</div></div>`;
-  const rows = shown.map((m) => {
-    const mem = m.members.map((x) => `<div class="mm">${cimg(x.p.championId, 'md')}<small>${esc(pname(x.pi))}</small></div>`).join('');
-    const f = facts(m), tags = tagsOf(m);
-    const sub = f.tl ? `<small class="mr-s">${f.d[15] != null ? 'Oro @15: ' + (f.d[15] >= 0 ? '+' : '−') + Math.abs(Math.round(f.d[15])).toLocaleString('es-ES') : ''}${f.peak ? ' · Máx. ' + (f.peak >= 0 ? '+' : '−') + Math.abs(Math.round(f.peak)).toLocaleString('es-ES') : ''}</small>` : '';
-    return `<article class="mrow ${m.win ? 'w' : 'l'}" data-match="${m.id}" title="Pulsa para ver el análisis de la partida">
-      <div class="mr-res"><b>${m.win ? 'VICTORIA' : 'DERROTA'}</b><small>${QUEUES[m.queue] || 'Partida'} · ${ago(m.start)}</small><small>${mmss(m.dur)}</small>${sub}</div>
-      <div class="mr-team">${mem}</div><div class="mr-vs">VS</div><div class="mr-en">${m.enemies.map((e) => cimg(e.championId, 'sm')).join('')}</div>
-      ${solo ? `<div class="mr-n"><b>${m.members[0].p.k}/${m.members[0].p.d}/${m.members[0].p.a}</b><small>KDA ${((m.members[0].p.k + m.members[0].p.a) / Math.max(1, m.members[0].p.d)).toFixed(1)}</small></div>` : `<div class="mr-n"><b>${m.n}</b><small>premade</small></div>`}
-      <div class="mr-go">${tags.map((t) => `<span class="chip2 ${t.cls}">${t.label}</span>`).join(' ')}<span class="mr-an">Analizar ▸</span></div></article>`;
-  }).join('') || '<div class="empty">Ninguna partida cumple los filtros.</div>';
+  const rows = shown.slice(1).map((m) => {
+    const x = mine(m), f = facts(m), tags = tagsOf(m).slice(0, 2);
+    const sub = f.tl && f.d[15] != null ? `<small>Oro @15 ${gold(f.d[15])}</small>` : '';
+    return `<article class="bt-m ${m.win ? 'w' : 'l'}" data-match="${m.id}" style="--art:url('${splash(x.p.championId)}')" title="Pulsa para ver el análisis de la partida"><i class="bt-ma"></i>
+      <div class="bt-mr"><b>${m.win ? 'Victoria' : 'Derrota'}</b><small>${QUEUES[m.queue] || 'Partida'} · ${ago(m.start)} · ${mmss(m.dur)}</small>${sub}</div>
+      <div class="bt-mk"><b>${kdaOf(x)}</b><small>${esc(champ(x.p.championId).name)}</small></div>
+      <div class="bt-mt">${m.members.map((y) => cimg(y.p.championId, String(y.pi) === String(x.pi) ? 'md me' : 'md')).join('')}<span>VS</span>${m.enemies.map((e) => cimg(e.championId, 'sm')).join('')}</div>
+      <div class="bt-mc">${tags.map((t) => `<span class="chip2 ${t.cls}">${t.label}</span>`).join('')}</div><div class="bt-mg">Analizar ▸</div></article>`;
+  }).join('');
   const more = list.length > shown.length ? `<div class="btns" style="justify-content:center"><button class="btn" data-ml="more:1">Mostrar más (${list.length - shown.length} restantes)</button></div>` : '';
-  return `${scopeBar}${head}${filters}<div class="mlist">${rows}</div>${more}`;
+  const hero = shown.length ? battle(shown[0], st.sort === 'date' && st.res === 'all' && st.tag === 'all' && !q ? 'Partidas · la última batalla' : 'Partidas · la primera de la lista') : '';
+  return `${scopeBar}${hero}${head}${filters}<div class="bt-list">${rows || (shown.length ? '' : '<div class="empty">Ninguna partida cumple los filtros.</div>')}</div>${more}`;
 }
 
 export function mlAction(a) {

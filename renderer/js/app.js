@@ -430,7 +430,7 @@ function showSearch(q) {
 
 // ---------- eventos ----------
 // todo lo que reacciona a un clic (lo usa también el teclado)
-const CLICKABLE = '[data-ms],[data-view],[data-go],[data-queue],[data-range],[data-min],[data-role],[data-act],[data-toggle],[data-pick],[data-set],[data-clear],[data-use],[data-dock],[data-ck],[data-dui],[data-stage],[data-plan],[data-prog],[data-dload],[data-ddel],[data-match],[data-ml],[data-duel],[data-section],[data-learn],[data-pt],[data-rc],[data-ce],[data-mcp],[data-lm],[data-lo],[data-ld],[data-mm],[data-mvt],[data-cp],[data-tm],[data-nt],[data-gs],[data-wi],[data-wr],[data-today],[data-fu],[data-dc]';
+const CLICKABLE = '[data-ms],[data-view],[data-go],[data-queue],[data-range],[data-min],[data-role],[data-pn],[data-act],[data-toggle],[data-pick],[data-set],[data-clear],[data-use],[data-dock],[data-ck],[data-dui],[data-stage],[data-plan],[data-prog],[data-dload],[data-ddel],[data-match],[data-ml],[data-duel],[data-section],[data-learn],[data-pt],[data-rc],[data-ce],[data-mcp],[data-lm],[data-lo],[data-ld],[data-mm],[data-mvt],[data-cp],[data-tm],[data-nt],[data-gs],[data-wi],[data-wr],[data-today],[data-fu],[data-dc]';
 keyboardSupport(CLICKABLE);
 watchDraw(); // pizarra sobre los vídeos y mapas de repaso
 // al elegir una pantalla en el desplegable, se cierra hasta que se mueve el ratón (si no, se quedaría tapando lo elegido)
@@ -481,6 +481,7 @@ document.addEventListener('click', async (e) => {
   else if (d.queue) { S.filters.queue = d.queue; recompute(); }
   else if (d.min) { S.filters.min = +d.min; recompute(); }
   else if (d.role) { S.role = d.role; render(); }
+  else if (d.pn) { (S.pth = S.pth || {})[S.role] = d.pn; render(true); }
   else if (d.duel) duelAction(d.duel);
   else if (d.ml) { mlAction(d.ml); render(true); }
   else if (d.match) { const m = $('#modal'); m.innerHTML = matchModal(d.match); m.classList.add('on'); pickCtx = {}; const card = m.querySelector('.modal-card'); if (card) card.scrollTop = 0; }
