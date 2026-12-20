@@ -243,7 +243,14 @@ async function loadTeam({ force } = {}) {
 }
 
 ipcMain.handle('config:get', () => { const c = loadConfig(); return { ...c, apiKey: c.embeddedKey ? '' : c.apiKey, apiKeyMasked: c.apiKey ? c.apiKey.slice(0, 8) + '…' + c.apiKey.slice(-4) : '' }; });
-ipcMain.handle('config:set', (_e, patch) => { const c = { ...loadConfig(), ...patch }; saveConfig(c); return true; });
+ipcMain.handle('config:set', (_e, patch) => {
+  const c = { ...loadConfig(), ...patch };
+  try { saveConfig(c); } catch (e) { return { ok: false, error: String((e && e.message) || e) }; }
+  // se vuelve a leer del disco: si no coincide, el archivo no se está guardando de verdad
+  const back = readJSON(cfgFile(), null);
+  if (patch.players && !(back && JSON.stringify(back.players) === JSON.stringify(patch.players))) return { ok: false, error: 'No se pudo escribir ' + cfgFile() };
+  return { ok: true };
+});
 ipcMain.handle('ddragon', () => loadDDragon());
 ipcMain.handle('team:load', async (_e, opts) => {
   if (process.env.LTA_DEMO) return { ok: false, code: 'AUTH', message: 'demo' };

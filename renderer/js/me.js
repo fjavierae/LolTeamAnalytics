@@ -99,7 +99,8 @@ export function swapMainRole(players, i, role) {
 export async function setMainRole(i, role) {
   const players = swapMainRole((await window.api.getConfig()).players, i, role);
   if (!players) return;
-  await window.api.setConfig({ players });
+  const r = await window.api.setConfig({ players });
+  if (r && r.ok === false) { window.alert('No se ha podido guardar la posición: ' + r.error); return; }
   window.location.reload();
 }
 

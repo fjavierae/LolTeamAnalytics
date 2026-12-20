@@ -543,7 +543,9 @@ document.addEventListener('click', async (e) => {
   else if (d.act === 'draft-save') { const n = $('#dname'); saveCurrentDraft(n ? n.value : ''); render(true); }
   else if (d.act === 'save-players') {
     const players = cfg.players.map((p, i) => ({ ...p, gameName: $('#pn' + i).value.trim() || p.gameName, tagLine: $('#pt' + i).value.trim().replace(/^#/, '') || p.tagLine }));
-    await window.api.setConfig({ players }); S.view = 'overview'; boot(false);
+    const r = await window.api.setConfig({ players });
+    if (r && r.ok === false) { window.alert('No se han podido guardar los jugadores: ' + r.error); return; }
+    S.view = 'overview'; boot(false);
   }
   else if (d.act === 'rebuild') { if (window.confirm('Se volverá a descargar todo el historial. Con una Development Key puede tardar más de media hora. ¿Continuar?')) { S.view = 'overview'; boot(true); } }
   else if (d.act === 'toggle-dock') { S.dockHidden = !S.dockHidden; try { localStorage.setItem('dockHidden', S.dockHidden ? '1' : ''); } catch { /* ignore */ } renderDock(); render(true); }
