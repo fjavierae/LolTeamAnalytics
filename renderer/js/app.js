@@ -457,7 +457,7 @@ document.addEventListener('click', async (e) => {
     else if (k === 'rec') { S.rc.sel = v; S.view = 'rec'; render(); return; }
     render(true);
   }
-  else if (d.ce) { const [k, v] = d.ce.split(':'); if (k === 'tab') S.ce.tab = v; else if (k === 'sel') { S.ce.sel = +v; S.ce.error = ''; S.ce.tab = 'learn'; } else if (k === 'back') { S.ce.sel = null; S.ce.error = ''; } else if (k === 'retry') S.ce.error = ''; else if (k === 'role') S.ce.role = v; else if (k === 'otpstart') { S.otp.prog = { players: 0, total: 0, otps: 0, rows: S.otp.rows }; window.api.otpStart().then((r) => { if (!r.ok) { S.otp.prog = { error: r.message }; } else if (r.fresh) S.otp.prog = null; render(true); }); } else if (k === 'otpstop') { window.api.otpStop(); S.otp.prog = null; S.otp.state = 'idle'; } render(k === 'sel' ? false : true); }
+  else if (d.ce) { const [k, v] = d.ce.split(':'); if (k === 'tab') S.ce.tab = v; else if (k === 'ab') S.ce.ab = v; else if (k === 'sel') { S.ce.sel = +v; S.ce.error = ''; S.ce.tab = 'learn'; } else if (k === 'back') { S.ce.sel = null; S.ce.error = ''; } else if (k === 'retry') S.ce.error = ''; else if (k === 'role') S.ce.role = v; else if (k === 'otpstart') { S.otp.prog = { players: 0, total: 0, otps: 0, rows: S.otp.rows }; window.api.otpStart().then((r) => { if (!r.ok) { S.otp.prog = { error: r.message }; } else if (r.fresh) S.otp.prog = null; render(true); }); } else if (k === 'otpstop') { window.api.otpStop(); S.otp.prog = null; S.otp.state = 'idle'; } render(k === 'sel' ? false : true); }
   else if (d.wr) wrappedAction(d.wr);
   else if (d.wi) { if (d.wi.startsWith('start:')) whatifOpen(d.wi.slice(6)); else whatifAction(d.wi); }
   else if (d.rc) { recAction(d.rc, () => render(true)); }

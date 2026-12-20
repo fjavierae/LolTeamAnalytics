@@ -9,6 +9,7 @@ import { lmPanelHtml, lmDetailHtml } from './lmdata.js';
 import { abilityIcon } from './abilicon.js';
 import { buildPanelHtml } from './matchup.js';
 import { champVideoPanel } from './videos.js';
+import { champProfile } from './analytics.js';
 
 const panel = (t, s, b, c = '') => `<section class="panel ${c}"><header><h3>${t}</h3>${s ? `<span>${s}</span>` : ''}</header>${b}</section>`;
 S.ce = S.ce || { q: '', role: 'all', sel: null, data: {}, loading: false, error: '' };
@@ -83,8 +84,17 @@ function detail(key, rerender) {
     ensurePatches(8, rerender);
   }
   const back = '<div class="btns" style="margin-bottom:12px"><button class="btn" data-ce="back">‹ Todos los campeones</button></div>';
-  const head = `<section class="ce-hero" style="background-image:linear-gradient(90deg,#0a0f1a 25%,rgba(10,15,26,.35)),url(https://ddragon.leagueoflegends.com/cdn/img/champion/splash/${esc(c.id)}_0.jpg)"><div><h2>${esc(c.name)}</h2><p>${esc((d && d.title) || c.title || '')}</p><div class="chs2">${(c.tags || []).map((t) => `<span class="chip2 mute">${TAG_ES[t] || t}</span>`).join('')}${flexRoles(key).length >= 2 ? `<span class="chip2 ok" title="Se juega en varias posiciones en competición">Flex: ${flexRoles(key).map((r) => ROLE_NAME[r]).join(' / ')}</span>` : ''}</div></div></section>`;
-  if (!d) return back + head + panel('Ficha', '', `<div class="empty">${E.error ? esc(E.error) + '<br>Necesita conexión la primera vez; luego queda guardada.' : 'Cargando la ficha…'}</div>${E.error ? '<button class="btn" data-ce="retry">Reintentar</button>' : ''}`);
+  const mp = S.me != null ? S.me : 0, PR = S.T && S.profiles && S.profiles[mp] ? champProfile(mp, key) : null;
+  const meStat = (val, lab, col) => `<div><b${col ? ` style="color:${col}"` : ''}>${val}</b><small>${lab}</small></div>`;
+  const me = PR && PR.g ? `<div class="cf-me"><i>Tu rendimiento con él</i>${meStat(pct(PR.wr), 'Victorias', 'var(--win)')}${meStat(PR.g, PR.g === 1 ? 'Partida' : 'Partidas')}${PR.exec != null ? meStat(Math.round(PR.exec) + '/100', 'Tu nivel', 'var(--gold)') : ''}${isFinite(PR.kda) ? meStat(f1(PR.kda, 1), 'KDA') : ''}</div>`
+    : PR ? `<div class="cf-me"><i>Tu rendimiento con él</i><span class="cf-none">Aún no lo has jugado en el grupo${PR.mas ? ` · ${Math.round(PR.mas.points / 1000)}k puntos de maestría` : ''}</span></div>` : '';
+  const lastCh = history(key)[0], dirD = lastCh && DIRS[lastCh.b.dir];
+  const note = lastCh && lastCh.b.dir !== 'adj' ? `<div class="cf-patch ${lastCh.b.dir}"><b>Parche ${esc(lastCh.v)} · ${dirD[0]}</b>${esc(lastCh.b.context || ((lastCh.b.details[0] || {}).changes || [])[0] || 'Cambios en sus habilidades')}</div>` : '';
+  const fr = flexRoles(key);
+  const head = `<section class="ce-hero cf" style="background-image:linear-gradient(90deg,#010a13 6%,rgba(1,10,19,.5) 48%,transparent),linear-gradient(180deg,transparent 62%,#010a13),url(https://ddragon.leagueoflegends.com/cdn/img/champion/splash/${esc(c.id)}_0.jpg)"><button class="cf-back" data-ce="back">‹ Todos los campeones</button>${note}
+    <div class="cf-tags">${(c.tags || []).map((t) => `<span>${TAG_ES[t] || t}</span>`).join('')}${fr.length >= 2 ? `<span title="Se juega en varias posiciones en competición">Flex: ${fr.map((r) => ROLE_NAME[r]).join(' / ')}</span>` : ''}</div>
+    <h2>${esc(c.name)}</h2><p class="cf-sub">${esc((d && d.title) || c.title || '')}</p>${me}</section>`;
+  if (!d) return head + panel('Ficha', '', `<div class="empty">${E.error ? esc(E.error) + '<br>Necesita conexión la primera vez; luego queda guardada.' : 'Cargando la ficha…'}</div>${E.error ? '<button class="btn" data-ce="retry">Reintentar</button>' : ''}`);
 
   const ps = d.cd && d.cd.playstyle, tac = d.cd && d.cd.tactical;
   const hasInfo = d.info && (d.info.attack || d.info.defense || d.info.magic || d.info.difficulty); // Riot devuelve ceros en campeones nuevos
@@ -92,7 +102,10 @@ function detail(key, rerender) {
     <p class="hint">${tac ? `Daño ${tac.damageType === 'kMagic' ? 'mágico' : tac.damageType === 'kPhysical' ? 'físico' : 'mixto'} · ataque ${tac.attackType === 'kRanged' ? 'a distancia' : 'cuerpo a cuerpo'} · ` : ''}Recurso: ${esc(d.resource)}. Fuente: Data Dragon y Community Dragon (parche ${esc(d.version)}).</p>`;
 
   const sp = (a) => `<div class="ce-sp">${abilityIcon(d, a, 'lg')}<div><b>${esc(a.name)}</b>${a.cooldown ? `<span class="chip2 mute">Enfr. ${esc(a.cooldown)} s</span>` : ''}${a.cost && !/^0 /.test(a.cost) ? `<span class="chip2 mute">${esc(a.cost)}</span>` : ''}${a.range && a.range !== 'self' ? `<span class="chip2 mute">Alcance ${esc(a.range)}</span>` : ''}<p>${esc(a.text)}</p></div></div>`;
-  const abil = `<div class="ce-sp">${abilityIcon(d, d.passive, 'lg')}<div><b>${esc(d.passive.name)}</b><span class="chip2 mute">Pasiva</span><p>${esc(d.passive.text)}</p></div></div>${d.spells.map(sp).join('')}<p class="hint">Los números por nivel y los escalados exactos cambian cada parche y no vienen fiables en los datos públicos: consúltalos en el juego.</p>`;
+  const allA = [d.passive, ...d.spells], keyOf = (x) => (x === d.passive ? 'P' : x.key), ak = allA.some((x) => keyOf(x) === E.ab) ? E.ab : (d.spells[0] ? d.spells[0].key : 'P'), cur = allA.find((x) => keyOf(x) === ak);
+  const abil = `<div class="cf-keys">${allA.map((x) => `<button class="${keyOf(x) === ak ? 'on' : ''}" data-ce="ab:${keyOf(x)}" title="${esc(x.name)}">${abilityIcon(d, x, 'lg')}</button>`).join('')}</div>
+    <div class="cf-det"><h3>${esc(cur.name)}<em>${keyOf(cur) === 'P' ? 'Pasiva' : keyOf(cur)}</em></h3><p>${esc(cur.text)}</p><div class="cd">${cur.cooldown ? `<span>Enfriamiento <b>${esc(cur.cooldown)} s</b></span>` : ''}${cur.cost && !/^0 /.test(cur.cost) ? `<span>Coste <b>${esc(cur.cost)}</b></span>` : ''}${cur.range && cur.range !== 'self' ? `<span>Alcance <b>${esc(cur.range)}</b></span>` : ''}</div></div>
+    <p class="hint">Los números por nivel y los escalados exactos cambian cada parche y no vienen fiables en los datos públicos: consúltalos en el juego.</p>`;
 
   const tips = `<div class="grid g2"><div><h4 class="sub-h">Si lo juegas</h4><ul class="ln-ul">${d.allytips.map((t) => `<li>${esc(t)}</li>`).join('') || '<li>Sin consejos oficiales.</li>'}</ul></div><div><h4 class="sub-h">Si lo tienes enfrente</h4><ul class="ln-ul">${d.enemytips.map((t) => `<li>${esc(t)}</li>`).join('') || '<li>Sin consejos oficiales.</li>'}</ul></div></div><p class="hint">Consejos oficiales de Riot (no dependen del parche actual).</p>`;
 
@@ -116,7 +129,7 @@ function detail(key, rerender) {
     : tab === 'match' ? `${lmPanelHtml(key, rerender)}${panel('Meta profesional', 'Dónde se juega y contra quién rinde', pro)}`
       : tab === 'patch' ? panel('Cambios de parche recientes', 'Notas oficiales', `<div class="ce-hist">${hist}</div>`)
         : `${champVideoPanel(key)}${panel('En una composición', 'Funciones, peleas y combos', champTacticHtml(key))}${panel('Perfil', 'Cómo se juega', prof)}<div class="grid g2">${panel('Habilidades', 'Pasiva y Q W E R', abil)}<div class="stack">${panel('Consejos', 'Oficiales', tips)}${panel('Estadísticas base', '', stats)}</div></div>`;
-  return `${back}${head}${tabs}${body}`;
+  return `${head}${tabs}${body}`;
 }
 
 export function encycView(rerender) {

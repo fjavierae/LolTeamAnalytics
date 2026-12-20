@@ -3758,3 +3758,34 @@ div.fu-card { cursor: default; }
 .bt-mg { font-family: Rajdhani, sans-serif; font-weight: 700; letter-spacing: .18em; font-size: 13px; color: #f0e6d2; text-transform: uppercase; }
 .bt-m:hover .bt-mg { color: #c8aa6e; }
 @media (max-width: 1250px) { .bt-m { grid-template-columns: 220px 90px auto 1fr; } .bt-mg { display: none; } }
+
+/* ===== Ficha de campeón ===== */
+.ce-hero.cf { position: relative; min-height: 440px; margin: 0 -32px 18px; padding: 70px 32px 26px; background-size: cover, cover, cover; background-position: center, center, 72% 16%; -webkit-mask-image: none; mask-image: none; border: 0; }
+.cf-back { position: absolute; left: 32px; top: 22px; background: none; border: 0; cursor: pointer; font-family: Rajdhani, sans-serif; letter-spacing: .2em; font-size: 12px; color: #c8aa6e; text-transform: uppercase; padding: 0; }
+.cf-back:hover { color: #f0e6d2; }
+.cf-tags { display: flex; gap: 8px; margin-bottom: 4px; }
+.cf-tags span { border: 1px solid #c8aa6e; color: #c8aa6e; font-family: Rajdhani, sans-serif; letter-spacing: .2em; font-size: 11px; padding: 3px 12px; font-weight: 600; text-transform: uppercase; }
+.ce-hero.cf h2 { margin: 6px 0 0; font: 800 clamp(64px, 9vw, 130px) / 1 Cinzel, serif; letter-spacing: .02em; color: #f0e6d2; text-shadow: 0 0 60px rgba(10,200,185,.3); text-transform: uppercase; }
+.cf-sub { margin: 6px 0 0 !important; font-family: Rajdhani, sans-serif; letter-spacing: .35em; font-size: 16px; color: #a9b4c0 !important; text-transform: uppercase; }
+.cf-me { position: relative; display: flex; gap: 44px; align-items: flex-end; margin-top: 52px; font-family: Cinzel, serif; }
+.cf-me i { position: absolute; top: -26px; left: 0; font-style: normal; font-family: Rajdhani, sans-serif; font-weight: 600; letter-spacing: .3em; font-size: 11px; color: #c8aa6e; white-space: nowrap; text-transform: uppercase; }
+.cf-me b { display: block; font-weight: 800; font-size: 42px; line-height: 1; }
+.cf-me small { display: block; font-family: Rajdhani, sans-serif; font-weight: 600; letter-spacing: .22em; font-size: 11px; color: #7f8c99; margin-top: 5px; text-transform: uppercase; }
+.cf-none { font-family: Rajdhani, sans-serif; letter-spacing: .1em; font-size: 14px; color: #a9b4c0; }
+.cf-patch { position: absolute; right: 32px; top: 24px; max-width: 360px; border-left: 3px solid #e84057; padding: 2px 0 2px 14px; font-family: Rajdhani, sans-serif; letter-spacing: .08em; font-size: 13px; color: #c9d1d8; background: linear-gradient(90deg, rgba(232,64,87,.16), transparent); }
+.cf-patch b { display: block; color: #e84057; font-size: 11px; letter-spacing: .26em; text-transform: uppercase; }
+.cf-patch.up { border-color: #0ac8b9; background: linear-gradient(90deg, rgba(10,200,185,.16), transparent); } .cf-patch.up b { color: #0ac8b9; }
+.cf-patch.mixed { border-color: #c8aa6e; background: linear-gradient(90deg, rgba(200,170,110,.16), transparent); } .cf-patch.mixed b { color: #c8aa6e; }
+.ce-tabs { display: flex; gap: 34px; border: 0; border-bottom: 1px solid rgba(200,170,110,.3); background: #010a13; padding: 0; width: 100%; box-sizing: border-box; align-self: stretch; }
+.ce-tabs button { background: none; border: 0; padding: 12px 4px 14px; font: 600 15px Cinzel, serif; letter-spacing: .14em; color: #7f8c99; text-transform: uppercase; cursor: pointer; }
+.ce-tabs button.on { color: #f0e6d2; border-bottom: 3px solid #c8aa6e; box-shadow: 0 8px 20px -10px #c8aa6e; background: none; }
+.cf-keys { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 18px; }
+.cf-keys button { width: 92px; background: none; border: 0; padding: 0; cursor: pointer; text-align: center; color: #7f8c99; }
+.cf-keys .abi { display: block; }
+.cf-keys .abi img { width: 74px; height: 74px; border: 2px solid #5b4b2b; display: block; margin: 0 auto; }
+.cf-keys button.on .abi img { border-color: #0ac8b9; box-shadow: 0 0 24px rgba(10,200,185,.6); }
+.cf-keys span:not(.abi) { display: block; font-family: Rajdhani, sans-serif; font-size: 11px; letter-spacing: .08em; margin-top: 5px; }
+.cf-det { border-left: 3px solid #0ac8b9; padding: 2px 0 2px 18px; background: linear-gradient(90deg, rgba(10,200,185,.1), transparent); margin-bottom: 14px; }
+.cf-det h3 { margin: 0 0 6px; font: 700 22px Cinzel, serif; } .cf-det h3 em { font-style: normal; color: #0ac8b9; font: 600 13px Rajdhani, sans-serif; letter-spacing: .2em; margin-left: 10px; text-transform: uppercase; }
+.cf-det p { margin: 0; font-size: 14px; line-height: 1.6; color: #b8c2cc; max-width: 640px; }
+.cf-det .cd { display: flex; gap: 26px; margin-top: 10px; font: 12px Rajdhani, sans-serif; letter-spacing: .15em; color: #7f8c99; text-transform: uppercase; } .cf-det .cd b { color: #f0e6d2; }
