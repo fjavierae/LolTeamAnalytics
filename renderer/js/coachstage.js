@@ -77,5 +77,5 @@ export function stage(pi, P, extraNext = '') {
   const lvl = `<div class="kz-lvl"><div class="n">${P.lv}</div><small>NIVEL · ${esc(P.rank.toUpperCase())}</small><div class="kz-xp"><i style="width:${Math.round(Math.min(1, P.into / P.span) * 100)}%"></i></div><small>${P.streak.n} ${P.streak.n === 1 ? 'día' : 'días'} de racha</small></div>`;
   const text = `<div class="kz-left"><div class="kz-kick">${view === 'map' ? 'Mapa de dominio' : 'Página de maestría'} · ${esc(S.profiles[pi].gameName)} · ${esc(ROLE_NAME[role] || '')}</div><h1>${head}</h1><p class="kz-lead">${lead}</p>${legend}</div>`;
   const art = view === 'map' ? `<div class="kz-map"><img src="assets/map_real.jpg" alt="">${mapSvg(ns, role)}<div class="kz-fade"></div></div>` : `<div class="kz-runes">${runesSvg(ns)}</div>`;
-  return `<section class="kz kz-${view}">${art}${text}${tgl}${lvl}${dest}<img class="kz-coach" src="${coachImg(nxt && nxt.state === 'weak' ? 'think' : 'talk')}" alt="">${extraNext}</section>`;
+  return `<section class="kz kz-v-${view}">${art}${text}${tgl}${lvl}${dest}<img class="kz-coach" src="${coachImg(nxt && nxt.state === 'weak' ? 'think' : 'talk')}" alt="">${extraNext}</section>`;
 }
