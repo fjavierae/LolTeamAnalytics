@@ -72,7 +72,8 @@ function createWindow() {
   // el zoom se guarda por ruta en el perfil de Chromium: si alguna vez quedó pequeño (pruebas, Ctrl+rueda), vuelve a 100 % al abrir
   if (!process.env.LTA_ZOOM) win.webContents.on('did-finish-load', () => { try { if (win.webContents.getZoomFactor() !== 1) win.webContents.setZoomFactor(1); } catch { /* sin ventana */ } });
   win.webContents.setWindowOpenHandler(({ url }) => { openWeb(url); return { action: 'deny' }; });
-  win.webContents.on('will-navigate', (e) => e.preventDefault());
+  // se bloquea cualquier navegación excepto recargar la propia página (los cambios de posición/alineación recargan la app)
+  win.webContents.on('will-navigate', (e, url) => { if (url !== win.webContents.getURL()) e.preventDefault(); });
 }
 
 // ---------- Data Dragon ----------
