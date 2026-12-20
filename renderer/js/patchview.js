@@ -1,5 +1,5 @@
 // Parches: notas oficiales de Riot, clasificadas y cruzadas con vuestros campeones.
-import { S, esc, pct, cimg } from './core.js';
+import { S, esc, pct, cimg, splash } from './core.js';
 import { shiftFor, movers } from './metashift.js';
 
 const panel = (t, s, b, c = '') => `<section class="panel ${c}"><header><h3>${t}</h3>${s ? `<span>${s}</span>` : ''}</header>${b}</section>`;
@@ -54,35 +54,69 @@ function moversPanel(v) {
   return panel('Meta pro tras este parche', `${M.games} partidas del ${esc(v)} frente a ${M.prevGames} del ${esc(M.pv)}`, `<div class="grid g2"><div><h4 class="sub-h">Suben en presencia</h4>${M.up.map(row).join('') || '<div class="empty sm">Ninguno.</div>'}</div><div><h4 class="sub-h">Bajan en presencia</h4>${M.down.map(row).join('') || '<div class="empty sm">Ninguno.</div>'}</div></div><p class="hint">Presencia = picks del campeón entre las partidas del parche, en ligas mayores (Leaguepedia). Un cambio de parche no es la única causa de un cambio de presencia: también pesan la fase del torneo y los equipos.</p>`);
 }
 
-export function patchesView() {
-  const P = S.pt;
-  const head = P.list ? `<div class="pt-bar"><label class="fld" style="margin:0"><span>Parche</span><select id="ptSel">${P.list.map((x) => `<option value="${x.version}" ${x.version === P.sel ? 'selected' : ''}>${x.version}</option>`).join('')}</select></label>
-    <div class="seg">${[['champions', 'Campeones'], ['items', 'Objetos'], ['runes', 'Runas']].map(([k, l]) => `<button class="${P.kind === k ? 'on' : ''}" data-pt="kind:${k}">${l}</button>`).join('')}</div>
-    ${P.kind === 'champions' ? `<div class="seg">${[['all', 'Todos'], ['group', 'Del grupo'], ...(S.me != null ? [['me', 'Míos']] : [])].map(([k, l]) => `<button class="${P.scope === k ? 'on' : ''}" data-pt="scope:${k}">${l}</button>`).join('')}</div>` : ''}</div>` : '';
-  if (P.loading && !P.list) return panel('Parches', 'Notas oficiales de Riot', '<div class="empty">Cargando el listado de parches…</div>');
-  if (P.error && !P.list) return panel('Parches', 'Notas oficiales de Riot', `<div class="empty">No se pudieron cargar los parches: ${esc(P.error)}<br>Necesitan conexión a Internet la primera vez; después quedan guardados.</div><button class="btn" data-pt="retry">Reintentar</button>`);
-  const D = P.data[P.sel];
-  if (!D) return head + panel('Parches', '', `<div class="empty">${P.loading ? 'Leyendo el parche…' : esc(P.error || 'Selecciona un parche.')}</div>`);
-  const all = D[P.kind] || [];
-  const rows = all.map((b) => ({ b, key: P.kind === 'champions' ? patchChampId(b) : null }));
-  const rel = rows.map((r) => ({ ...r, rel: relation(r.key) }));
-  const shown = rel.filter((r) => P.kind !== 'champions' || P.scope === 'all' || (P.scope === 'group' ? r.rel.group.g >= 2 : (r.rel.me && r.rel.me.g >= 2) || (r.rel.mas && r.rel.mas.points >= 30000)));
-  const cnt = (d) => all.filter((b) => b.dir === d).length;
-  const tiles = `<div class="tiles2"><div class="tile"><small>Cambios</small><b>${all.length}</b></div><div class="tile"><small>Mejoras</small><b class="up">${cnt('up')}</b></div><div class="tile"><small>Empeoran</small><b class="dn">${cnt('down')}</b></div><div class="tile"><small>Mixtos / ajustes</small><b>${cnt('mixed') + cnt('adj')}</b></div></div>`;
-  const cards = shown.map(({ b, key, rel: r }) => {
-    const [dl, dc] = DIR[b.dir] || DIR.adj;
-    const mine = r.me && r.me.g ? `<span class="chip2 ok" title="Tus partidas con él">Tú: ${r.me.g} part. · ${pct(r.me.wr)}</span>` : (r.mas && r.mas.points >= 30000 ? `<span class="chip2 mute">Tu maestría: ${Math.round(r.mas.points / 1000)}k</span>` : '');
-    const sh = P.kind === 'champions' && key != null ? shiftFor(key, P.sel) : null;
-    const proChip = sh && sh.cur.g ? `<span class="chip2 ${sh.low ? 'mute' : sh.prev && sh.cur.presence > sh.prev.presence ? 'ok' : 'mute'}" title="Partidas pro: presencia = picks entre partidas del parche">Pro: ${sh.prev ? pct(sh.prev.presence) + ' → ' : ''}${pct(sh.cur.presence)} presencia${Number.isNaN(sh.cur.wr) ? '' : ' · ' + pct(sh.cur.wr) + ' WR'}${sh.low ? ' · pocas partidas' : ''}</span>` : '';
-    const grp = r.group.g ? `<span class="chip2 mute" title="Partidas del grupo con él">Grupo: ${r.group.g} part. · ${pct(r.group.w / r.group.g)}</span>` : '';
-    return `<div class="pt-card"><div class="pt-h">${key != null ? cimg(key, 'md') : ''}<div class="pt-n"><b>${esc(b.name)}</b><div class="chs2"><span class="chip2 ${dc}">${dl}</span>${mine}${grp}${proChip}</div></div></div>
-      ${b.context ? `<p class="pt-ctx">${esc(b.context)}</p>` : ''}${changeList(b)}</div>`;
+const KEYS = [[/^(passive|pasiva)\b/i, 'P'], [/^q\b/i, 'Q'], [/^w\b/i, 'W'], [/^e\b/i, 'E'], [/^r\b/i, 'R']];
+const abKey = (g) => { const k = KEYS.find(([re]) => re.test(g || '')); return k ? k[1] : ''; };
+const abName = (g) => String(g || '').replace(/^(passive|pasiva|q|w|e|r)\s*[-–:]\s*/i, '');
+const ARROW = { up: '▲', down: '▼', mixed: '⇄', adj: '•' };
+
+// Tabla de cambios de una entrada: tecla de la habilidad, estadística, valor antes ⇒ después
+function changeTable(b) {
+  const rows = b.details.map((d) => {
+    const k = abKey(d.group), nm = abName(d.group);
+    return d.changes.map((c, i) => {
+      const first = i === 0;
+      const badge = first ? (k ? '<span class="pn-k">' + k + '</span>' : d.group ? '<span class="pn-k o">·</span>' : '') : '';
+      const who = first && d.group ? '<small>' + esc(k ? nm : d.group) + '</small>' : '';
+      if (!(c.before || c.label)) return '<tr class="adj"><td class="kb">' + badge + '</td><td colspan="4" class="tx">' + who + esc(c.raw) + '</td></tr>';
+      const v = c.before ? '<td class="bf">' + esc(c.before) + '</td><td class="ar">⇒</td><td class="af ' + c.dir + '">' + esc(c.after) + '</td>' : '<td colspan="3" class="af ' + c.dir + '">' + esc(c.after || '') + '</td>';
+      return '<tr class="' + c.dir + '"><td class="kb">' + badge + '</td><td class="lb">' + who + esc(c.label) + '</td>' + v + '</tr>';
+    }).join('');
   }).join('');
-  const empty = !shown.length ? `<div class="empty">${P.kind === 'champions' && P.scope !== 'all' ? 'Ningún campeón que juguéis tiene cambios en este parche. Cambia el filtro a «Todos» para verlos todos.' : 'Este parche no trae cambios de esta categoría (o el formato de la página no se reconoce).'}</div>` : '';
-  return `${head}${panel(`Parche ${esc(D.version || P.sel)}`, esc(D.date || ''), `${tiles}<p class="hint">Fuente: notas oficiales de Riot, leídas de su sitio. «Mejora/Empeora» es una clasificación automática (más daño o menos enfriamiento = mejora): puede equivocarse con cambios compuestos; lo que manda es el texto original. Los cambios de objetos y runas no se cruzan con vuestro historial.</p>`)}
-    ${P.kind === 'champions' ? moversPanel(P.sel) : ''}<div class="pt-grid">${cards}</div>${empty}`;
+  return '<table class="pn-t"><tbody>' + rows + '</tbody></table>';
 }
 
+export function patchesView() {
+  const P = S.pt;
+  const sel = P.list ? '<select id="ptSel" class="pn-sel" title="Todos los parches">' + P.list.map((x) => '<option value="' + x.version + '" ' + (x.version === P.sel ? 'selected' : '') + '>' + x.version + '</option>').join('') + '</select>' : '';
+  const pills = P.list ? P.list.slice(0, 6).map((x) => '<button class="' + (x.version === P.sel ? 'on' : '') + '" data-pv="' + x.version + '">' + x.version + '</button>').join('') : '';
+  const top = (v, date) => '<header class="pn-top"><div><h1>Parche ' + esc(v) + (date ? '<small>' + esc(date) + '</small>' : '') + '</h1></div><div class="pn-pp">' + pills + sel + '</div></header>';
+  if (P.loading && !P.list) return panel('Parches', 'Notas oficiales de Riot', '<div class="empty">Cargando el listado de parches…</div>');
+  if (P.error && !P.list) return panel('Parches', 'Notas oficiales de Riot', '<div class="empty">No se pudieron cargar los parches: ' + esc(P.error) + '<br>Necesitan conexión a Internet la primera vez; después quedan guardados.</div><button class="btn" data-pt="retry">Reintentar</button>');
+  const D = P.data[P.sel];
+  if (!D) return (P.list ? top(P.sel, '') : '') + panel('Parches', '', '<div class="empty">' + (P.loading ? 'Leyendo el parche…' : esc(P.error || 'Selecciona un parche.')) + '</div>');
+  const all = D[P.kind] || [];
+  const rel = all.map((b) => { const key = P.kind === 'champions' ? patchChampId(b) : null; return { b, key, rel: relation(key) }; });
+  const isMine = (r) => r.rel.group.g >= 2 || (r.rel.me && r.rel.me.g >= 2) || (r.rel.mas && r.rel.mas.points >= 30000);
+  const isMe = (r) => (r.rel.me && r.rel.me.g >= 2) || (r.rel.mas && r.rel.mas.points >= 30000);
+  const champs = P.kind === 'champions';
+  const shown = rel.filter((r) => !champs || P.scope === 'all' || (P.scope === 'group' ? r.rel.group.g >= 2 : isMe(r)));
+  const mine = champs ? shown.filter(isMine) : [], rest = champs ? shown.filter((r) => !isMine(r)) : shown;
+  const cnt = (d) => all.filter((b) => b.dir === d).length;
+  const nMine = champs ? rel.filter(isMine).length : 0;
+  const sum = '<div class="pn-sum"><div><b>' + all.length + '</b><small>Cambios</small></div><div><b class="up">' + cnt('up') + '</b><small>Mejoras</small></div><div><b class="dn">' + cnt('down') + '</b><small>Empeoran</small></div><div><b class="mx">' + (cnt('mixed') + cnt('adj')) + '</b><small>Mixtos / ajustes</small></div>' + (champs ? '<div><b class="up">' + nMine + '</b><small>De vuestro grupo</small></div>' : '') + '</div>';
+  const uid = new Map(shown.map((r, i) => [r, i]));
+  const entry = (r) => {
+    const { b, key, rel: x } = r;
+    const [dl, dc] = DIR[b.dir] || DIR.adj;
+    const me = x.me && x.me.g ? '<span class="pn-c ok" title="Tus partidas con él">Tú: ' + x.me.g + ' part. · ' + pct(x.me.wr) + '</span>' : (x.mas && x.mas.points >= 30000 ? '<span class="pn-c">Tu maestría: ' + Math.round(x.mas.points / 1000) + 'k</span>' : '');
+    const sh = champs && key != null ? shiftFor(key, P.sel) : null;
+    const pro = sh && sh.cur.g ? '<span class="pn-c" title="Partidas pro: presencia = picks entre partidas del parche">Pro: ' + (sh.prev ? pct(sh.prev.presence) + ' → ' : '') + pct(sh.cur.presence) + ' presencia' + (Number.isNaN(sh.cur.wr) ? '' : ' · ' + pct(sh.cur.wr) + ' WR') + (sh.low ? ' · pocas partidas' : '') + '</span>' : '';
+    const grp = x.group.g ? '<span class="pn-c ok" title="Partidas del grupo con él">Grupo: ' + x.group.g + ' part. · ' + pct(x.group.w / x.group.g) + '</span>' : '';
+    const art = key != null ? '<div class="pn-p ' + b.dir + '" style="--a:url(' + splash(key, 'loading') + ')"><span>' + ARROW[b.dir] + ' ' + dl.replace(/^\S+\s/, '') + '</span></div>' : '';
+    return '<article class="pt-card pn-e ' + b.dir + (art ? '' : ' noart') + '" id="pn-' + uid.get(r) + '">' + art + '<div class="pn-b"><div class="pn-h"><h3>' + esc(b.name) + '</h3></div><div class="pn-ch"><span class="pn-c dir ' + dc + '">' + dl + '</span>' + me + grp + pro + '</div>' + (b.context ? '<p class="pn-x">' + esc(b.context) + '</p>' : '') + changeTable(b) + '</div></article>';
+  };
+  const sec = (t, list) => (list.length ? '<h2 class="pn-sh">' + t + '</h2>' + list.map(entry).join('') : '');
+  const empty = !shown.length ? '<div class="empty">' + (champs && P.scope !== 'all' ? 'Ningún campeón que juguéis tiene cambios en este parche. Cambia el filtro a «Todos» para verlos todos.' : 'Este parche no trae cambios de esta categoría (o el formato de la página no se reconoce).') + '</div>' : '';
+  const body = champs ? sec('Vuestros campeones', mine) + sec(P.scope === 'all' ? 'El resto del parche' : 'Cambios', rest) : sec(P.kind === 'items' ? 'Objetos' : 'Runas', rest);
+  // índice lateral: por tipo de cambio, con estrella en los vuestros
+  const grpIx = (dir, lab, cls) => { const l = shown.filter((r) => r.b.dir === dir || (dir === 'mixed' && r.b.dir === 'adj')); return l.length ? '<h6 class="' + cls + '">' + lab + ' · ' + l.length + '</h6><div class="pn-ix">' + l.map((r) => '<button class="' + cls + (champs && isMine(r) ? ' st' : '') + '" data-pa="pn-' + uid.get(r) + '">' + (r.key != null ? cimg(r.key, 'xs') : '') + '<span>' + esc(r.b.name) + '</span><em>' + ARROW[r.b.dir] + '</em></button>').join('') + '</div>' : ''; };
+  const rail = '<aside class="pn-rail"><h6>VER</h6><div class="seg pn-seg">' + [['champions', 'Campeones'], ['items', 'Objetos'], ['runes', 'Runas']].map(([k, l]) => '<button class="' + (P.kind === k ? 'on' : '') + '" data-pt="kind:' + k + '">' + l + '</button>').join('') + '</div>'
+    + (champs ? '<h6>DE QUIÉN</h6><div class="seg pn-seg">' + [['all', 'Todos'], ['group', 'Grupo'], ...(S.me != null ? [['me', 'Míos']] : [])].map(([k, l]) => '<button class="' + (P.scope === k ? 'on' : '') + '" data-pt="scope:' + k + '">' + l + '</button>').join('') + '</div>' : '')
+    + '<h6>ÍNDICE <em>' + shown.length + ' cambios</em></h6>' + grpIx('up', '▲ Mejoras', 'up') + grpIx('down', '▼ Empeoran', 'dn') + grpIx('mixed', '⇄ Mixtos', 'mx') + '</aside>';
+  return top(D.version || P.sel, D.date || '') + '<div class="pnl">' + rail + '<div class="pn-art">' + sum
+    + '<p class="hint">Fuente: notas oficiales de Riot, leídas de su sitio. «Mejora/Empeora» es una clasificación automática (más daño o menos enfriamiento = mejora): puede equivocarse con cambios compuestos; lo que manda es el texto original. Los cambios de objetos y runas no se cruzan con vuestro historial.</p>'
+    + body + empty + (champs ? moversPanel(P.sel) : '') + '</div></div>';
+}
 
 // Carga en segundo plano los últimos parches (para el historial de cambios de cada campeón) sin cambiar el parche seleccionado
 export async function ensurePatches(n, rerender) {

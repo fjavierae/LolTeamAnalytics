@@ -430,7 +430,7 @@ function showSearch(q) {
 
 // ---------- eventos ----------
 // todo lo que reacciona a un clic (lo usa también el teclado)
-const CLICKABLE = '[data-ms],[data-view],[data-go],[data-queue],[data-range],[data-min],[data-role],[data-pn],[data-act],[data-toggle],[data-pick],[data-set],[data-clear],[data-use],[data-dock],[data-ck],[data-dui],[data-stage],[data-plan],[data-prog],[data-dload],[data-ddel],[data-match],[data-ml],[data-duel],[data-section],[data-learn],[data-pt],[data-rc],[data-ce],[data-mcp],[data-lm],[data-lo],[data-ld],[data-mm],[data-mvt],[data-cp],[data-tm],[data-nt],[data-gs],[data-wi],[data-wr],[data-today],[data-fu],[data-dc]';
+const CLICKABLE = '[data-ms],[data-view],[data-go],[data-queue],[data-range],[data-min],[data-role],[data-pn],[data-pv],[data-pa],[data-act],[data-toggle],[data-pick],[data-set],[data-clear],[data-use],[data-dock],[data-ck],[data-dui],[data-stage],[data-plan],[data-prog],[data-dload],[data-ddel],[data-match],[data-ml],[data-duel],[data-section],[data-learn],[data-pt],[data-rc],[data-ce],[data-mcp],[data-lm],[data-lo],[data-ld],[data-mm],[data-mvt],[data-cp],[data-tm],[data-nt],[data-gs],[data-wi],[data-wr],[data-today],[data-fu],[data-dc]';
 keyboardSupport(CLICKABLE);
 watchDraw(); // pizarra sobre los vídeos y mapas de repaso
 // al elegir una pantalla en el desplegable, se cierra hasta que se mueve el ratón (si no, se quedaría tapando lo elegido)
@@ -462,6 +462,8 @@ document.addEventListener('click', async (e) => {
   else if (d.wi) { if (d.wi.startsWith('start:')) whatifOpen(d.wi.slice(6)); else whatifAction(d.wi); }
   else if (d.rc) { recAction(d.rc, () => render(true)); }
   else if (d.learn) { S.learn = { id: d.learn }; render(true); }
+  else if (d.pv) { selectPatch(d.pv, () => render(true)); }
+  else if (d.pa) { const el = document.getElementById(d.pa); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   else if (d.pt) { const [k, v] = d.pt.split(':'); if (k === 'retry') { S.pt.started = false; S.pt.error = ''; } else S.pt[k] = v; render(true); }
   else if (d.fu && d.fu.startsWith('play:')) { const m = $('#modal'); m.innerHTML = playerHtml(d.fu.slice(5)); m.classList.add('on'); pickCtx = {}; }
   else if (d.ms) { if (S.view === 'coach' && d.ms.startsWith('pick:')) S.view = 'mastery'; msAction(d.ms); render(true); }
