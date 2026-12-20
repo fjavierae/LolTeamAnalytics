@@ -172,7 +172,9 @@ async function loadTeam({ force } = {}) {
     }
     if (allKnown) { const seen = new Set(all); for (const id of cachedAll) if (!seen.has(id)) all.push(id); }
     all = all.slice(0, MAXH);
-    const solo = (await client.matchIds(p.puuid, { queue: 420, count: Math.min(100, cfg.individual) })) || [];
+    const nInd = Math.min(100, cfg.individual);
+    // Solo Q y también normales (reclutamiento 400 y a ciegas 430): sus estadísticas cuentan para los campeones
+    const solo = [...((await client.matchIds(p.puuid, { queue: 420, count: nInd })) || []), ...((await client.matchIds(p.puuid, { queue: 400, count: nInd })) || []), ...((await client.matchIds(p.puuid, { queue: 430, count: nInd })) || [])];
     lists.push({ all, solo });
     idCache[p.puuid] = { all, at: Date.now() };
   }

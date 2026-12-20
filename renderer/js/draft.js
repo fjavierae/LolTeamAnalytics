@@ -86,7 +86,7 @@ function slotRow(i, a, swapMap) {
         <div title="De 0 a 100: cómo juegas este campeón (KDA, farmeo, daño, visión, participación y muertes). No mira si ganas."><small>Tu nivel con él</small><b>${x.exec != null ? Math.round(x.exec) : '–'}</b></div>
         <div><small>Maestría</small><b>${x.mas ? Math.round(x.mas.points / 1000) + 'k' : '–'}</b></div>
       </div>
-      <div class="sl-split"><span>Solo Q: <b>${SP.solo.g ? pct(SP.solo.wr) + ' (' + SP.solo.g + ')' : '—'}</b></span><span>Premade: <b>${SP.prem.g ? pct(SP.prem.wr) + ' (' + SP.prem.g + ')' : '—'}</b></span>${!SP.prem.g ? '<em class="nw">Nuevo en premade</em>' : ''}</div>
+      <div class="sl-split"><span>Solo Q: <b>${SP.solo.g ? pct(SP.solo.wr) + ' (' + SP.solo.g + ')' : '—'}</b></span><span>Normales: <b>${SP.norm.g ? pct(SP.norm.wr) + ' (' + SP.norm.g + ')' : '—'}</b></span><span>Premade: <b>${SP.prem.g ? pct(SP.prem.wr) + ' (' + SP.prem.g + ')' : '—'}</b></span>${!SP.prem.g ? '<em class="nw">Nuevo en premade</em>' : ''}</div>
       <div class="sl-bar"><span>Win rate esperado</span>${bar(x.sm, { h: 6 })}<b style="color:${wrColor(x.sm)}">${pct(x.sm)}</b><em class="${x.delta >= 0 ? 'up' : 'dn'}">${sgn(x.delta)} vs su media</em></div>
       ${sw ? `<div class="alt">Mejor opción para ${esc(p.gameName)}: <button data-set="ours:${i}:${sw.to.id}">${cimg(sw.to.id, 'xs')}<b>${esc(champ(sw.to.id).name)}</b></button> ${pct(sw.to.wr)} en ${sw.to.g} partidas <em class="up">${sgn(sw.gain)}</em></div>` : ''}
     </div></div>`;

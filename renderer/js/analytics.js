@@ -94,12 +94,13 @@ export function compute() {
     for (const m of S.matches) {
       const x = m.members.find((y) => y.pi === pi);
       if (!x || (x.p.pos && x.p.pos !== prof.role) || !inRange(m)) continue;
-      const e = spl.get(x.p.championId) || { solo: [], prem: [] };
+      const e = spl.get(x.p.championId) || { solo: [], prem: [], norm: [] };
       if (m.queue === 420 && m.n === 1) e.solo.push({ m, p: x.p });
+      else if ([400, 430, 490].includes(m.queue) && m.n === 1) e.norm.push({ m, p: x.p });
       else if (m.n >= 2) e.prem.push({ m, p: x.p });
       spl.set(x.p.championId, e);
     }
-    const split = new Map([...spl].map(([id, e]) => [id, { solo: agg(e.solo), prem: agg(e.prem) }]));
+    const split = new Map([...spl].map(([id, e]) => [id, { solo: agg(e.solo), prem: agg(e.prem), norm: agg(e.norm) }]));
     const rad = radarOf(a, prof.role);
     const withMates = S.profiles.map((_, pj) => {
       if (pj === pi) return null;
@@ -467,14 +468,14 @@ export const suggestDraft = () => { const s = suggestDrafts([], 1)[0]; return s 
 // Estadísticas del campeón en Solo Q (individual) y en premade
 export function champSplit(pi, id) {
   const s = S.T.players[pi].split.get(id);
-  return s || { solo: agg([]), prem: agg([]) };
+  return s || { solo: agg([]), prem: agg([]), norm: agg([]) };
 }
 // Qué campeones están listos para llevar a premade y cuáles hay que trabajar
 export function splitInsights(pi) {
   const rows = [...S.T.players[pi].split.entries()].map(([id, s]) => ({ id, ...s }));
   const ready = rows.filter((r) => r.solo.g >= 4 && r.solo.wr >= 0.55 && r.prem.g <= 1).sort((a, b) => b.solo.wr - a.solo.wr).slice(0, 5);
   const gap = rows.filter((r) => r.solo.g >= 3 && r.prem.g >= 3 && r.solo.wr - r.prem.wr >= 0.15).sort((a, b) => (b.solo.wr - b.prem.wr) - (a.solo.wr - a.prem.wr)).slice(0, 4);
-  const work = rows.filter((r) => r.prem.g >= 3 && r.prem.wr <= 0.4 && r.solo.g < 3).sort((a, b) => b.prem.g - a.prem.g).slice(0, 4);
+  const work = rows.filter((r) => r.prem.g >= 3 && r.prem.wr <= 0.4 && r.solo.g + r.norm.g < 3).sort((a, b) => b.prem.g - a.prem.g).slice(0, 4);
   return { ready, gap, work };
 }
 

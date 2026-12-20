@@ -75,9 +75,9 @@ export function players() {
   ].map(([l, v, c]) => `<div class="tile"${tipAttr(l)}><small>${l}</small><b ${c ? `style="color:${c}"` : ''}>${a.g ? v : '–'}</b></div>`).join('');
 
   const cell = (a) => (a.g ? `<b style="color:${wrColor(a.wr)}">${pct(a.wr)}</b>${sampleBadge(a.w, a.g)}<small class="sub">${a.g} part. · ${f1(a.kda, 1)} KDA</small>` : '<span class="dim">—</span>');
-  const srows = [...pl.split.entries()].map(([id, s2]) => ({ id, ...s2, tot: s2.solo.g + s2.prem.g })).filter((r) => r.tot).sort((a, b) => b.tot - a.tot).slice(0, 10);
-  const rows = srows.map((r) => `<tr><td class="ch">${cimg(r.id, 'md')}<div><b>${esc(champ(r.id).name)}</b><small>${r.tot} partidas</small></div></td><td>${cell(r.solo)}</td><td>${cell(r.prem)}</td><td>${r.solo.g ? f1(r.solo.csm) : r.prem.g ? f1(r.prem.csm) : '–'}</td></tr>`).join('');
-  const pool = srows.length ? `<table class="tbl"><thead><tr><th>Campeón</th><th>Solo Q <small>(individual)</small></th><th>Premade</th><th>CS/m</th></tr></thead><tbody>${rows}</tbody></table>` : empty();
+  const srows = [...pl.split.entries()].map(([id, s2]) => ({ id, ...s2, tot: s2.solo.g + s2.prem.g + s2.norm.g })).filter((r) => r.tot).sort((a, b) => b.tot - a.tot).slice(0, 10);
+  const rows = srows.map((r) => `<tr><td class="ch">${cimg(r.id, 'md')}<div><b>${esc(champ(r.id).name)}</b><small>${r.tot} partidas</small></div></td><td>${cell(r.solo)}</td><td>${cell(r.norm)}</td><td>${cell(r.prem)}</td><td>${r.solo.g ? f1(r.solo.csm) : r.norm.g ? f1(r.norm.csm) : r.prem.g ? f1(r.prem.csm) : '–'}</td></tr>`).join('');
+  const pool = srows.length ? `<table class="tbl"><thead><tr><th>Campeón</th><th>Solo Q <small>(individual)</small></th><th>Normales <small>(individual)</small></th><th>Premade</th><th>CS/m</th></tr></thead><tbody>${rows}</tbody></table>` : empty();
 
   // perfil como barras de vida: la marca dorada es la referencia del rol
   const rad = `<div class="prof-bars">${RADAR_AXES.map((l, k) => { const v = Math.round(pl.rad[k]); return `<div class="pbr"><span>${l}</span><div class="hp ${v < 60 ? 'r' : ''}"><i style="width:${Math.min(100, v)}%"></i><em style="left:85%"></em></div><b>${v}</b></div>`; }).join('')}</div>
