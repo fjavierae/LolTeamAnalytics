@@ -16,6 +16,8 @@ import { goalText } from './matchgoals.js';
 import { lessonById } from './fundamentals.js';
 import { hero, level as band, card, cards, ring, arts } from './ui.js';
 import { stage } from './coachstage.js';
+import { metaPicks } from './coachview.js';
+import { cimg, champ } from './core.js';
 
 export const TABS = [['plan', 'Mi plan'], ['games', 'Mis partidas'], ['goals', 'Objetivos y rutina']];
 
@@ -143,9 +145,11 @@ function planTab(pi) {
   const now = band({ title: 'Lo que toca ahora', about: 'Un solo paso cada vez, el que más te mejora.', art: art(pi, 1), body: `${f ? stepper(stp) : ''}${f && f.step === 1 ? focusCard(pi, f, P.sk) : mainCard(pi)}` });
   const qs = band({ title: 'Misiones de la semana', about: 'Se miden solas con tus partidas y tu estudio.', art: art(pi, 2), count: P.quests.filter((q) => q.done).length, total: P.quests.length,
     body: cards(P.quests.map((q, i) => card({ dot: q.done ? '✓' : i + 1, title: esc(q.label), text: esc(q.hint || ''), tags: [[`${q.have}/${q.need}`, q.done ? 'ok' : ''], [`+${q.xp} XP`, 'gold']], cls: q.done ? 'ok' : q.have ? 'run' : '' }))) });
+  const mp = metaPicks(pi);
+  const meta = band({ title: 'El meta pro para tu puesto', about: 'Picks que se juegan en competición y que aún no dominas. Elige uno y trabájalo en Maestría.', art: art(pi, 3), body: mp === null ? '<div class="empty sm">Descargando el meta profesional…</div>' : mp.length ? cards(mp.map((x) => card({ dot: cimg(x.c.id, 'sm'), title: esc(champ(x.c.id).name), text: `${Math.round(x.c.presence * 100)} % de presencia pro · ${Math.round(x.c.wr * 100)} % WR${x.mas ? ` · ${x.mas.points.toLocaleString('es-ES')} pts de maestría` : ''}`, tags: [[x.g ? `${x.g} partidas` : 'No lo has jugado', x.g ? 'gold' : '']], attrs: `data-ms="pick:${x.c.id}"` }))) : '<div class="empty sm">Ya juegas casi todo el meta de tu línea.</div>' });
   const bd = band({ title: 'Insignias', about: 'Se ganan con constancia y con mejorar de verdad.', art: art(pi, 4), count: P.badges.filter((b) => b.ok).length, total: P.badges.length, body: badges(P) });
   const rv = band({ title: 'Para no olvidarlo', about: 'El repaso espaciado fija lo aprendido.', art: art(pi, 5), body: cardsPanel(pi, studied) });
-  return `<div class="td fu">${h}${now}${qs}${bd}${rv}</div>`;
+  return `<div class="td fu">${h}${now}${qs}${meta}${bd}${rv}</div>`;
 }
 
 function conceptBlock(pi, s, les) {

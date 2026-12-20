@@ -29,22 +29,32 @@ function wrap(x, s, px, py, font, color, max, lh) {
   return py;
 }
 
-// fondo común: la ilustración del campeón recortada para llenar la historia, oscurecida, con marco dorado
+// cada lámina tiene su color: el fondo cambia de una a otra en vez de repetir la misma ilustración oscurecida
+const THEMES = { gold: ['#c8aa6e', '#3a2d12'], teal: ['#0ac8b9', '#06303a'], red: ['#e84057', '#3a0f18'], violet: ['#a77bff', '#241040'], blue: ['#4aa3ff', '#0b2342'] };
+const THEME_OF = { portada: 'gold', numeros: 'teal', campeon: 'gold', podio: 'violet', partida: 'red', duo: 'blue', nemesis: 'red', ritmo: 'teal', estilo: 'violet', equipo: 'blue', resumen: 'gold' };
+let theme = THEMES.gold;
+// la ilustración ocupa la parte alta con un corte en diagonal; debajo, el color de la lámina y las cifras
 function frame(x, art, kicker, who, year, focus = 0.5) {
+  const [ac, dk] = theme;
   x.fillStyle = '#010a13'; x.fillRect(0, 0, W, H);
-  if (art) {
-    const s = Math.max(W / art.width, (H * 0.72) / art.height), w = art.width * s, h = art.height * s;
-    x.drawImage(art, (W - w) * focus, 0, w, h);
-  }
-  const g = x.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, 'rgba(1,10,19,.55)'); g.addColorStop(0.28, 'rgba(1,10,19,.25)'); g.addColorStop(0.5, 'rgba(1,10,19,.82)'); g.addColorStop(0.72, '#010a13'); g.addColorStop(1, '#010a13');
-  x.fillStyle = g; x.fillRect(0, 0, W, H);
-  x.strokeStyle = 'rgba(200,170,110,.55)'; x.lineWidth = 3; x.strokeRect(34, 34, W - 68, H - 68);
-  x.strokeStyle = 'rgba(200,170,110,.2)'; x.lineWidth = 1; x.strokeRect(48, 48, W - 96, H - 96);
-  text(x, kicker.toUpperCase(), W / 2, 150, body(30, 700), TEAL, { spacing: 8 });
-  if (who) text(x, who, W / 2, 205, disp(36, 700), CREAM);
-  text(x, `PREMADE ANALYTICS · WRAPPED ${year}`, W / 2, H - 108, body(22, 700), GOLD, { spacing: 5 });
-  text(x, 'No avalado por Riot Games', W / 2, H - 74, body(17), 'rgba(168,176,192,.7)');
+  const bg = x.createLinearGradient(0, 700, W, H);
+  bg.addColorStop(0, dk); bg.addColorStop(0.6, '#050f1c'); bg.addColorStop(1, '#010a13');
+  x.fillStyle = bg; x.fillRect(0, 0, W, H);
+  x.save(); x.beginPath(); x.moveTo(0, 0); x.lineTo(W, 0); x.lineTo(W, 780); x.lineTo(0, 900); x.closePath(); x.clip();
+  if (art) { const s = Math.max(W / art.width, 1000 / art.height), w = art.width * s, h = art.height * s; x.drawImage(art, (W - w) * focus, 0, w, h); }
+  const sh = x.createLinearGradient(0, 0, 0, 1000);
+  sh.addColorStop(0, 'rgba(1,10,19,.55)'); sh.addColorStop(0.2, 'rgba(1,10,19,0)'); sh.addColorStop(0.62, 'rgba(1,10,19,.15)'); sh.addColorStop(1, dk);
+  x.fillStyle = sh; x.fillRect(0, 0, W, 1000);
+  x.restore();
+  x.strokeStyle = ac; x.lineWidth = 10; x.beginPath(); x.moveTo(0, 900); x.lineTo(W, 780); x.stroke();
+  x.fillStyle = ac; x.fillRect(0, 0, 18, H);
+  // cabecera
+  x.fillStyle = 'rgba(1,10,19,.72)'; x.fillRect(60, 96, W - 120, who ? 150 : 90);
+  x.fillStyle = ac; x.fillRect(60, 96, 8, who ? 150 : 90);
+  text(x, kicker.toUpperCase(), 96, 156, body(34, 800), ac, { align: 'left', spacing: 6, max: W - 200 });
+  if (who) text(x, who, 96, 214, disp(44, 700), CREAM, { align: 'left', max: W - 200 });
+  text(x, 'PREMADE ANALYTICS · WRAPPED ' + year, W / 2, H - 100, body(24, 800), ac, { spacing: 5 });
+  text(x, 'No avalado por Riot Games', W / 2, H - 64, body(18), 'rgba(168,176,192,.7)');
 }
 function rule(x, y, half = 200) {
   const g = x.createLinearGradient(W / 2 - half, 0, W / 2 + half, 0);
@@ -61,8 +71,8 @@ function icon(x, img, px, py, size) {
 function triple(x, items, y) {
   items.forEach(([v, l, color], i) => {
     const px = W / 2 + (i - 1) * 310;
-    text(x, v, px, y, disp(70), color || CREAM, { max: 290 });
-    text(x, l.toUpperCase(), px, y + 44, body(22, 700), MUT, { spacing: 3, max: 290 });
+    text(x, v, px, y, disp(96, 900), color || CREAM, { max: 300 });
+    text(x, l.toUpperCase(), px, y + 50, body(26, 700), MUT, { spacing: 3, max: 300 });
   });
 }
 
@@ -71,7 +81,7 @@ export function slides(ctx) {
   const { w, name, champName: cn, team } = ctx;
   const main = w.champs[0].key;
   const list = [];
-  const add = (id, label, arts, draw) => list.push({ id, label, arts, draw });
+  const add = (id, label, arts, draw) => list.push({ id, label, arts, draw: (x, A) => { theme = THEMES[THEME_OF[id]] || THEMES.gold; return draw(x, A); } });
 
   add('portada', 'Portada', [['splash', main]], (x, A) => {
     frame(x, A.splash(main), 'Tu año en la Grieta', '', w.year);
@@ -83,8 +93,9 @@ export function slides(ctx) {
     text(x, `del ${day(w.from)} al ${day(w.to)}`, W / 2, 1495, body(28), MUT);
   });
 
-  add('numeros', 'Tus números', [['splash', main]], (x, A) => {
-    frame(x, A.splash(main), 'Le has dedicado', name, w.year, 0.7);
+  const m1 = (w.champs[1] || w.champs[0]).key, m2 = (w.champs[2] || w.champs[0]).key, m3 = (w.champs[3] || w.champs[0]).key;
+  add('numeros', 'Tus números', [['splash', m1]], (x, A) => {
+    frame(x, A.splash(m1), 'Le has dedicado', name, w.year, 0.7);
     text(x, num(w.hours), W / 2, 900, disp(300, 900), GOLD);
     text(x, 'HORAS', W / 2, 990, disp(70), CREAM, { spacing: 22 });
     text(x, w.hours >= 36 ? `Son ${num(w.hours / 24)} días enteros sin salir de la Grieta.` : `Eso son ${num(w.hours * 60)} minutos en la Grieta.`, W / 2, 1060, body(32), MUT);
@@ -134,8 +145,8 @@ export function slides(ctx) {
 
   if (w.duos.length) {
     const d = w.duos[0];
-    add('duo', 'Tu dúo', [['splash', main]], (x, A) => {
-      frame(x, A.splash(main), 'Tu media naranja', name, w.year, 0.2);
+    add('duo', 'Tu dúo', [['splash', m1]], (x, A) => {
+      frame(x, A.splash(m1), 'Tu media naranja', name, w.year, 0.2);
       text(x, d.name, W / 2, 930, disp(100, 900), GOLD);
       text(x, `${num(d.g)} partidas juntos`, W / 2, 1020, body(42, 600), CREAM);
       text(x, `${pc(d.w / d.g)} de victorias`, W / 2, 1080, body(36), d.w * 2 >= d.g ? TEAL : RED);
@@ -167,8 +178,8 @@ export function slides(ctx) {
     });
   }
 
-  add('ritmo', 'Tu ritmo', [['splash', main]], (x, A) => {
-    frame(x, A.splash(main), 'Tu ritmo', name, w.year, 0.5);
+  add('ritmo', 'Tu ritmo', [['splash', m2]], (x, A) => {
+    frame(x, A.splash(m2), 'Tu ritmo', name, w.year, 0.5);
     text(x, `Tu mes fue ${MONTHS[w.topMonth]}`, W / 2, 640, disp(60), CREAM);
     const max = Math.max(...w.months), bw = 62, x0 = (W - 12 * bw - 11 * 14) / 2;
     w.months.forEach((v, i) => {
@@ -182,28 +193,28 @@ export function slides(ctx) {
     text(x, `${num(w.cs)} súbditos farmeados · ${num(w.wards)} wards puestas`, W / 2, 1640, body(30), MUT);
   });
 
-  add('estilo', 'Tu estilo', [['splash', main]], (x, A) => {
-    frame(x, A.splash(main), `En ${w.year} fuiste`, name, w.year, 0.6);
+  add('estilo', 'Tu estilo', [['splash', m3]], (x, A) => {
+    frame(x, A.splash(m3), `En ${w.year} fuiste`, name, w.year, 0.6);
     text(x, w.style.name.toUpperCase(), W / 2, 1000, disp(104, 900), GOLD);
     wrap(x, w.style.text, W / 2, 1090, body(40), CREAM, 820, 56);
     if (A.coach) { const s = 560 / A.coach.height, cw = A.coach.width * s; x.drawImage(A.coach, (W - cw) / 2, 1200, cw, 560); }
   });
 
   if (team) {
-    add('equipo', 'Vuestro equipo', [['splash', main]], (x, A) => {
-      frame(x, A.splash(main), 'Y juntos', 'El grupo', w.year, 0.8);
-      text(x, num(team.g), W / 2, 760, disp(220, 900), GOLD);
-      text(x, 'PARTIDAS EN GRUPO', W / 2, 840, disp(48), CREAM, { spacing: 10 });
-      triple(x, [[num(team.hours), 'horas'], [pc(team.w / team.g), 'winrate', team.w * 2 >= team.g ? TEAL : RED], [num(team.kills), 'kills vuestras', TEAL]], 1020);
-      rule(x, 1130, 380);
+    add('equipo', 'Vuestro equipo', [['splash', m2]], (x, A) => {
+      frame(x, A.splash(m2), 'Y juntos', 'El grupo', w.year, 0.8);
+      text(x, num(team.g), W / 2, 880, disp(220, 900), GOLD);
+      text(x, 'PARTIDAS EN GRUPO', W / 2, 965, disp(48), CREAM, { spacing: 10 });
+      triple(x, [[num(team.hours), 'horas'], [pc(team.w / team.g), 'winrate', team.w * 2 >= team.g ? TEAL : RED], [num(team.kills), 'kills vuestras', TEAL]], 1110);
+      rule(x, 1185, 380);
       const duo = (title, d, y) => {
         if (!d) return;
         text(x, title, W / 2, y, body(28, 700), TEAL, { spacing: 5 });
         text(x, d.names.join('  +  '), W / 2, y + 80, disp(52), CREAM);
         text(x, `${d.g} partidas · ${pc(d.w / d.g)} de victorias`, W / 2, y + 130, body(30), MUT);
       };
-      duo('LA PAREJA INSEPARABLE', team.topDuo, 1220);
-      duo('LA PAREJA QUE MÁS GANA', team.bestDuo, 1430);
+      duo('LA PAREJA INSEPARABLE', team.topDuo, 1260);
+      duo('LA PAREJA QUE MÁS GANA', team.bestDuo, 1460);
       if (team.five) text(x, `Los cinco a la vez: ${team.five} partidas, ${team.fiveW} ganadas.`, W / 2, 1680, body(32, 600), GOLD);
     });
   }

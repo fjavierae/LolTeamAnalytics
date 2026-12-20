@@ -68,7 +68,7 @@ const SECTIONS = [
   { id: 'home', label: 'Inicio', icon: 'star', tabs: [['today', 'Hoy']] },
   { id: 'play', label: 'Draft', icon: 'swords', tabs: [['draft', 'Draft en vivo'], ['duel', 'Duelo contra IA'], ['comps', 'Composiciones']] },
   { id: 'train', label: 'Entrenar', icon: 'target', tabs: [['mastery', 'Maestría'], ['coach', 'Coach'], ['basics', 'Fundamentos'], ['decide', '¿Qué harías?'], ['learn', 'Guía de comps'], ['loldle', 'LoLdle']] },
-  { id: 'games', label: 'Partidas', icon: 'clock', tabs: [['matches', 'Historial'], ['rec', 'Grabaciones'], ['notes', 'Cuaderno']] },
+  { id: 'games', label: 'Partidas', icon: 'clock', tabs: [['matches', 'Historial'], ['rec', 'Grabaciones']] },
   { id: 'squad', label: 'Equipo', icon: 'users', tabs: [['overview', 'Resumen'], ['players', 'Jugadores'], ['progress', 'Progreso'], ['synergy', 'Sinergias'], ['group', 'Noches y LP'], ['macro', 'Macro'], ['analysis', 'Análisis'], ['wrapped', `Wrapped ${wrapYear()}`]] },
   { id: 'bible', label: 'Campeones', icon: 'skull', tabs: [['champions', 'Tus campeones'], ['team', 'Tier list'], ['encyc', 'Enciclopedia'], ['meta', 'Meta pro'], ['patches', 'Parches']] },
   { id: 'maps', label: 'Mapa', icon: 'map', tabs: [['board', 'Mapa']] },
@@ -464,7 +464,7 @@ document.addEventListener('click', async (e) => {
   else if (d.learn) { S.learn = { id: d.learn }; render(true); }
   else if (d.pt) { const [k, v] = d.pt.split(':'); if (k === 'retry') { S.pt.started = false; S.pt.error = ''; } else S.pt[k] = v; render(true); }
   else if (d.fu && d.fu.startsWith('play:')) { const m = $('#modal'); m.innerHTML = playerHtml(d.fu.slice(5)); m.classList.add('on'); pickCtx = {}; }
-  else if (d.ms) { msAction(d.ms); render(true); }
+  else if (d.ms) { if (S.view === 'coach' && d.ms.startsWith('pick:')) S.view = 'mastery'; msAction(d.ms); render(true); }
   else if (d.fu) { fundAction(d.fu); touch(S.me); const here = S.view === 'basics' && /^(done|v|copy|ans|retry)/.test(d.fu); S.view = 'basics'; render(here); }
   else if (d.dc) { decideAction(d.dc); render(d.dc !== 'next'); }
   else if (d.today) { todayAction(d.today); touch(S.me); const home = S.view === 'coach' ? 'coach' : 'today', here = S.view === home && !/^(open|back|start|again|rev|next)/.test(d.today); S.view = home; render(here); }

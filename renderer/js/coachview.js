@@ -78,6 +78,14 @@ export function coachTeam() {
 }
 
 // ================= META =================
+// Coach: del meta profesional, qué picks de tu puesto aún no manejas (por maestría y presencia pro)
+export function metaPicks(pi, n = 4) {
+  const M = S.M; if (!M || pi == null || !S.profiles[pi]) return null;
+  const role = S.profiles[pi].role;
+  return (M.byRole[role] || []).filter((c) => c.presence >= 0.12 && playsRole(c.id, role)).map((c) => { const sp = champSplit(pi, c.id); return { c, g: sp.solo.g + sp.prem.g, mas: (S.profiles[pi].mastery || []).find((m) => m.championId === c.id) }; })
+    .filter((x) => x.g < 3).sort((a, b) => (b.mas?.points || 0) - (a.mas?.points || 0) || b.c.presence - a.c.presence).slice(0, n);
+}
+
 export function meta() {
   const M = S.M;
   if (!M) {
@@ -113,13 +121,6 @@ export function meta() {
     return `<div class="mcol"><h4>${roleGlyph(r)} ${ROLE_NAME[r]} <small>${esc(pname(playerAt(i)))}</small></h4>${rows}</div>`;
   }).join('');
 
-  const train = ROLES.map((r, ri) => {
-    const i = playerAt(ri);
-    const pick = (M.byRole[r] || []).filter((c) => c.presence >= 0.12 && playsRole(c.id, S.profiles[i].role)).map((c) => ({ c, g: champSplit(i, c.id).solo.g + champSplit(i, c.id).prem.g, mas: (S.profiles[i].mastery || []).find((m) => m.championId === c.id) }))
-      .filter((x) => x.g < 3).sort((a, b) => (b.mas?.points || 0) - (a.mas?.points || 0) || b.c.presence - a.c.presence).slice(0, 2);
-    return pick.length ? `<div class="tr-row"><div class="tr-p">${pimg(i, 'sm')}<b>${esc(pname(i))}</b><small>${ROLE_NAME[r]}</small></div><div class="tr-c">${pick.map((x) => `<div class="tr-i">${cimg(x.c.id, 'md')}<div><b>${esc(champ(x.c.id).name)}</b><small>${pct(x.c.presence)} presencia pro · ${pct(x.c.wr)} WR${x.mas ? ` · ${Math.round(x.mas.points / 1000)}k maestría` : ' · sin maestría'}</small></div></div>`).join('')}</div></div>` : '';
-  }).join('') || '<div class="empty">Ya jugáis casi todo el meta de vuestras líneas.</div>';
-
   const duo = (list, la, lb) => list.length ? list.slice(0, 5).map((p) => `<div class="hrow big">${cimg(p.a, 'sm')}<span class="plus">+</span>${cimg(p.b, 'sm')}<span class="grow">${esc(champ(p.a).name)} + ${esc(champ(p.b).name)}</span><b style="color:${wrColor(p.wr)}">${pct(p.wr)}</b><em>${p.g}</em></div>`).join('') : '<div class="empty sm">Sin datos</div>';
   const bans = M.topBans.map((b) => `<span class="chip">${cimg(b.id, 'xs')}${esc(champ(b.id).name)} <em>${pct(b.rate)}</em></span>`).join('');
   const lg = Object.entries(M.leagues).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, n]) => `${esc(k)} (${n})`).join(' · ');
@@ -127,7 +128,6 @@ export function meta() {
   return `<div class="cstrip">Meta profesional: <b>${M.games}</b> partidas · parche dominante ${esc(M.patch || '–')} · ${esc(lg)}${M.stale ? ' · <em>datos en caché</em>' : ''}</div>
     ${panel('Arquetipos de composición', 'Qué se juega en competición, cómo os va a vosotros y cómo contestarlo', `<div class="archs">${arch}</div>`)}
     ${panel('Meta por línea y vuestra experiencia', 'Campeones con más presencia (picks + bans) en competición', `<div class="mcols">${roleBlocks}</div>`)}
-    <div class="grid g-ov">${panel('Qué deberíais entrenar', 'Picks del meta que ningún jugador domina todavía (prioriza su maestría)', `<div class="trs">${train}</div>`)}
-    <div class="stack">${panel('Duos de línea baja (pro)', 'ADC + Support con más partidas', duo(M.bot))}${panel('Jungla + Mid (pro)', 'Dúos más repetidos', duo(M.mj))}${panel('Más baneados', 'Bans más frecuentes', `<div class="chips">${bans}</div>`)}</div></div>
+    <div class="grid g-ov">${panel('Duos de línea baja (pro)', 'ADC + Support con más partidas', duo(M.bot))}${panel('Jungla + Mid (pro)', 'Dúos más repetidos', duo(M.mj))}${panel('Más baneados', 'Bans más frecuentes', `<div class="chips">${bans}</div>`)}</div>
     <p class="hint">Fuente: Leaguepedia (partidas de LEC, LCK, LPL, LCS/LTA, MSI y Worlds de los últimos 60 días). El meta profesional no es idéntico al de solo Q: usadlo como guía de composiciones y priorización, no como lista de picks obligatorios.</p>`;
 }
