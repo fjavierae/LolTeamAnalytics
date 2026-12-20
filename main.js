@@ -619,7 +619,12 @@ ipcMain.handle('lcu:action', async (_e, req) => { const c = loadConfig(); if (!c
 // las pruebas por capturas también piden el candado: si la app está abierta no arrancan (compartirían datos y podrían grabar la partida)
 const GOT_LOCK = process.env.LTA_REC || app.requestSingleInstanceLock();
 if (!GOT_LOCK) app.quit();
-else app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } });
+else app.on('second-instance', () => {
+  // abrir la app otra vez mientras la ventana se está cerrando dejaba un objeto destruido y salía «Object has been destroyed»
+  if (!win || win.isDestroyed()) { if (app.isReady()) createWindow(); return; }
+  if (win.isMinimized()) win.restore();
+  win.show(); win.focus();
+});
 app.whenReady().then(() => {
   if (!GOT_LOCK) return;
   createWindow();
