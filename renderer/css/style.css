@@ -3943,3 +3943,17 @@ body:has(#view .cx) #dock .dk-img { width: 36px; height: 36px; }
 #view .gp-card { background: none; border: 0; border-bottom: 1px solid rgba(200,170,110,.2); padding: 12px 0; display: grid; grid-template-columns: 110px minmax(0,1fr); column-gap: 18px; align-items: center; }
 #view .gp-card .gp-ch { grid-row: 1 / span 2; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; margin: 0; }
 #view .gp-card .gp-ch img { width: 58px; height: 58px; border-radius: 50%; border: 2px solid var(--gold3); } #view .gp-card > .hrow { grid-column: 2; }
+
+/* ===== Grabaciones: barra corta arriba, ajustes plegados abajo ===== */
+.rc-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; padding: 4px 0 14px; border-bottom: 1px solid rgba(200,170,110,.22); margin-bottom: 16px; } .rc-bar .rc-sp { flex: 1; } .rc-bar small { color: var(--mut); }
+.rc-cfg { margin-top: 26px; border-top: 1px solid rgba(200,170,110,.22); } .rc-cfg > summary { cursor: pointer; padding: 16px 0; display: flex; gap: 18px; align-items: baseline; flex-wrap: wrap; }
+.rc-cfg > summary b { font: 700 17px var(--disp); letter-spacing: .08em; text-transform: uppercase; color: var(--gold2); } .rc-cfg > summary span { color: var(--mut); font-size: 13px; }
+
+/* ===== Elegir estilo de equipo: seis columnas con campeón ===== */
+.lp-mc { width: min(1360px, 98%); }
+.lp-mc .pl-chs { display: flex; gap: 3px; height: min(520px, 58vh); }
+.lp-mc .pl-ch { flex: 1; min-width: 0; justify-content: flex-end; position: relative; overflow: hidden; padding: 16px 12px; border: 0; border-bottom: 3px solid var(--gold3); background: linear-gradient(0deg, rgba(3,9,18,.98) 30%, rgba(3,9,18,.7) 52%, transparent 75%), var(--a) center top / cover; transition: flex .3s, filter .3s; filter: saturate(.75); }
+.lp-mc .pl-ch:hover, .lp-mc .pl-ch:focus-visible { flex: 1.7; filter: saturate(1.15); transform: none; box-shadow: none; border-color: var(--gold); }
+.lp-mc .pl-ch p { font-size: 12px; }
+@media (max-width: 1100px) { .lp-mc .pl-chs { display: grid; grid-template-columns: repeat(3, 1fr); height: auto; } .lp-mc .pl-ch { min-height: 300px; } }
+#dock .dk-img, .inf-say img { object-view-box: inset(5% 14% 49% 20%); object-position: center; }

@@ -96,6 +96,13 @@ function chip() {
   const m = { off: ['mute', 'Desactivada'], waiting: ['ok', 'Esperando una partida'], recording: ['bad', st && st.test ? 'Grabando la prueba…' : 'Grabando · ' + mmss(Math.round((Date.now() - st.since) / 1000))], error: ['warn', (st && st.message) || 'Error'], skipped: ['warn', 'Esta partida no se graba'] }[ph] || ['mute', ph];
   return `<span id="rc-chip" class="chip2 ${m[0]}">● ${esc(m[1])}</span>`;
 }
+// lo único que hace falta a mano: activar, el estado y la carpeta
+function recBar() {
+  const st = S.rc.status, c = st && st.cfg;
+  if (!c) return '';
+  return `<div class="rc-bar"><label class="bd-ck"><input type="checkbox" data-rc="toggle" ${c.enabled ? 'checked' : ''}> Grabar mis partidas automáticamente</label>${chip()}<span class="rc-sp"></span><small>${st.count} grabaciones · ${GB(st.bytes)}</small><button class="btn" data-rc="open">Abrir carpeta</button></div>${S.rc.msg ? `<p class="hint"><b>${esc(S.rc.msg)}</b></p>` : ''}${st.over > 0 ? `<p class="hint"><b>Pasas el límite en ${GB(st.over)}:</b> lo que sobra está marcado «conservar» o tiene notas, y eso no se borra solo.</p>` : ''}`;
+}
+
 function settingsPanel() {
   const st = S.rc.status, c = st && st.cfg;
   if (!c) return panel('Grabación automática', '', '<div class="empty">Cargando…</div>');
@@ -103,7 +110,7 @@ function settingsPanel() {
   const per = (c.mbps * 0.125 + (c.audio === 'off' ? 0 : 0.016)) * 35 * 60 / 1000, est = per.toFixed(1); // MB/s × segundos de una partida media
   const caps = [0, 5, 10, 20, 30, 50, 100], capOpts = (caps.includes(c.maxGb) ? caps : [...caps, c.maxGb].sort((a, b) => a - b)).map((g) => [g, g ? g + ' GB' : 'Sin límite']);
   const fit = c.maxGb ? Math.floor(c.maxGb / per) : 0;
-  return panel('Grabación automática', chip(), `<label class="bd-ck"><input type="checkbox" data-rc="toggle" ${c.enabled ? 'checked' : ''}> Grabar mis partidas automáticamente (detecta el inicio y el final solas)</label>
+  return `<details class="rc-cfg" ${S.rc.cfgOpen ? 'open' : ''}><summary><b>Grabación automática · ajustes</b><span>${c.height}p · ${c.fps} fps · ${c.mbps} Mb/s · ≈ ${est} GB por partida</span></summary>
     <div class="rc-grid">
       <label class="fld"><span>Calidad</span>${sel('recHeight', [[720, '720p'], [1080, '1080p'], [1440, '1440p']], c.height)}</label>
       <label class="fld"><span>Fotogramas</span>${sel('recFps', [[30, '30 fps'], [60, '60 fps']], c.fps)}</label>
@@ -116,12 +123,11 @@ function settingsPanel() {
       <label class="fld"><span>Espacio máximo de la carpeta</span>${sel('recMaxGb', capOpts, c.maxGb)}</label>
     </div>
     <p class="hint">≈ ${est} GB por partida de 35 min${fit ? ` (con tu límite caben unas ${fit})` : ''} · ${st.count} grabaciones, ${GB(st.bytes)} en total. Al pasar el límite de días o de espacio se borran primero las más antiguas; nunca la última grabada, ni lo que tenga notas o esté marcado como «conservar». Para que pesen menos, baja el bitrate o la calidad.</p>
-    ${st.over > 0 ? `<p class="hint"><b>Pasas el límite en ${GB(st.over)}:</b> lo que sobra está marcado «conservar» o tiene notas, y eso no se borra solo.</p>` : ''}
     <p class="hint"><b>Carpeta:</b> ${esc(c.dir)}</p>
     <div class="btns"><button class="btn" data-rc="open">Abrir carpeta</button><button class="btn" data-rc="pick">Cambiar carpeta</button><button class="btn" data-rc="test">Probar captura (6 s)</button><button class="btn" data-rc="mictest">Probar micrófono</button></div>
     <div id="micmeter" class="micm" style="display:none"><div class="micm-b"><i></i></div><small></small></div>
-    ${S.rc.msg ? `<p class="hint"><b>${esc(S.rc.msg)}</b></p>` : ''}
-    <p class="hint">Se guarda solo en tu equipo. «Del ordenador» graba todo lo que suena en él: el juego y lo que oyes de tus amigos en la call (Discord, etc.), pero no tu voz; para eso elige «+ mi micrófono». Avisa a quienes estén en la call de que grabas el audio. La partida se detecta y sus eventos se leen con la Live Client Data API oficial de Riot; mientras juegas no se muestra nada. De los demás jugadores solo se guardan los campeones. Si el vídeo sale negro, cambia «Qué se graba» a «Pantalla completa».</p>`);
+    
+    <p class="hint">Se guarda solo en tu equipo. «Del ordenador» graba todo lo que suena en él: el juego y lo que oyes de tus amigos en la call (Discord, etc.), pero no tu voz; para eso elige «+ mi micrófono». Avisa a quienes estén en la call de que grabas el audio. La partida se detecta y sus eventos se leen con la Live Client Data API oficial de Riot; mientras juegas no se muestra nada. De los demás jugadores solo se guardan los campeones. Si el vídeo sale negro, cambia «Qué se graba» a «Pantalla completa».</p></details>`;
 }
 
 const TYPE = { kill: ['⚔', 'Kill'], firstblood: ['✦', 'Primera sangre'], multikill: ['★', 'Multikill'], ace: ['✪', 'Ace'], dragon: ['D', 'Dragón'], herald: ['H', 'Heraldo'], baron: ['B', 'Barón'], grubs: ['L', 'Larvas'], atakhan: ['A', 'Atakhan'], turret: ['T', 'Torre'], inhib: ['I', 'Inhibidor'], end: ['⚑', 'Fin'], analysis: ['⚠', 'Análisis'], note: ['✎', 'Nota'] };
@@ -171,7 +177,7 @@ function detail(r) {
 
 function list() {
   const L = S.rc.list;
-  if (!L.length) return panel('Grabaciones', '', `<div class="empty">Aún no hay grabaciones. Activa la grabación automática arriba y juega una partida, o usa «Probar captura» para comprobar que funciona.</div>`);
+  if (!L.length) return panel('Grabaciones', '', `<div class="empty">Aún no hay grabaciones. Activa «Grabar mis partidas» y juega una partida, o usa «Probar captura» (en los ajustes de abajo) para comprobar que funciona.</div>`);
   return panel('Grabaciones', `${L.length}`, `<div class="rv-list">${L.map((r) => {
     const mt = r.matchId && S.matches.find((x) => x.id === r.matchId), nm = r.markers.filter((m) => m.type === 'kill' && m.rel === 'death').length, nk = r.markers.filter((m) => m.type === 'kill' && m.rel === 'kill').length;
     return `<div class="rv-card" data-rc="sel:${r.id}"><div class="rv-th">${champByName(r.champion) ? `<img class="cimg md" src="https://ddragon.leagueoflegends.com/cdn/${S.ver}/img/champion/${champByName(r.champion).id}.png" alt="">` : ''}</div>
@@ -195,11 +201,13 @@ export function watchBtn(matchId, t, label = '▶ Ver en el vídeo') {
 }
 export function recView() {
   const r = S.rc.sel && S.rc.list.find((x) => x.id === S.rc.sel);
-  return `${settingsPanel()}${r ? detail(r) : list()}`;
+  return `${recBar()}${r ? detail(r) : list()}${settingsPanel()}`;
 }
 
 // después de pintar: sincroniza la cabeza lectora y arregla la duración de los WebM de MediaRecorder
 export function initRecView() {
+  const cfg = document.querySelector('.rc-cfg');
+  if (cfg) cfg.addEventListener('toggle', () => { S.rc.cfgOpen = cfg.open; });
   const R = S.rc, v = document.getElementById('rv'), ph = document.getElementById('rvph');
   if (!v) return;
   const r = S.rc.list.find((x) => x.id === S.rc.sel), dur = Math.max(10, (r && r.durationSec) || 0);

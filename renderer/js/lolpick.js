@@ -2,7 +2,7 @@
 // Todo lo demás (sugerencias, por qué, detalles, análisis del coach) está en botones junto a cada jugador y en paneles laterales.
 // Los campeones se colorean por comodidad (tu tier list y tus partidas) y por cómo van contra la composición rival.
 import { playsRole } from './roomfit.js';
-import { S, ROLES, ROLE_NAME, esc, champ, cimg, roleGlyph, roleOrder } from './core.js';
+import { S, ROLES, ROLE_NAME, esc, champ, cimg, roleGlyph, roleOrder, splash } from './core.js';
 import { roleOf, inParty, analyzeDraft } from './analytics.js';
 import { banSuggest } from './comp.js';
 import { advise } from './advisor.js';
@@ -246,12 +246,13 @@ export function lolBoard(extraBanner, bodies, rerender = () => {}) {
 }
 
 // ---------- elegir al principio el equipo que se quiere jugar (solo cuando sois 5) ----------
+const PLAN_FACE = { engage: 89, poke: 101, protect: 117, pick: 412, dive: 164, split: 114 };
 export function planChooser() {
   const d = S.draft, five = S.party && S.party.length === 5;
   if (!five || d.planChosen || d.ours.some(Boolean) || d.theirs.some(Boolean)) return '';
   const cards = PLAN_KEYS.map((k) => {
     const L = LESSONS.find((l) => l.id === k), win = (L && L.strong ? L.strong[0] : ''), weak = (L && L.weak ? L.weak[0] : '');
-    return `<button class="pl-ch" data-dui="plan0:${k}"><div class="pl-h"><span class="pl-i">${planIcon(k)}</span><b>${esc(planName(k))}</b></div><p>${esc(L ? L.idea : '')}</p><small class="up">Fuerte: ${esc(win)}</small><small class="dn">Débil: ${esc(weak)}</small></button>`;
+    return `<button class="pl-ch" data-dui="plan0:${k}" style="--a:url('${splash(PLAN_FACE[k], 'loading')}')"><div class="pl-h"><span class="pl-i">${planIcon(k)}</span><b>${esc(planName(k))}</b></div><p>${esc(L ? L.idea : '')}</p><small class="up">Fuerte: ${esc(win)}</small><small class="dn">Débil: ${esc(weak)}</small></button>`;
   }).join('');
   return `<div class="lp-modal"><div class="lp-mc"><header><small>Antes de empezar</small><h3>¿Qué equipo queréis jugar?</h3><p>Los bans y los picks que os proponga el coach se orientarán a este estilo. Luego os avisará si el rival juega algo contra lo que convenga adaptarse.</p></header>
     <div class="pl-chs">${cards}</div><div class="btns"><button class="btn" data-dui="plan0:auto">Decidir sobre la marcha (automático)</button></div></div></div>`;
