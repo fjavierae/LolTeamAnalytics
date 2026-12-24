@@ -116,10 +116,28 @@ export function reportCard(md) {
   }).join('');
 }
 
+function weekVisual() {
+  const now = Date.now(), ms = S.matches.filter((m) => m.start >= now - 7 * DAY);
+  const team = ms.filter((m) => m.n >= 2).sort((a, b) => a.start - b.start), w = team.filter((m) => m.win).length;
+  const bad = S.C && S.C.diagnosis ? S.C.diagnosis.find((d) => d.kind === 'bad') : null;
+  const rows = S.profiles.map((p, pi) => {
+    const r = calc('wr', ms, pi);
+    if (!r.n) return '';
+    const k = calc('kda', ms, pi), c = calc('csm', ms, pi);
+    return `<div class="wk-pl">${pimg(pi, 'md')}<div class="wk-n"><b>${esc(p.gameName)}</b><small>${ROLE_NAME[p.role]} · ${r.n} ${r.n === 1 ? 'partida' : 'partidas'}</small></div>
+      <div class="wk-bar"><i style="width:${Math.round(r.v * 100)}%;background:${r.v >= 0.5 ? 'var(--win)' : 'var(--loss)'}"></i></div>
+      <div class="wk-v"><b style="color:${r.v >= 0.5 ? 'var(--win)' : 'var(--loss)'}">${Math.round(r.v * 100)}%</b><small>victorias</small></div>
+      <div class="wk-v"><b>${f1(k.v, 2)}</b><small>KDA</small></div><div class="wk-v"><b>${f1(c.v)}</b><small>CS/min</small></div></div>`;
+  }).join('');
+  if (!team.length && !rows) return '<p class="wk-none">No habéis jugado en los últimos 7 días.</p>';
+  return `<div class="wk"><div class="wk-sum"><b>${team.length ? Math.round((w / team.length) * 100) + '%' : '–'}</b><span>${w} victorias y ${team.length - w} derrotas en premade</span>
+    <div class="wk-dots">${team.map((m) => `<i class="${m.win ? 'w' : 'l'}" data-match="${m.id}" title="${m.win ? 'Victoria' : 'Derrota'} · ${new Date(m.start).toLocaleDateString('es-ES')}"></i>`).join('')}</div></div>
+    <div>${rows}${bad ? `<p class="wk-todo"><b>A trabajar</b> ${bad.title}</p>` : ''}</div></div>`;
+}
+
 export function progressView() {
   if (!S.T || !S.T.games.length) return '<div class="empty big">No hay partidas con este filtro.</div>';
-  const rep = weeklyReport();
-  return `${panel('Esta semana', 'Resumen listo para compartir en Discord', `<div class="report">${reportCard(rep)}</div><div class="btns" style="margin-top:10px"><button class="btn primary" data-act="copy-report">Copiar informe</button></div>`)}
+  return `${panel('Esta semana', 'Resumen listo para compartir en Discord', `${weekVisual()}<div class="btns" style="margin-top:10px"><button class="btn primary" data-act="copy-report">Copiar informe</button></div>`)}
     ${panel('Ahora vs hace 30 días', 'Comparativa por jugador', compare())}
     ${panel('Evolución semanal', 'Cómo cambian tus números semana a semana', evolution())}
     ${panel('Parches y lados', 'Rendimiento del equipo por parche y por lado del mapa', patches())}

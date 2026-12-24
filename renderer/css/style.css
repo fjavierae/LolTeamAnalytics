@@ -3912,3 +3912,34 @@ div.fu-card { cursor: default; }
 .inf .rv { border: 0; border-bottom: 1px solid rgba(255,255,255,.08); background: none; padding: 18px 0 14px; display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 8px 36px; }
 .inf .rv-h { grid-column: 1 / -1; } .inf .rv-r { margin: 0; } .inf .rv-q { background: none; border: 0; border-left: 2px solid var(--gold3); padding: 0 0 0 16px; } .inf .rv-note { grid-column: 1 / -1; }
 @media (max-width: 1150px) { .inf .rv { grid-template-columns: 1fr; } }
+
+/* ===== La semana, jugador a jugador ===== */
+.wk { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 40px; align-items: start; }
+.wk-sum > b { display: block; font: 800 84px/1 var(--disp); color: var(--gold2); } .wk-sum > span { color: var(--mut); font-size: 13.5px; }
+.wk-dots { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; } .wk-dots i { width: 13px; height: 13px; transform: rotate(45deg); cursor: pointer; } .wk-dots i.w { background: var(--win); } .wk-dots i.l { background: var(--loss); }
+.wk-pl { display: grid; grid-template-columns: auto 190px minmax(80px, 1fr) 80px 70px 70px; gap: 18px; align-items: center; padding: 11px 0; border-bottom: 1px solid rgba(255,255,255,.07); }
+.wk-pl > img { width: 48px; height: 48px; border-radius: 50%; } .wk-n b { display: block; font: 700 16px var(--num); } .wk-n small, .wk-v small { display: block; color: var(--mut); font-size: 11.5px; }
+.wk-bar { height: 8px; background: rgba(255,255,255,.07); } .wk-bar i { display: block; height: 100%; } .wk-v { text-align: right; } .wk-v b { font: 800 22px var(--disp); }
+.wk-todo { margin-top: 14px; font-size: 15px; } .wk-todo > b:first-child { font: 700 11px var(--num); letter-spacing: .24em; text-transform: uppercase; color: var(--loss); margin-right: 10px; } .wk-none { color: var(--mut); }
+@media (max-width: 1100px) { .wk { grid-template-columns: 1fr; gap: 16px; } .wk-pl { grid-template-columns: auto 1fr repeat(3, 64px); } .wk-bar { display: none; } }
+
+/* ===== Pool de cada jugador con retratos ===== */
+#view .cp-pl { background: none; border: 0; border-bottom: 1px solid rgba(200,170,110,.18); padding: 18px 0; grid-template-columns: 190px minmax(0, 1fr); }
+.cp-who b { font-size: 18px; } .cp-chs { gap: 10px; }
+.cp-ch { width: 104px; gap: 3px; } .cp-ch > i { display: block; width: 100%; height: 150px; background: var(--a) center top / cover; border-bottom: 2px solid var(--gold3); transition: transform .25s, filter .25s; filter: saturate(.85); }
+.cp-ch:hover > i { transform: translateY(-4px); filter: saturate(1.15); } .cp-ch > b { font: 700 13px var(--num); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; } .cp-ch small { font-size: 12px; } .cp-ch em { font-style: normal; font-weight: 700; }
+
+/* ===== Reparto de posiciones: campeones a la vista ===== */
+.tm-lus { grid-template-columns: repeat(auto-fill, minmax(460px, 1fr)); gap: 40px; } #view .tm-lu { border: 0; background: none; padding: 0; gap: 0; }
+.tm-lu header { border-bottom: 1px solid rgba(200,170,110,.35); padding-bottom: 10px; } .tm-lu header span { font-size: 26px; }
+.tm-lur { gap: 14px; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,.07); } .tm-lur b { font-size: 16px; } .tm-luc { gap: 8px; } .tm-luc img { width: 58px; height: 58px; } .tm-luc i { font-size: 11px; padding: 1px 5px; }
+
+/* ===== Barra del coach: su cara entera, en redondo ===== */
+#dock .dk-img { align-self: center; width: 48px; height: 48px; border-radius: 50%; object-fit: cover; object-position: 50% 8%; border: 2px solid var(--gold3); background: #0a1a28; filter: none; }
+body:has(#view .cx) #dock .dk-img { width: 36px; height: 36px; }
+#view .cp-who { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; align-content: center; align-items: center; } #view .cp-who small { grid-column: 2; }
+#view .tm-luc img { width: 58px; height: 58px; }
+/* ===== Sinergias: cada jugador como una fila con su cara grande, sin caja ===== */
+#view .gp-card { background: none; border: 0; border-bottom: 1px solid rgba(200,170,110,.2); padding: 12px 0; display: grid; grid-template-columns: 110px minmax(0,1fr); column-gap: 18px; align-items: center; }
+#view .gp-card .gp-ch { grid-row: 1 / span 2; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; margin: 0; }
+#view .gp-card .gp-ch img { width: 58px; height: 58px; border-radius: 50%; border: 2px solid var(--gold3); } #view .gp-card > .hrow { grid-column: 2; }

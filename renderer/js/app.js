@@ -145,6 +145,10 @@ function nav() {
 const FILTER_QUEUE = ['overview', 'progress', 'group', 'coach', 'players', 'synergy', 'champions', 'draft', 'comps', 'matches', 'macro'];
 const FILTER_MIN = ['overview', 'coach', 'matches', 'macro'];
 const HERO = { play: 'Braum', home: 'Garen', squad: 'Braum', bible: 'Ryze', games: 'Draven', maps: 'Teemo', train: 'LeeSin', settings: 'Heimerdinger' };
+const VIEW_ART = {
+  overview: 'Garen', players: 'Yasuo', progress: 'Kayle', synergy: 'Rakan', group: 'Soraka', macro: 'Shyvana', champions: 'Jhin', team: 'Ashe', encyc: 'Ryze',
+  meta: 'Azir', patches: 'Viktor', matches: 'Draven', rec: 'Jinx', mastery: 'Yone', coach: 'LeeSin', basics: 'Lux', decide: 'Zed', loldle: 'Teemo', comps: 'Orianna', settings: 'Heimerdinger',
+};
 // la cabecera con arte se encoge al bajar para dejar sitio (solo si hay recorrido de sobra, para que no parpadee)
 function onViewScroll() {
   const v = $('#view'), on = document.body.classList.contains('scrolled');
@@ -164,7 +168,7 @@ function topbar() {
   const patch = q && pset.length > 1 ? `<select class="sel" id="patchSel" title="Parche"><option value="all">Todos los parches</option>${pset.map((v) => `<option value="${v}" ${S.filters.patch === v ? 'selected' : ''}>Parche ${v}</option>`).join('')}</select>` : '';
   const min = m ? `<div class="seg" title="Mínimo de jugadores del premade en la partida"><span class="seg-l">Premade ≥</span>${[2, 3, 4, 5].map((n) => `<button class="${S.filters.min === n ? 'on' : ''}" data-min="${n}">${n}</button>`).join('')}</div>` : '';
   const refresh = S.view === 'meta' ? '<button class="icon-btn" data-act="reload-meta" title="Actualizar meta">' + V.icon('refresh') + '</button>' : S.view === 'settings' ? '' : '<button class="icon-btn" data-act="refresh" title="Actualizar datos">' + V.icon('refresh') + '</button>';
-  const art = HERO[sectionOf(S.view).id];
+  const art = VIEW_ART[S.view] || HERO[sectionOf(S.view).id];
   $('#top').style.setProperty('--art', art ? `url(https://ddragon.leagueoflegends.com/cdn/img/champion/splash/${art}_0.jpg)` : 'none');
   const sec = sectionOf(S.view), subtabs = false ? `<div class="subtabs">${sec.tabs.map(([v, l]) => `<button class="${S.view === v ? 'on' : ''}" data-view="${v}">${l}</button>`).join('')}</div>` : '';
   $('#top').innerHTML = `<div class="tt"><small class="kick">${esc(sec.label)}</small><h1>${t}</h1><p>${s}</p></div><div class="filters">${queue}${range}${patch}${min}${refresh}</div>${subtabs}`;

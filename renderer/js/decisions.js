@@ -1,7 +1,7 @@
 // «¿Qué harías?»: un momento de una partida tuya, visto antes de saber cómo acabó. Ves dónde estaba tu equipo, eliges y
 // entonces aparecen los rivales, qué haría el coach según tu puesto y la situación, lo que hiciste y lo que pasó.
 // Riot no guarda dónde estaban los súbditos ni qué se veía: se usa la posición de cada jugador minuto a minuto.
-import { S, esc, champ, champIcon, mmss, ago } from './core.js';
+import { S, esc, champ, champIcon, mmss, ago, coachImg } from './core.js';
 import { waveInsights } from './waves.js';
 import { territory, TERR } from './diagnosis.js';
 import { PITS as PIT, OBJ_NAME, PHASE_NAME, phaseOf, context, advise, isDead } from './decadvice.js';
@@ -142,7 +142,7 @@ export function decideView() {
   if (!S.dc || S.dc.pi !== pi || !S.dc.queue.length) S.dc = { pi, queue: queue(pi), i: 0, pick: null };
   const D = S.dc, c = D.queue[D.i];
   if (!D.queue.length) {
-    return `<div class="td"><div class="empty big">${S.tl && S.tl.running ? 'Leyendo tus partidas…' : 'Todavía no hay momentos: hacen falta partidas descargadas desde que la app guarda las posiciones. Las nuevas ya las traen.'}</div></div>`;
+    return `<div class="td"><div class="empty big"><img class="ld-coach" src="${coachImg('think')}" alt="">${S.tl && S.tl.running ? 'Leyendo tus partidas…' : 'Todavía no hay momentos: hacen falta partidas descargadas desde que la app guarda las posiciones. Las nuevas ya las traen.'}</div></div>`;
   }
   if (!c) return '<div class="td"><section class="panel td-main"><h2>No quedan momentos</h2><button class="btn primary" data-dc="again">Volver a empezar</button></section></div>';
   const done = D.pick != null, champId = c.m.participants[c.i].championId;
