@@ -153,7 +153,7 @@ function onViewScroll() {
 }
 function topbar() {
   // en el draft y en el duelo la cabecera con filtros sobra: pantalla limpia, como el champ select del juego
-  const bare = S.view === 'draft' || S.view === 'duel' || S.view === 'learn' || S.view === 'wrapped';
+  const bare = S.view === 'draft' || S.view === 'duel' || S.view === 'learn' || S.view === 'wrapped' || S.view === 'analysis';
   $('#top').style.display = bare ? 'none' : '';
   if (bare) { $('#top').innerHTML = ''; return; }
   const [t, s] = TITLES[S.view];

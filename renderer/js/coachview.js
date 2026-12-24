@@ -35,6 +35,31 @@ const dcard = (d) => `<div class="dg ${d.kind}"><div class="dg-h"><span class="c
 
 import { deltaChart } from './gfx.js';
 
+// --- Análisis del equipo: un informe del Coach, por capítulos, sin cajas ---
+const quote = (mood, text) => `<div class="inf-say"><img src="${coachImg(mood)}" alt=""><div><b>EL COACH</b>${text}</div></div>`;
+const chapter = (no, title, about, body, say = '') => `<section class="inf-ch"><aside><i>${no}</i><h2>${title}</h2><p>${about}</p>${say}</aside><div class="inf-body">${body}</div></section>`;
+
+function headline(C, bad) {
+  if (C.throws.length >= 2 && C.throwRate >= 0.2) return ['Llegáis ganando.', 'No cerráis.'];
+  if (C.convert.g >= 5 && C.convert.wr < 0.62) return ['Sacáis ventaja.', 'No la convertís.'];
+  if (bad.length) return ['Esto es lo que', `os frena: ${bad[0].area.toLowerCase()}.`];
+  return ['Vais por buen', 'camino.'];
+}
+
+function playerRow(L, D) {
+  const pl = S.profiles[L.pi];
+  const tone = L.gd15 >= 150 ? 'g' : L.gd15 <= -150 ? 'b' : 'm';
+  const verdict = tone === 'g' ? 'gana su línea' : tone === 'b' ? 'pierde su línea' : 'línea igualada';
+  const phases = D && D.g ? [['antes del minuto 10', D.early], ['entre el 10 y el 20', D.mid], ['a partir del 20', D.late]].sort((x, y) => y[1] - x[1]) : [];
+  const say = phases.length ? `Donde más muere es <b>${phases[0][0]}</b> (${f1(phases[0][1])} por partida)${D.preObj ? `, y ${D.preObj} ${D.preObj === 1 ? 'vez cayó' : 'veces cayó'} justo antes de un objetivo` : ''}.` : 'Sin datos de muertes todavía.';
+  const num = (label, v, col, tip) => `<div class="inf-n"${tipAttr(tip)}><b style="color:${col}">${v}</b><small>${label}</small></div>`;
+  const cs = isNaN(L.cs15) ? '–' : (L.cs15 >= 0 ? '+' : '−') + Math.abs(L.cs15).toFixed(1);
+  return `<div class="inf-pl ${tone}">${pimg(L.pi, 'md')}
+    <div class="inf-who"><b>${esc(pname(L.pi))}</b><small>${ROLE_NAME[pl.role]} · ${verdict} · ${L.n} partidas</small><p>${say}</p></div>
+    <div class="inf-ns">${num('oro @10', gold(L.gd10), gcol(L.gd10), 'Oro @10')}${num('oro @15', gold(L.gd15), gcol(L.gd15), 'Oro @15')}${num('cs @15', cs, gcol(L.cs15 * 10), 'CS @15')}${num('línea perdida', pct(L.lostRate), L.lostRate > 0.45 ? 'var(--loss)' : 'var(--text)', 'Línea perdida')}</div>
+    ${D && D.g ? `<div class="inf-ds"><div><b class="e">${f1(D.early)}</b><b class="mi">${f1(D.mid)}</b><b class="l">${f1(D.late)}</b></div><small>muertes: 0–10 · 10–20 · 20+ · total ${f1(D.total)}</small></div>` : '<div class="inf-ds"></div>'}</div>`;
+}
+
 export function coachTeam() {
   const C = S.C, tl = S.tl || {};
   if (!C || !C.ready) {
@@ -43,38 +68,37 @@ export function coachTeam() {
       : 'Aún no hay partidas con línea temporal para analizar con este filtro (necesitas partidas premade con la API activa).'}</div></div>`;
   }
   const bad = C.diagnosis.filter((d) => d.kind === 'bad'), good = C.diagnosis.filter((d) => d.kind === 'good');
-  const plan = bad.slice(0, 3).map((d, i) => `<div class="plan"><span class="pn">${i + 1}</span><div><b>${d.title}</b><p>${d.advice}</p></div></div>`).join('') || '<div class="empty">Sin problemas graves detectados con los datos actuales.</div>';
+  const [h1, h2] = headline(C, bad);
+  const fig = (v, l, col = 'var(--text)') => `<div><b style="color:${col}">${v}</b><small>${l}</small></div>`;
+  const hero = `<header class="inf-hero"><small>INFORME DEL COACH · ${C.n} partidas con línea temporal de ${C.total}${S.tl?.running ? ` · cargando más… ${S.tl.done}/${S.tl.total}` : ''}${S.demo ? ' · datos DEMO' : ''}</small>
+    <h1>${h1} <em>${h2}</em></h1>${bad[0] ? `<p>${bad[0].text || bad[0].title}</p>` : ''}
+    <div class="inf-figs">${fig(C.n, 'partidas analizadas')}${fig(`${C.throws.length}<span>/${C.winnable}</span>`, 'ganables que se tiraron', C.throws.length ? 'var(--loss)' : 'var(--win)')}${fig(pct(C.convert.wr), 'victorias con ventaja al 15', wrColor(C.convert.wr))}${fig(C.comebacks.length, 'remontadas', 'var(--win)')}</div></header>`;
 
-  const throws = C.throws.length ? `<table class="tbl dense clk"><thead><tr><th>Partida</th><th>Vuestros campeones</th><th>Ventaja máx.</th><th>Qué pasó después</th></tr></thead><tbody>${C.throws.slice(0, 8).map((t) => `<tr data-match="${t.m.id}">
-    <td>${ago(t.m.start)}<small class="sub">${Math.round(t.m.mins)} min</small></td><td><div class="chs">${t.m.members.map((x) => cimg(x.p.championId, 'xs')).join('')}</div></td>
-    <td><b style="color:var(--win)">${gold(t.peak)}</b><small class="sub">al min ${t.peakMin}</small></td><td style="white-space:normal">${esc(t.cause)}</td></tr>`).join('')}</tbody></table>`
-    : '<div class="empty">Ninguna partida tirada con ventaja ≥ 3.000 de oro. ¡Bien!</div>';
+  const throws = C.throws.length ? C.throws.slice(0, 8).map((t) => `<div class="inf-tr" data-match="${t.m.id}">
+      <div class="inf-min">${t.peakMin}<small>MIN</small></div>
+      <div><div class="inf-tt"><b>${ago(t.m.start)} · ${Math.round(t.m.mins)} min</b><span>${gold(t.peak)} de ventaja</span></div><p>${esc(t.cause)}</p></div>
+      <div class="inf-cc">${t.m.members.map((x) => cimg(x.p.championId, 'sm')).join('')}</div></div>`).join('')
+    : '<p class="inf-big">Ninguna partida tirada con ventaja de 3.000 de oro o más. Cuando vais por delante, cerráis.</p>';
 
-  const lane = C.lane.filter((L) => L.n).map((L) => `<div class="lrow">${pimg(L.pi, 'sm')}<div class="lr-n"><b>${esc(pname(L.pi))}</b><small>${ROLE_NAME[S.profiles[L.pi].role]} · ${L.n} partidas</small></div>
-    <div class="lr-v"${tipAttr('Oro @10')}><small>Oro @10</small><b style="color:${gcol(L.gd10)}">${gold(L.gd10)}</b></div><div class="lr-v"${tipAttr('Oro @15')}><small>Oro @15</small><b style="color:${gcol(L.gd15)}">${gold(L.gd15)}</b></div>
-    <div class="lr-v"${tipAttr('CS @15')}><small>CS @15</small><b style="color:${gcol(L.cs15 * 10)}">${isNaN(L.cs15) ? '–' : (L.cs15 >= 0 ? '+' : '−') + Math.abs(L.cs15).toFixed(1)}</b></div>
-    <div class="lr-v"${tipAttr('Línea perdida')}><small>Línea perdida</small><b style="color:${L.lostRate > 0.45 ? 'var(--loss)' : 'var(--text)'}">${pct(L.lostRate)}</b></div></div>`).join('') || '<div class="empty">Faltan partidas con rival directo en la misma línea.</div>';
+  const players = C.lane.filter((L) => L.n).map((L) => playerRow(L, C.deaths.find((D) => D.pi === L.pi))).join('') || '<p class="inf-big">Faltan partidas con rival directo en la misma línea.</p>';
+  const worst = C.lane.filter((L) => L.n).sort((x, y) => x.gd15 - y.gd15)[0];
 
-  const mx = Math.max(1, ...C.deaths.map((D) => D.total));
-  const deaths = C.deaths.filter((D) => D.g).map((D) => `<div class="drow">${pimg(D.pi, 'xs')}<span class="dn">${esc(pname(D.pi))}</span>
-    <div class="dbarx" title="Antes del 10 · 10-20 · 20+ min"><i style="width:${D.early / mx * 100}%;background:#f59e0b"></i><i style="width:${D.mid / mx * 100}%;background:var(--loss)"></i><i style="width:${D.late / mx * 100}%;background:#a855f7"></i></div>
-    <b>${f1(D.total)}</b><em>${D.preObj} antes de obj.</em></div>`).join('');
-  const dl = '<div class="legend"><span><i style="background:#f59e0b"></i>0–10 min</span><span><i style="background:var(--loss)"></i>10–20 min</span><span><i style="background:#a855f7"></i>20+ min</span></div>';
+  const decide = `<p class="inf-big">Ganáis <b style="color:${wrColor(C.fights.wr)}">${pct(C.fights.wr)}</b> de las peleas de 3 o más muertes (${C.fights.n} analizadas). En <b style="color:${C.preObjRate > 0.35 ? 'var(--loss)' : 'var(--text)'}">${pct(C.preObjRate)}</b> de los objetivos del rival (${C.enemyObjAfterDeath} de ${C.enemyObj}) os había muerto alguien justo antes. Con más de 1.000 de oro de ventaja al 15 ganáis <b style="color:${wrColor(C.convert.wr)}">${pct(C.convert.wr)}</b>, y habéis remontado <b>${C.comebacks.length}</b> ${C.comebacks.length === 1 ? 'partida' : 'partidas'} yendo 3.000 por detrás.</p>
+    <div class="inf-charts"><div><h3>Vuestro oro, minuto a minuto</h3>${curveSvg(C.curve)}</div><div><h3>Según cómo vais al 15</h3>${deltaChart(C.buckets.map((b) => ({ label: b.label, g: b.g, wr: b.wr })))}</div></div>`;
 
-  const fights = `<div class="tiles2"><div class="tile"><small>Peleas ganadas</small><b style="color:${wrColor(C.fights.wr)}">${pct(C.fights.wr)}</b><em>${C.fights.n} peleas (3+ muertes)</em></div>
-    <div class="tile"><small>Objetivos tras muerte</small><b style="color:${C.preObjRate > 0.35 ? 'var(--loss)' : 'var(--text)'}">${pct(C.preObjRate)}</b><em>${C.enemyObjAfterDeath}/${C.enemyObj} objetivos rivales</em></div>
-    <div class="tile"><small>Remontadas</small><b>${C.comebacks.length}</b><em>ganadas yendo −3k</em></div>
-    <div class="tile"><small>Conversión de ventaja</small><b style="color:${wrColor(C.convert.wr)}">${pct(C.convert.wr)}</b><em>WR con +1k a los 15'</em></div></div>`;
+  const step = (d, i) => `<div class="inf-st"><i>${i + 1}</i><div><h3>${d.title}</h3>${d.text ? `<p>${d.text}</p>` : ''}${d.advice ? `<p class="do">${d.advice}</p>` : ''}</div></div>`;
+  const line = (d) => `<li class="${d.kind}"><em>${esc(d.area)}</em><div><b>${d.title}</b>${d.advice ? `<span>${d.advice}</span>` : ''}</div></li>`;
+  const plan = (bad.slice(0, 3).map(step).join('') || '<p class="inf-big">Sin problemas graves con los datos actuales.</p>')
+    + (bad.length > 3 ? `<h4 class="inf-h4">También he visto</h4><ul class="inf-ul">${bad.slice(3).map(line).join('')}</ul>` : '')
+    + (good.length ? `<h4 class="inf-h4">Lo que hacéis bien</h4><ul class="inf-ul">${good.map(line).join('')}</ul>` : '');
 
-  return `<div class="cstrip"><b>${C.n}</b> partidas analizadas con línea temporal de ${C.total}${S.tl?.running ? ` · cargando más… ${S.tl.done}/${S.tl.total}` : ''}${S.demo ? ' · <em>datos DEMO</em>' : ''}</div>
+  return `<div class="inf">${hero}
     ${stageHTML()}
-    ${reviewPanel()}
-    <div class="grid g2">${panel('Curva de ventaja de oro', 'Media del equipo por minuto (ganadas vs perdidas)', curveSvg(C.curve))}
-    ${panel('Ventaja a los 15 min vs resultado', 'Win rate según la diferencia de oro', deltaChart(C.buckets.map((b) => ({ label: b.label, g: b.g, wr: b.wr }))))}</div>
-    ${panel('Partidas tiradas', `Perdidas tras ir +3.000 de oro · ${C.throws.length} de ${C.winnable} ganables`, throws)}
-    <div class="grid g2">${panel('Fase de líneas por jugador', 'Diferencia vs su rival directo', `<div class="lrows">${lane}</div>`)}
-    ${panel('Muertes por fase', 'Media por partida', deaths + dl)}</div>
-    ${panel('Peleas y objetivos', 'Cómo se deciden las partidas', fights)}`;
+    ${chapter('01', 'Las partidas que se os escaparon', `Perdidas después de ir 3.000 de oro por delante: ${C.throws.length} de ${C.winnable} ganables. Pulsa una para abrirla.`, throws, C.throws.length ? quote('think', 'Fíjate en el minuto grande: ahí ibais mejor que nunca.') : quote('hype', 'Esto es de equipo serio.'))}
+    ${chapter('02', 'Jugador a jugador', 'Fase de líneas contra el rival directo y en qué momento muere cada uno.', players, worst && worst.gd15 < -150 ? quote('talk', `La línea que más necesita ayuda ahora es la de <b>${esc(pname(worst.pi))}</b>.`) : '')}
+    ${chapter('03', 'Cómo se deciden las partidas', 'Peleas, objetivos y qué hacéis con la ventaja.', decide)}
+    ${chapter('04', 'Qué hacer ahora', 'Lo más urgente primero.', plan, quote('hype', 'Elegid solo la primera para las próximas partidas.'))}
+    ${reviewPanel()}</div>`;
 }
 
 // ================= META =================
