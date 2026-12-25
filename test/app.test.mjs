@@ -798,3 +798,25 @@ test('puntería: niveles cada vez más difíciles, estrellas y desbloqueo', asyn
   assert.equal(unlocked({}, 'precision'), 1);
   assert.equal(unlocked({ precision1: 1, precision2: 3 }, 'precision'), 3);
 });
+
+test('esquivar: niveles, estrellas, golpes, «por los pelos» y destello', async () => {
+  const D = await import('../renderer/js/dodgeview.js');
+  assert.ok(D.dodgeCfg(10).every < D.dodgeCfg(1).every && D.dodgeCfg(10).speed > D.dodgeCfg(1).speed);
+  assert.deepEqual(D.dodgeCfg(1).types, ['bolt']);
+  assert.equal(D.dodgeCfg(6).types.length, 4);
+  assert.deepEqual([D.dodgeStars(false, 0), D.dodgeStars(true, 2), D.dodgeStars(true, 1), D.dodgeStars(true, 0)], [0, 1, 2, 3]);
+  assert.equal(D.multiplier(0), 1); assert.equal(D.multiplier(100), 8);
+  assert.equal(D.segDist(5, 5, 0, 0, 10, 0), 5);
+  assert.equal(D.unlockedDodge({ 1: 1 }), 2);
+  const g = D.newGame(1, 600, 400); g.safe = 0; g.next = 99;
+  g.shots.push({ type: 'orb', x: g.p.x, y: g.p.y, vx: 0, vy: 0, r: 27, warn: 0, t: 0 });
+  D.stepDodge(g, 0.016, 600, 400);
+  assert.equal(g.lives, D.DODGE_LIVES - 1); assert.equal(g.combo, 0);
+  g.safe = 0; // una bala que pasa rozando sube el combo
+  g.shots = [{ type: 'bolt', x: g.p.x - 60, y: g.p.y + 34, vx: 600, vy: 0, r: 11, warn: 0, t: 0 }];
+  for (let i = 0; i < 30; i++) D.stepDodge(g, 0.016, 600, 400);
+  assert.equal(g.near, 1); assert.equal(g.combo, 1);
+  g.mx = 590; g.my = g.p.y; const x = g.p.x;
+  assert.ok(D.flash(g, 600, 400)); assert.ok(g.p.x > x); assert.ok(!D.flash(g, 600, 400), 'con enfriamiento');
+  assert.ok(D.dodgeView().includes('dg-cv'));
+});

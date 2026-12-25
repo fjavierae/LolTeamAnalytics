@@ -57,6 +57,7 @@ import { boardView, initBoard } from './board.js';
 import { duelView, duelAction, duelInput } from './duel.js';
 import { loldleView, loldleAction, loldleInput, loldleEnter, loldleAfter } from './loldleview.js';
 import { aimView, aimAfter } from './aimview.js';
+import { dodgeView, dodgeAfter } from './dodgeview.js';
 
 const $ = (s) => document.querySelector(s);
 window.__lta = { S, showEnd: (id) => showEnd(id), go: (v) => { S.view = v; render(); }, render: (f) => render(f), closeModal: () => closeModal() }; // para las pruebas automáticas
@@ -68,7 +69,7 @@ let notice = null; // {kind, text}
 const SECTIONS = [
   { id: 'home', label: 'Inicio', icon: 'star', tabs: [['today', 'Hoy']] },
   { id: 'play', label: 'Draft', icon: 'swords', tabs: [['draft', 'Draft en vivo'], ['duel', 'Duelo contra IA'], ['comps', 'Composiciones']] },
-  { id: 'train', label: 'Entrenar', icon: 'target', tabs: [['mastery', 'Maestría'], ['coach', 'Coach'], ['basics', 'Fundamentos'], ['decide', '¿Qué harías?'], ['learn', 'Guía de comps'], ['loldle', 'LoLdle'], ['aim', 'Puntería']] },
+  { id: 'train', label: 'Entrenar', icon: 'target', tabs: [['mastery', 'Maestría'], ['coach', 'Coach'], ['basics', 'Fundamentos'], ['decide', '¿Qué harías?'], ['learn', 'Guía de comps'], ['loldle', 'LoLdle'], ['aim', 'Puntería'], ['dodge', 'Esquivar']] },
   { id: 'games', label: 'Partidas', icon: 'clock', tabs: [['matches', 'Historial'], ['rec', 'Grabaciones']] },
   { id: 'squad', label: 'Equipo', icon: 'users', tabs: [['overview', 'Resumen'], ['players', 'Jugadores'], ['progress', 'Progreso'], ['synergy', 'Sinergias'], ['group', 'Noches y LP'], ['macro', 'Macro'], ['analysis', 'Análisis'], ['wrapped', `Wrapped ${wrapYear()}`]] },
   { id: 'bible', label: 'Campeones', icon: 'skull', tabs: [['champions', 'Tus campeones'], ['team', 'Tier list'], ['encyc', 'Enciclopedia'], ['meta', 'Meta pro'], ['patches', 'Parches']] },
@@ -78,16 +79,17 @@ const SECTIONS = [
 // qué hay en cada pantalla, en pocas palabras (se lee en el desplegable del menú)
 const MENU_HINT = {
   today: 'Qué aprender o practicar ahora', draft: 'Qué coger y qué banear', duel: 'Practica el draft', comps: 'Alineaciones para vosotros cinco',
-  mastery: 'Aprende un campeón paso a paso', coach: 'Tu plan: qué mejorar, cómo y si funciona', analysis: 'Dónde se pierden vuestras partidas', basics: 'Lecciones desde cero', decide: 'Decide en momentos de tus partidas', learn: 'Cómo se juega cada composición', loldle: 'Adivina el campeón del día', aim: 'Entrena el ratón',
+  mastery: 'Aprende un campeón paso a paso', coach: 'Tu plan: qué mejorar, cómo y si funciona', analysis: 'Dónde se pierden vuestras partidas', basics: 'Lecciones desde cero', decide: 'Decide en momentos de tus partidas', learn: 'Cómo se juega cada composición', loldle: 'Adivina el campeón del día', aim: 'Entrena el ratón', dodge: 'Modo dopamina',
   matches: 'Todas vuestras partidas', rec: 'Vídeos de tus partidas', notes: 'Vuestras notas',
   overview: 'Cómo vais como equipo', players: 'Estadísticas de cada uno', progress: 'Cómo habéis cambiado', synergy: 'Con quién ganáis más', group: 'Rango, horarios y rachas', macro: 'Dragones, barones y torres', wrapped: 'Vuestro año en imágenes',
   champions: 'Cuáles jugar y cuáles evitar', team: 'Comodidad de cada jugador', encyc: 'Habilidades, builds y matchups', meta: 'Lo que juegan los profesionales', patches: 'Buffs y nerfs',
   board: 'Dibuja jugadas y mira wards',
 };
-const NAV_ICON = { aim: 'target', mastery: 'star', loldle: 'star', team: 'users', draft: 'swords', duel: 'target', rec: 'eye', coach: 'user', analysis: 'bars', notes: 'calendar', decide: 'target', basics: 'star', today: 'star', overview: 'grid', matches: 'clock', players: 'users', progress: 'bars', board: 'map', synergy: 'link', group: 'users', macro: 'tower', meta: 'flame', patches: 'refresh', encyc: 'skull', champions: 'star', learn: 'target', settings: 'sliders' };
+const NAV_ICON = { dodge: 'target', aim: 'target', mastery: 'star', loldle: 'star', team: 'users', draft: 'swords', duel: 'target', rec: 'eye', coach: 'user', analysis: 'bars', notes: 'calendar', decide: 'target', basics: 'star', today: 'star', overview: 'grid', matches: 'clock', players: 'users', progress: 'bars', board: 'map', synergy: 'link', group: 'users', macro: 'tower', meta: 'flame', patches: 'refresh', encyc: 'skull', champions: 'star', learn: 'target', settings: 'sliders' };
 const sectionOf = (v) => SECTIONS.find((x) => x.tabs.some((t) => t[0] === v)) || SECTIONS[0];
 S.sub = S.sub || {};
 const TITLES = {
+  dodge: ['Esquivar', 'Aguanta sin que te den'],
   aim: ['Puntería', 'Precisión, rapidez y elegir objetivo con el ratón'],
   loldle: ['LoLdle', 'Adivina el campeón: el reto de hoy es el mismo para los cinco'],
   board: ['Mapa estratégico', 'Dibuja jugadas, simula visión y descubre dónde poner wards'], duel: ['Duelo de draft', 'Drafta contra una IA y mira quién saca la mejor composición'],
@@ -159,7 +161,7 @@ function onViewScroll() {
 }
 function topbar() {
   // en el draft y en el duelo la cabecera con filtros sobra: pantalla limpia, como el champ select del juego
-  const bare = S.view === 'draft' || S.view === 'duel' || S.view === 'learn' || S.view === 'wrapped' || S.view === 'analysis' || S.view === 'aim';
+  const bare = S.view === 'draft' || S.view === 'duel' || S.view === 'learn' || S.view === 'wrapped' || S.view === 'analysis' || S.view === 'aim' || S.view === 'dodge';
   $('#top').style.display = bare ? 'none' : '';
   if (bare) { $('#top').innerHTML = ''; return; }
   const [t, s] = TITLES[S.view];
@@ -204,6 +206,7 @@ export async function render(keep) {
     else if (S.view === 'rec') html = recView();
     else if (S.view === 'loldle') html = loldleView();
     else if (S.view === 'aim') html = aimView();
+    else if (S.view === 'dodge') html = dodgeView();
     else if (S.view === 'notes') html = notesView();
     else if (S.view === 'wrapped') html = wrappedView();
     else if (S.view === 'team') html = teamView();
@@ -238,6 +241,7 @@ export async function render(keep) {
   if (!keep) countUp(el);
   if (S.view === 'loldle') loldleAfter();
   if (S.view === 'aim') aimAfter(() => render(true));
+  if (S.view === 'dodge') dodgeAfter(() => render(true));
   if (S.view === 'wrapped') wrappedAfter(() => { if (S.view === 'wrapped') render(true); }); else closeStory();
   if (S.view === 'patches') startPatches(() => render(true));
   if (S.view === 'rec') { enterRec(); initRecView(); }
