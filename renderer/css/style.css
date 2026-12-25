@@ -3957,3 +3957,25 @@ body:has(#view .cx) #dock .dk-img { width: 36px; height: 36px; }
 .lp-mc .pl-ch p { font-size: 12px; }
 @media (max-width: 1100px) { .lp-mc .pl-chs { display: grid; grid-template-columns: repeat(3, 1fr); height: auto; } .lp-mc .pl-ch { min-height: 300px; } }
 #dock .dk-img, .inf-say img { object-view-box: inset(5% 14% 49% 20%); object-position: center; }
+
+/* ===== Puntería ===== */
+.aim-modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; }
+.aim-modes button { background: none; border: 0; border-bottom: 2px solid rgba(200,170,110,.2); color: var(--mut); text-align: left; padding: 10px 14px 12px; cursor: pointer; }
+.aim-modes button b { display: block; font: 700 17px var(--disp); letter-spacing: .06em; color: var(--text); } .aim-modes button small { font-size: 12.5px; line-height: 1.45; }
+.aim-modes button.on { border-color: var(--gold); background: linear-gradient(0deg, rgba(200,170,110,.16), transparent 80%); } .aim-modes button.on b { color: var(--gold2); }
+.aim-hud { display: flex; align-items: baseline; gap: 28px; padding: 14px 0 8px; font: 800 26px var(--disp); } #aim-time { min-width: 70px; color: var(--teal); } .aim-rec { margin-left: auto; font: 600 13px var(--num); color: var(--mut); } .aim-rec b { color: var(--gold2); font-size: 16px; }
+.aim-stage { position: relative; height: min(520px, 58vh); min-height: 360px; border: 1px solid var(--gold3); background: linear-gradient(rgba(1,10,19,.66), rgba(1,10,19,.66)), url(../assets/map_real.jpg) center / cover; }
+#aim-cv { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; touch-action: none; user-select: none; }
+.aim-over { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: rgba(1,10,19,.6); text-align: center; } .aim-over p { color: var(--mut); font-size: 12.5px; }
+.aim-res { display: flex; gap: 40px; flex-wrap: wrap; justify-content: center; } .aim-res b { display: block; font: 800 38px/1 var(--disp); } .aim-res small { display: block; margin-top: 6px; font: 600 11px var(--num); letter-spacing: .18em; text-transform: uppercase; color: var(--mut); }
+.aim-hist { margin-top: 18px; max-width: 520px; }
+.aim-lv-h { display: flex; align-items: baseline; justify-content: space-between; margin: 14px 0 6px; } .aim-lv-h b { font: 700 12px var(--num); letter-spacing: .24em; text-transform: uppercase; color: var(--gold); } .aim-total { font: 800 20px var(--disp); color: var(--gold2); }
+.aim-lv { display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; }
+.aim-lv button { background: none; border: 0; border-bottom: 2px solid rgba(200,170,110,.2); color: var(--text); padding: 4px 0 8px; cursor: pointer; } .aim-lv button b { display: block; font: 800 24px var(--disp); }
+.aim-lv button.on { border-color: var(--gold); background: linear-gradient(0deg, rgba(200,170,110,.2), transparent 85%); } .aim-lv button:disabled { opacity: .35; cursor: default; }
+.aim-lv i, .aim-st i, .aim-stars i { font-style: normal; color: rgba(255,255,255,.16); } .aim-lv i.on, .aim-st i.on, .aim-stars i.on { color: var(--gold2); text-shadow: 0 0 10px rgba(240,200,120,.55); }
+.aim-lv i { font-size: 13px; } .aim-stars { font-size: 56px; line-height: 1; letter-spacing: .12em; }
+.aim-goals { display: flex; flex-wrap: wrap; gap: 6px 28px; margin-top: 10px; font-size: 13px; color: var(--mut); } .aim-goals em { font-style: normal; color: var(--gold2); margin-right: 4px; }
+@media (max-width: 1000px) { .aim-lv { grid-template-columns: repeat(5, 1fr); } }
+.aim-modes button { padding: 6px 12px 8px; } .aim-lv-h { margin: 8px 0 2px; } .aim-lv button { padding: 0 0 4px; } .aim-lv button b { font-size: 20px; } .aim-goals { margin-top: 6px; } .aim-hud { padding: 6px 0; font-size: 22px; }
+.aim-stage { height: max(330px, calc(100vh - 500px)); min-height: 0; } .aim-stars { font-size: 44px; } .aim-over { gap: 10px; }

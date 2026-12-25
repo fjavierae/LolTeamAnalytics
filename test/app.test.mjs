@@ -770,3 +770,31 @@ test('builds pro: índice por campeón, posición y rival; panel con muestra y a
   S.pb = { state: 'error', idx: null, games: 0, error: 'sin red' }; assert.ok(CV.encycView(() => {}).includes('No se pudieron cargar: sin red'));
   S.pb = { state: 'idle', idx: null, games: 0, error: '' }; S.ce = { q: '', role: 'all', sel: null, data: {}, loading: false, error: '' }; delete globalThis.window;
 });
+
+test('puntería: acierto, puntuación, récord y la pantalla se pinta', async () => {
+  const { aimView, hit, score, summary, best, AIM_MODES } = await import('../renderer/js/aimview.js');
+  assert.ok(hit({ x: 10, y: 10, r: 5 }, 13, 14));
+  assert.ok(!hit({ x: 10, y: 10, r: 5 }, 14, 14));
+  assert.ok(score({ times: [0.3], miss: 0, lost: 0 }) > score({ times: [1.4], miss: 0, lost: 0 }), 'más rápido puntúa más');
+  assert.equal(score({ times: [], miss: 5, lost: 0 }), 0);
+  assert.equal(summary({ times: [0.5, 0.5, 0.5], miss: 1, lost: 0 }).acc, 0.75);
+  assert.equal(best([{ mode: 'precision', score: 3 }, { mode: 'precision', score: 9 }, { mode: 'rastreo', score: 99 }], 'precision').score, 9);
+  const html = aimView();
+  for (const m of Object.values(AIM_MODES)) assert.ok(html.includes(m.name));
+  assert.ok(html.includes('aim-cv') && html.includes('Empezar'));
+});
+
+test('puntería: niveles cada vez más difíciles, estrellas y desbloqueo', async () => {
+  const { levelCfg, starsFor, unlocked, AIM_LEVELS, AIM_MODES } = await import('../renderer/js/aimview.js');
+  for (const m of Object.keys(AIM_MODES)) {
+    const a = levelCfg(m, 1), b = levelCfg(m, AIM_LEVELS);
+    assert.ok(b.r < a.r && b.life < a.life && b.stars[0].hits > a.stars[0].hits);
+    for (let n = 1; n <= AIM_LEVELS; n++) { const c = levelCfg(m, n); assert.ok(c.stars[2].hits < 30 / 0.55, 'tres estrellas es posible'); }
+  }
+  const s = levelCfg('precision', 1).stars;
+  assert.equal(starsFor('precision', 1, { hits: s[0].hits - 1, acc: 1 }), 0);
+  assert.equal(starsFor('precision', 1, { hits: s[2].hits, acc: 0.7 }), 1);
+  assert.equal(starsFor('precision', 1, { hits: s[2].hits, acc: 0.95 }), 3);
+  assert.equal(unlocked({}, 'precision'), 1);
+  assert.equal(unlocked({ precision1: 1, precision2: 3 }, 'precision'), 3);
+});
