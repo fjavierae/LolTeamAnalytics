@@ -3987,3 +3987,28 @@ body:has(#view .cx) #dock .dk-img { width: 36px; height: 36px; }
 .dg-t { font: 800 30px var(--disp); letter-spacing: .08em; text-transform: uppercase; color: var(--gold2); }
 .aim-goals .aim-rec { margin-left: auto; }
 @media (max-width: 1000px) { .dg-lv { grid-template-columns: repeat(6, 1fr); } }
+
+/* ===== Notas de la partida y MVP ===== */
+.mvn{font:800 18px var(--body);font-variant-numeric:tabular-nums}
+.mvn.top{color:#f0c060}.mvn.good{color:var(--win)}.mvn.mid{color:var(--text)}.mvn.bad{color:var(--loss)}
+.mvn-mvp{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;min-height:220px;padding:22px 26px;margin-bottom:10px;border-radius:14px;
+  background:linear-gradient(90deg,rgba(9,12,20,.95) 0%,rgba(9,12,20,.7) 38%,rgba(9,12,20,0) 70%),linear-gradient(0deg,rgba(9,12,20,.75),rgba(9,12,20,0) 55%),var(--art) center 22%/cover no-repeat}
+.mvn-who span{display:block;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#f0c060}
+.mvn-who b{display:block;font:800 34px/1.1 var(--body);margin-top:4px}
+.mvn-who small{color:#c4cadb;font-size:13px}
+.mvn-who p{margin:8px 0 0;font-size:13px;color:#e6e9ef;max-width:520px}
+.mvn-mvp strong{font:900 76px/1 var(--body);color:#f0c060;text-shadow:0 4px 24px rgba(0,0,0,.8);font-variant-numeric:tabular-nums}
+.mvn-ours{margin:0 0 6px;font-size:13px;color:#c4cadb}
+.mvn-teams{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:12px}
+.mvn-team h4{font-size:13px;font-weight:600;margin:0 0 4px;padding-bottom:8px;border-bottom:1px solid var(--line2)}
+.mvn-row{display:grid;grid-template-columns:auto 1fr 70px 40px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line2)}
+.mvn-row b{font-size:13px}
+.mvn-row.me>div>b{color:var(--brand)}
+.mvn-row em,.mvn-m{font-style:normal;font-size:10px;font-weight:800;letter-spacing:.1em;color:#f0c060}
+.mvn-row small{display:block;font-size:11.5px;color:var(--mut)}
+.mvn-row small i{font-style:normal;color:#ff8b84}
+.mvn-row>.mvn{text-align:right}
+.mvn-bar{height:4px;border-radius:2px;background:rgba(255,255,255,.08);overflow:hidden}
+.mvn-bar i{display:block;height:100%;background:#8b93a7}
+.mvn-bar i.top{background:#f0c060}.mvn-bar i.good{background:var(--win)}.mvn-bar i.bad{background:var(--loss)}
+@media (max-width:1000px){.mvn-teams{grid-template-columns:1fr}.mvn-mvp strong{font-size:54px}}

@@ -820,3 +820,18 @@ test('esquivar: niveles, estrellas, golpes, «por los pelos» y destello', async
   assert.ok(D.flash(g, 600, 400)); assert.ok(g.p.x > x); assert.ok(!D.flash(g, 600, 400), 'con enfriamiento');
   assert.ok(D.dodgeView().includes('dg-cv'));
 });
+
+test('notas de la partida: diez notas de 1 a 10 y el MVP es la mejor', async () => {
+  const G = await import('../renderer/js/grades.js');
+  for (const m of S.matches.slice(0, 40)) {
+    const r = G.gradeMatch(m);
+    assert.equal(r.list.length, 10);
+    r.list.forEach((q) => assert.ok(q.nota >= 1 && q.nota <= 10));
+    assert.equal(r.list[r.mvp].raw, Math.max(...r.list.map((q) => q.raw)));
+    assert.equal(m.participants[r.ourMvp].teamId, m.us);
+  }
+  // morir mucho y sin aportar baja la nota
+  const m = structuredClone(S.matches[0]), before = G.gradeMatch(m).list[0].raw;
+  Object.assign(m.participants[0], { d: 20, k: 0, a: 0, kp: 0 });
+  assert.ok(G.gradeMatch(m).list[0].raw < before);
+});

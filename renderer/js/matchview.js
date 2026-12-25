@@ -1,6 +1,6 @@
 // Análisis de una partida al pulsarla: curva de oro, momentos clave comentados por el coach,
 // peleas, objetivos, mapa de muertes, tabla de los 10 jugadores y comentarios por jugador.
-import { S, ROLES, ROLE_NAME, QUEUES, esc, pct, f1, champ, cimg, pimg, pname, mmss, ago, coachImg, roleGlyph } from './core.js';
+import { S, ROLES, ROLE_NAME, QUEUES, esc, pct, f1, champ, splash, cimg, pimg, pname, mmss, ago, coachImg, roleGlyph } from './core.js';
 import { BENCH } from './analytics.js';
 import { getState } from './review.js';
 import { diagnose } from './diagnosis.js';
@@ -9,6 +9,7 @@ import { reportHtml, reviewQuestions } from './gamereport.js';
 import { matchGoalsHtml } from './matchgoals.js';
 import { minimapHtml } from './minimapview.js';
 import { wavesHtml } from './wavesview.js';
+import { gradeMatch, gradeTone, gradeText } from './grades.js';
 
 const sum = (idx, f) => idx.reduce((s, i) => s + f(i), 0);
 const MON = { DRAGON: 'dragón', BARON_NASHOR: 'barón', RIFTHERALD: 'heraldo', HORDE: 'larvas del Vacío', ELDER_DRAGON: 'dragón anciano', ATAKHAN: 'Atakhan' };
@@ -154,6 +155,21 @@ function playerComments(A, i) {
   return c.slice(0, 4);
 }
 
+// ---------- notas y MVP ----------
+const gradeTag = (n) => `<b class="mvn ${gradeTone(n)}">${gradeText(n)}</b>`;
+function gradesBlock(A, G) {
+  const m = A.m, P = m.participants, g = G.list[G.mvp], p = P[g.i];
+  const who = (i) => esc(A.memberOf(i) ? A.name(i) : champ(P[i].championId).name);
+  const under = (i) => (A.memberOf(i) ? champ(P[i].championId).name : P[i].teamId === m.us ? 'Vuestro equipo' : 'Equipo rival');
+  const team = (title, idx) => `<div class="mvn-team"><h4>${title}</h4>${idx.map((i) => G.list[i]).sort((a, b) => b.raw - a.raw).map((q) => `<div class="mvn-row ${A.memberOf(q.i) ? 'me' : ''}">${cimg(P[q.i].championId, 'sm')}
+      <div><b>${who(q.i)}${q.i === G.mvp ? ' <em>MVP</em>' : ''}</b><small>${[...q.pros.slice(0, 2), ...q.cons.slice(0, 1).map((t) => `<i>${esc(t)}</i>`)].join(' · ')}</small></div>
+      <span class="mvn-bar"><i class="${gradeTone(q.nota)}" style="width:${q.nota * 10}%"></i></span>${gradeTag(q.nota)}</div>`).join('')}</div>`;
+  const ours = G.ourMvp != null && G.ourMvp !== G.mvp ? `<p class="mvn-ours">El mejor de los vuestros: <b>${who(G.ourMvp)}</b> con un ${gradeText(G.list[G.ourMvp].nota)}.</p>` : '';
+  return `<div class="mvn-mvp" style="--art:url('${splash(p.championId)}')"><div class="mvn-who"><span>MVP de la partida</span><b>${who(g.i)}</b><small>${esc(under(g.i))}</small><p>${g.pros.map(esc).join(' · ')}</p></div><strong>${gradeText(g.nota)}</strong></div>
+    ${ours}<div class="mvn-teams">${team('Tu equipo', A.ours)}${team('Rival', A.theirs)}</div>
+    <p class="hint">La nota (de 0 a 10) compara a cada uno con lo que pide su puesto y con su rival directo: KDA, muertes, daño o aguante, farmeo, oro, participación, visión y objetivos. Ganar suma algo. No ve las jugadas en sí.</p>`;
+}
+
 // ---------- piezas visuales ----------
 function chart(A) {
   const m = A.m, d = A.diff, n = d.length, W = 920, H = 250, pl = 58, pr = 16, pt = 16, pb = 38;
@@ -181,7 +197,7 @@ function deathMap(A) {
     <div class="legend"><span><i style="background:#f85149"></i>Nuestras muertes (${A.ourDeaths.length})</span><span><i style="background:#2dd4bf"></i>Muertes rivales (${A.theirDeaths.length})</span></div>`;
 }
 
-function playersTable(A) {
+function playersTable(A, G) {
   const m = A.m, P = m.participants;
   const row = (i) => {
     const p = P[i], x = A.memberOf(i), L = A.lane[i], cm = x ? playerComments(A, i) : [];
@@ -189,12 +205,13 @@ function playersTable(A) {
     const keystone = p.perk && S.runes[p.perk] ? `<img class="cimg xs" src="https://ddragon.leagueoflegends.com/cdn/img/${S.runes[p.perk].icon}" title="${esc(S.runes[p.perk].name)}" alt="">` : '';
     const items = (p.items || []).map((id) => `<img class="itm" src="https://ddragon.leagueoflegends.com/cdn/${S.ver}/img/item/${id}.png" title="${esc((S.items[id] && S.items[id].name) || '')}" alt="">`).join('');
     return `<tr class="${x ? 'me' : ''}"><td class="ch">${cimg(p.championId, 'sm')}<div><b>${esc(A.name(i))}</b><small>${esc(champ(p.championId).name)}${x ? ' · ' + ROLE_NAME[S.profiles[x.pi].role] : ''}</small></div></td>
+      <td>${gradeTag(G.list[i].nota)}${i === G.mvp ? '<small class="sub mvn-m">MVP</small>' : ''}</td>
       <td>${p.k}/${p.d}/${p.a}</td><td>${p.cs}<small class="sub">${f1(p.cs / m.mins)}/min</small></td><td>${(p.gold / 1000).toFixed(1)}k</td><td>${(p.dmg / 1000).toFixed(1)}k<small class="sub">${pct(p.dsh)}</small></td><td>${p.vis}${vis != null ? `<small class="sub">${vis} wards</small>` : ''}</td>
       <td>${L ? `<b style="color:${L.gd15 >= 150 ? 'var(--win)' : L.gd15 <= -150 ? 'var(--loss)' : 'var(--text)'}">${L.gd15 >= 0 ? '+' : '−'}${Math.abs(Math.round(L.gd15))}</b>` : '–'}</td>
       <td class="bld">${keystone}${items}</td></tr>
-      ${cm.length ? `<tr class="cmt"><td colspan="8">${cm.map((q) => `<span class="cm ${q.k}">${q.k === 'good' ? '✔' : '✖'} ${esc(q.t)}</span>`).join('')}</td></tr>` : ''}`;
+      ${cm.length ? `<tr class="cmt"><td colspan="9">${cm.map((q) => `<span class="cm ${q.k}">${q.k === 'good' ? '✔' : '✖'} ${esc(q.t)}</span>`).join('')}</td></tr>` : ''}`;
   };
-  const head = (t) => `<thead><tr><th>${t}</th><th>K/D/A</th><th>CS</th><th>Oro</th><th>Daño</th><th>Visión</th><th>Oro @15</th><th>Runa y objetos</th></tr></thead>`;
+  const head = (t) => `<thead><tr><th>${t}</th><th>Nota</th><th>K/D/A</th><th>CS</th><th>Oro</th><th>Daño</th><th>Visión</th><th>Oro @15</th><th>Runa y objetos</th></tr></thead>`;
   return `<table class="tbl dense mvt">${head('Tu equipo')}<tbody>${A.ours.map(row).join('')}</tbody>${head('Rival')}<tbody>${A.theirs.map(row).join('')}</tbody></table>`;
 }
 
@@ -226,7 +243,7 @@ function diagnosisPanel(m) {
 export function matchModal(id) {
   const m = S.matches.find((x) => x.id === id);
   if (!m) return '<div class="modal-card"><header><h3>Partida no encontrada</h3><button class="x" data-act="close-modal">×</button></header></div>';
-  const A = analyze(m), V = verdict(A), st = getState(id);
+  const A = analyze(m), V = verdict(A), st = getState(id), G = gradeMatch(m);
   const ph = (t, b, c = '') => `<section class="mv-sec ${c}"><h4>${t}</h4>${b}</section>`;
   const tiles = [
     ['Resultado', `<span class="${m.win ? 'up' : 'dn'}">${m.win ? 'Victoria' : 'Derrota'}</span>`], ['Duración', mmss(m.dur)], ['Cola', QUEUES[m.queue] || 'Partida'], ['Lado', m.us === 100 ? 'Azul' : 'Rojo'],
@@ -245,6 +262,7 @@ export function matchModal(id) {
     <nav class="mv-tabs">${tabs.map(([k, l]) => `<button class="${k === tab ? 'on' : ''}" data-mvt="${k}">${l}</button>`).join('')}</nav>
     ${pane('resumen', `<div class="mv-top"><div class="mv-fig"><img src="${coachImg(V.mood)}" alt="Coach"></div><div class="bubble big">${V.text}</div></div>
     ${recForMatch(id) ? `<div class="rv-banner"><b>🎬 Tienes la grabación de esta partida.</b> Cada momento del análisis tiene un botón <span class="lnk">▶</span> que abre el vídeo justo ahí. ${watchBtn(id, 0, 'Ver desde el principio')}</div>` : ''}
+    ${gradesBlock(A, G)}
     <div class="tiles mv-tiles">${tiles}</div>
     ${matchGoalsHtml(m)}
     ${reportHtml(m, (t) => watchBtn(m.id, t, '▶ vídeo'), 'head')}`)}
@@ -254,7 +272,7 @@ export function matchModal(id) {
     ${A.tl ? `<details class="dmore"><summary>Todos los problemas detectados (detalle técnico)</summary>${diagnosisPanel(m)}</details>` : ''}`)}
     ${mmHtml ? pane('minimapa', mmHtml) : ''}
     ${pane('jugadores', `${reportHtml(m, (t) => watchBtn(m.id, t, '▶ vídeo'), 'players')}
-    ${ph('Jugadores y comentarios', playersTable(A))}`)}
+    ${ph('Jugadores y comentarios', playersTable(A, G))}`)}
     ${pane('repaso', `${qs.length ? ph('Preguntas para el repaso', `<ul class="mv-q">${qs.map((q) => `<li>${esc(q)}</li>`).join('')}</ul>`) : ''}
     ${ph('Tus comentarios', `<textarea class="rv-note" data-rev-note="${id}" placeholder="Escribe aquí lo que has visto en esta partida…" rows="3">${esc(st.note || '')}</textarea><label class="rv-ck" style="margin-top:8px"><input type="checkbox" data-rev="done:${id}" ${st.done ? 'checked' : ''}> Marcar como revisada</label>`)}`)}
   </div>`;
